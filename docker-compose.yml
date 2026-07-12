@@ -10,14 +10,13 @@ services:
       - ./osrm-data:/data
     command: >
       sh -c "
-      if [ ! -f /data/indonesia.osrm ]; then
-        echo 'Downloading OSM extract for Indonesia...' &&
-        wget -O /data/indonesia.osm.pbf https://download.geofabrik.de/asia/indonesia-latest.osm.pbf &&
-        osrm-extract -p /opt/car.lua /data/indonesia.osm.pbf &&
-        osrm-partition /data/indonesia.osrm &&
-        osrm-customize /data/indonesia.osrm &&
+      if [ ! -f /data/jabodetabek.osrm ]; then
+        echo 'Preparing Jabodetabek OSM data...' &&
+        osrm-extract -p /opt/car.lua /data/jabodetabek.osm.pbf &&
+        osrm-partition /data/jabodetabek.osrm &&
+        osrm-customize /data/jabodetabek.osrm &&
         echo 'OSRM data prepared successfully.';
       fi &&
-      osrm-routed --algorithm mld /data/indonesia.osrm
+      osrm-routed --algorithm mld /data/jabodetabek.osrm
       "
     restart: unless-stopped

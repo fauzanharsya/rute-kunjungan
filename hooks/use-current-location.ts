@@ -72,6 +72,7 @@ export function useCurrentLocation(): UseCurrentLocationReturn {
   // Keep a ref so the latest callback can read the latest options
   const mountedRef = useRef(true);
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };

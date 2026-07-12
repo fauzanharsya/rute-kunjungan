@@ -276,14 +276,14 @@ export function LocationPicker({
           />
         </MapShell>
 
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 z-[900] flex items-center justify-center">
           <div className="relative flex flex-col items-center">
             <div className="absolute -top-12 h-12 w-12 animate-ping rounded-full bg-primary/20" aria-hidden />
             <MapPin className="h-10 w-10 text-primary drop-shadow-md" aria-hidden />
           </div>
         </div>
 
-        <div className="absolute left-3 right-3 top-3 z-10">
+        <div className="absolute left-3 right-3 top-3 z-[1000]">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
@@ -358,7 +358,7 @@ export function LocationPicker({
           ) : null}
         </div>
 
-        <div className="absolute bottom-4 right-3 z-10 flex flex-col gap-2">
+        <div className="absolute bottom-4 right-3 z-[1000] flex flex-col gap-2">
           <button
             type="button"
             onClick={handleGps}
@@ -375,7 +375,7 @@ export function LocationPicker({
         </div>
 
         {gpsError ? (
-          <div className="absolute bottom-4 left-3 right-16 z-10 rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
+          <div className="absolute bottom-4 left-3 right-16 z-[1000] rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
               <span className="text-xs text-destructive">{gpsError}</span>

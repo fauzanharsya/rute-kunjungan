@@ -41,7 +41,12 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
   const [gpsActive, setGpsActive] = React.useState(false);
 
   const { savedAddresses, loading: guestLoading } = useGuestData();
-  const { requestLocation, position, error: locationError } = useCurrentLocation();
+  const {
+    requestLocation,
+    position,
+    loading: locationLoading,
+    error: locationError,
+  } = useCurrentLocation();
 
   const gpsError = gpsActive && locationError ? locationError : null;
 
@@ -126,9 +131,9 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
               type="button"
               className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               onClick={handleGps}
-              disabled={gpsActive}
+              disabled={gpsActive && locationLoading}
             >
-              {gpsActive ? (
+              {gpsActive && locationLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   Mengambil lokasi...

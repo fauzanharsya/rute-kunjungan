@@ -48,7 +48,12 @@ export function EndPointStep({
   const [gpsActive, setGpsActive] = React.useState(false);
 
   const { savedAddresses, loading: guestLoading } = useGuestData();
-  const { requestLocation, position, error: locationError } = useCurrentLocation();
+  const {
+    requestLocation,
+    position,
+    loading: locationLoading,
+    error: locationError,
+  } = useCurrentLocation();
 
   const gpsError = gpsActive && locationError ? locationError : null;
 
@@ -191,7 +196,7 @@ export function EndPointStep({
               <button
                 type="button"
                 onClick={handleGps}
-                disabled={gpsActive}
+                disabled={gpsActive && locationLoading}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
                   currentMode === "different_location" && currentEndPoint?.source === "gps"
@@ -201,7 +206,7 @@ export function EndPointStep({
                 )}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  {gpsActive ? (
+                  {gpsActive && locationLoading ? (
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                   ) : (
                     <LocateFixed className="h-5 w-5" aria-hidden />
@@ -212,7 +217,7 @@ export function EndPointStep({
                     Gunakan GPS Saat Ini
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {gpsActive
+                    {gpsActive && locationLoading
                       ? "Mengambil lokasi..."
                       : currentMode === "different_location" && currentEndPoint?.source === "gps"
                         ? currentEndPoint.address

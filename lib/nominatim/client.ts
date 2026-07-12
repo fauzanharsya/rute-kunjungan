@@ -28,6 +28,12 @@ interface NominatimReverseRaw {
   lon: string;
 }
 
+const NOMINATIM_HEADERS = {
+  Accept: "application/json",
+  "User-Agent": "RuteKunjungan/0.1 (local development; contact: developer@rutekunjungan.local)",
+  Referer: "http://localhost:3000",
+};
+
 function buildNominatimError(message: string): Error {
   return new Error(message);
 }
@@ -61,9 +67,7 @@ export async function searchNominatim(
 
   const response = await fetch(url.toString(), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
+    headers: NOMINATIM_HEADERS,
   });
 
   if (!response.ok) {
@@ -102,9 +106,7 @@ export async function reverseNominatim(
 
   const response = await fetch(url.toString(), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
+    headers: NOMINATIM_HEADERS,
   });
 
   if (!response.ok) {

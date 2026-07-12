@@ -16,3 +16,9 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+OSM map data/
+osrm-data/
+*.osm.pbf
+*.osrm
+*.osrm.*
