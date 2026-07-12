@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model UserProfile {
+  id        String   @id @db.Uuid
+  fullName  String   @map("full_name") @db.VarChar(120)
+  email     String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customers           Customer[]
+  savedAddresses      SavedAddress[]
+  vehicleFuelSettings VehicleFuelSettings?
+  routePlans          RoutePlan[]
+
+  @@map("user_profiles")
+}
+
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String   @db.VarChar(120)
+  address   String   @db.VarChar(500)
+  phone     String?  @db.VarChar(50)
+  notes     String?  @db.VarChar(1000)
+  latitude  Decimal  @db.Decimal(10, 8)
+  longitude Decimal  @db.Decimal(11, 8)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([name])
+  @@index([address])
+  @@map("customers")
+}
+
+model SavedAddress {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  label     String   @db.VarChar(120)
+  category  String?  @db.VarChar(50)
+  address   String   @db.VarChar(500)
+  latitude  Decimal  @db.Decimal(10, 8)
+  longitude Decimal  @db.Decimal(11, 8)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([label])
+  @@map("saved_addresses")
+}
+
+model VehicleFuelSettings {
+  id                        String   @id @default(uuid()) @db.Uuid
+  userId                    String   @unique @map("user_id") @db.Uuid
+  fuelConsumptionKmPerLiter Decimal  @map("fuel_consumption_km_per_liter") @db.Decimal(6, 2)
+  fuelPricePerLiter         Decimal  @map("fuel_price_per_liter") @db.Decimal(12, 2)
+  fuelType                  String?  @map("fuel_type") @db.VarChar(50)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_fuel_settings")
+}
+
+model RoutePlan {
+  id                              String   @id @default(uuid()) @db.Uuid
+  userId                          String   @map("user_id") @db.Uuid
+  createdAt                       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  startLabel                      String   @map("start_label") @db.VarChar(120)
+  startAddress                    String   @map("start_address") @db.VarChar(500)
+  startLatitude                   Decimal  @map("start_latitude") @db.Decimal(10, 8)
+  startLongitude                  Decimal  @map("start_longitude") @db.Decimal(11, 8)
+  endLabel                        String   @map("end_label") @db.VarChar(120)
+  endAddress                      String   @map("end_address") @db.VarChar(500)
+  endLatitude                     Decimal  @map("end_latitude") @db.Decimal(10, 8)
+  endLongitude                    Decimal  @map("end_longitude") @db.Decimal(11, 8)
+  totalDistanceMeters             Decimal  @map("total_distance_meters") @db.Decimal(12, 2)
+  totalDurationSeconds            Decimal  @map("total_duration_seconds") @db.Decimal(12, 2)
+  estimatedFuelLiters             Decimal  @map("estimated_fuel_liters") @db.Decimal(12, 3)
+  estimatedFuelCost               Decimal  @map("estimated_fuel_cost") @db.Decimal(14, 2)
+  fuelConsumptionKmPerLiterSnapshot Decimal @map("fuel_consumption_km_per_liter_snapshot") @db.Decimal(6, 2)
+  fuelPricePerLiterSnapshot       Decimal  @map("fuel_price_per_liter_snapshot") @db.Decimal(12, 2)
+  status                          String   @db.VarChar(50)
+
+  user  UserProfile          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stops RouteStopSnapshot[]
+
+  @@index([userId, createdAt])
+  @@map("route_plans")
+}
+
+model RouteStopSnapshot {
+  id                     String  @id @default(uuid()) @db.Uuid
+  routePlanId            String  @map("route_plan_id") @db.Uuid
+  orderIndex             Int     @map("order_index")
+  stopType               String  @map("stop_type") @db.VarChar(20)
+  customerId             String? @map("customer_id") @db.Uuid
+  nameSnapshot           String  @map("name_snapshot") @db.VarChar(120)
+  addressSnapshot        String  @map("address_snapshot") @db.VarChar(500)
+  latitude               Decimal @db.Decimal(10, 8)
+  longitude              Decimal @db.Decimal(11, 8)
+  segmentDistanceMeters  Decimal? @map("segment_distance_meters") @db.Decimal(12, 2)
+  segmentDurationSeconds Decimal? @map("segment_duration_seconds") @db.Decimal(12, 2)
+
+  routePlan RoutePlan @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+
+  @@index([routePlanId, orderIndex])
+  @@map("route_stop_snapshots")
+}

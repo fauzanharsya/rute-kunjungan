@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect } from "react";
+import { Marker, Polyline, useMap } from "react-leaflet";
+import L from "leaflet";
+
+import type { RouteStopSnapshot } from "@/types/domain";
+
+function createStopIcon(stop: RouteStopSnapshot, customerNumber: number): L.DivIcon {
+  const isStart = stop.stopType === "start";
+  const isEnd = stop.stopType === "end";
+  const bg = isStart ? "#006a35" : isEnd ? "#5c615d" : "#2d9354";
+  const content = isStart ? "A" : isEnd ? "B" : String(customerNumber);
+
+  return L.divIcon({
+    className: "",
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:${bg};color:white;font-size:11px;font-weight:700;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${content}</div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+}
+
+function FitBounds({ positions }: { positions: [number, number][] }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (positions.length > 0) {
+      const bounds = L.latLngBounds(positions);
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }
+  }, [map, positions]);
+
+  return null;
+}
+
+export interface RouteMarkersProps {
+  stops: RouteStopSnapshot[];
+}
+
+export function RouteMarkers({ stops }: RouteMarkersProps) {
+  const positions: [number, number][] = stops.map((s) => [
+    s.latitude,
+    s.longitude,
+  ]);
+
+  let customerNumber = 0;
+
+  return (
+    <>
+      <FitBounds positions={positions} />
+      <Polyline
+        positions={positions}
+        pathOptions={{ color: "#2d9354", weight: 3, opacity: 0.7 }}
+      />
+      {stops.map((stop) => {
+        const isStart = stop.stopType === "start";
+        const isEnd = stop.stopType === "end";
+        if (!isStart && !isEnd) customerNumber++;
+        const icon = createStopIcon(stop, customerNumber);
+        return (
+          <Marker
+            key={stop.id}
+            position={[stop.latitude, stop.longitude]}
+            icon={icon}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+export default RouteMarkers;

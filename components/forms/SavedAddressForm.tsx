@@ -1,0 +1,307 @@
+"use client";
+
+import * as React from "react";
+import {
+  MapPin,
+  Tag,
+  Info,
+  Save,
+  Check,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { MapShell } from "@/components/map/MapShell";
+import { LocationPicker } from "@/components/map/LocationPicker";
+import type { LocationPoint } from "@/types/domain";
+
+export type AddressCategory = "Toko" | "Rumah" | "Gudang" | "Lainnya";
+
+const CATEGORIES: AddressCategory[] = ["Toko", "Rumah", "Gudang", "Lainnya"];
+
+export interface SavedAddressFormValues {
+  label: string;
+  address: string;
+  category: AddressCategory;
+  location: LocationPoint | null;
+}
+
+export interface SavedAddressFormProps {
+  mode: "add" | "edit";
+  initialValues?: Partial<SavedAddressFormValues>;
+  onSubmit: (values: SavedAddressFormValues) => void;
+  onCancel: () => void;
+}
+
+export function SavedAddressForm({
+  mode,
+  initialValues,
+  onSubmit,
+  onCancel,
+}: SavedAddressFormProps) {
+  const [label, setLabel] = React.useState(initialValues?.label ?? "");
+  const [address, setAddress] = React.useState(initialValues?.address ?? "");
+  const [category, setCategory] = React.useState<AddressCategory>(
+    (initialValues?.category as AddressCategory) ?? "Gudang",
+  );
+  const [location, setLocation] = React.useState<LocationPoint | null>(
+    initialValues?.location ?? null,
+  );
+  const [showMapPicker, setShowMapPicker] = React.useState(false);
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+
+  const validate = (): boolean => {
+    const next: Record<string, string> = {};
+    if (label.trim().length === 0) {
+      next.label = "Nama lokasi wajib diisi.";
+    }
+    if (address.trim().length === 0) {
+      next.address = "Alamat lengkap wajib diisi.";
+    }
+    if (!location) {
+      next.location = "Pilih titik lokasi di peta.";
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = () => {
+    if (!validate()) return;
+    onSubmit({
+      label: label.trim(),
+      address: address.trim(),
+      category,
+      location,
+    });
+  };
+
+  const handleMapConfirm = (point: LocationPoint) => {
+    setLocation(point);
+    setShowMapPicker(false);
+  };
+
+  const locationButtonLabel =
+    mode === "edit" ? "Ubah Lokasi di Peta" : "Pilih Lokasi di Peta";
+
+  return (
+    <>
+      <div className="flex flex-1 flex-col gap-6 py-4">
+        <Card className="border-border p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-[#2d9354]" aria-hidden />
+            <h2 className="text-base font-semibold text-[#2d9354]">
+              Informasi Dasar
+            </h2>
+          </div>
+
+          <div className="space-y-4">
+            <FormField
+              label="Nama Lokasi"
+              error={errors.label}
+              icon={<MapPin className="h-4 w-4" aria-hidden />}
+            >
+              <Input
+                type="text"
+                placeholder="Gudang Utama, rumah, dll"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                className="h-12 rounded-lg pl-10"
+              />
+            </FormField>
+
+            <FormField
+              label="Alamat Lengkap"
+              error={errors.address}
+              icon={<MapPin className="h-4 w-4" aria-hidden />}
+            >
+              <Textarea
+                placeholder="Jl. Industri Raya No. 1, Jakarta Utara"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="min-h-[80px] rounded-lg pl-10"
+              />
+            </FormField>
+          </div>
+        </Card>
+
+        <Card className="border-border p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <Tag className="h-4 w-4 text-[#2d9354]" aria-hidden />
+            <h2 className="text-base font-semibold text-[#2d9354]">
+              Kategori Lokasi
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => {
+              const selected = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={
+                    selected
+                      ? "flex items-center gap-1.5 rounded-lg border border-[#2d9354] bg-[#f0fdf4] px-5 py-2.5 text-sm font-bold text-[#15803d] shadow-sm"
+                      : "flex items-center gap-1.5 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                  }
+                >
+                  {selected ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden />
+                  ) : null}
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card className="relative overflow-hidden border-border p-5">
+          <div
+            className="pointer-events-none absolute right-0 top-0 h-32 w-32 rounded-bl-full bg-[#2d9354]/5"
+            aria-hidden
+          />
+          <div className="relative mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-[#2d9354]" aria-hidden />
+              <h2 className="text-base font-semibold text-[#2d9354]">
+                Titik Lokasi
+              </h2>
+            </div>
+            {location ? (
+              <Badge className="border border-[#dcfce7] bg-[#f0fdf4] text-[10px] font-bold uppercase tracking-wide text-[#15803d]">
+                PIN AKURAT
+              </Badge>
+            ) : null}
+          </div>
+
+          <div className="relative space-y-3">
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/50 p-3">
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+              <p className="text-xs text-muted-foreground">
+                Pastikan titik lokasi di peta sudah sesuai dengan alamat fisik
+                untuk memudahkan perencanaan rute.
+              </p>
+            </div>
+
+            {location ? (
+              <div className="relative h-48 overflow-hidden rounded-lg border border-border">
+                <MapShell
+                  center={[location.latitude, location.longitude]}
+                  zoom={15}
+                  className="h-full w-full border-0"
+                />
+                <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
+                  <div className="flex items-start gap-2">
+                    <MapPin
+                      className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {location.label}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                        {location.address}
+                      </p>
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">
+                        {location.latitude.toFixed(4)}°,{" "}
+                        {location.longitude.toFixed(4)}°
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <MapShell
+                preview
+                className="h-48"
+                previewLabel="Belum ada lokasi dipilih"
+              />
+            )}
+
+            {errors.location ? (
+              <p className="text-sm text-destructive">{errors.location}</p>
+            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 w-full rounded-lg border-[#2d9354] text-sm font-semibold text-[#2d9354] hover:bg-[#2d9354]/5"
+              onClick={() => setShowMapPicker(true)}
+            >
+              <MapPin className="h-4 w-4" aria-hidden />
+              {location ? locationButtonLabel : "Pilih Lokasi di Peta"}
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      <div className="sticky bottom-0 z-30 -mx-5 border-t border-border bg-card px-5 py-4 shadow-[0px_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <div className="mx-auto flex max-w-md gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-12 flex-1 rounded-lg border-[#6f7a6f] text-sm font-semibold"
+            onClick={onCancel}
+          >
+            Batal
+          </Button>
+          <Button
+            type="button"
+            className="h-12 flex-1 rounded-lg bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+            onClick={handleSubmit}
+          >
+            <Save className="h-4 w-4" aria-hidden />
+            Simpan Perubahan
+          </Button>
+        </div>
+      </div>
+
+      <LocationPicker
+        open={showMapPicker}
+        onClose={() => setShowMapPicker(false)}
+        onConfirm={handleMapConfirm}
+        initialCenter={
+          location
+            ? { latitude: location.latitude, longitude: location.longitude }
+            : undefined
+        }
+        title="Pilih Lokasi Alamat"
+      />
+    </>
+  );
+}
+
+interface FormFieldProps {
+  label: string;
+  error?: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+function FormField({ label, error, icon, children }: FormFieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs text-foreground">{label}</Label>
+      <div className="relative">
+        {icon ? (
+          <div className="pointer-events-none absolute left-3 top-3.5 text-muted-foreground">
+            {icon}
+          </div>
+        ) : null}
+        {children}
+      </div>
+      {error ? (
+        <p className="text-xs text-destructive">{error}</p>
+      ) : null}
+    </div>
+  );
+}

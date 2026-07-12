@@ -1,0 +1,16 @@
+node_modules/
+.git/
+.next/
+out/
+dist/
+build/
+coverage/
+Dockerfile*
+.dockerignore
+*.log
+*.log*
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

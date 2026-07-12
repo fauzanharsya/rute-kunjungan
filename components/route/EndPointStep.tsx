@@ -1,0 +1,326 @@
+"use client";
+
+import * as React from "react";
+import {
+  MapPin,
+  LocateFixed,
+  Search,
+  Loader2,
+  AlertCircle,
+  RotateCcw,
+  ChevronRight,
+  Check,
+} from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import { Button } from "@/components/ui/button";
+import { MapShell } from "@/components/map/MapShell";
+import { LocationPicker } from "@/components/map/LocationPicker";
+import { SavedAddressPicker } from "@/components/route/SavedAddressPicker";
+import { useCurrentLocation } from "@/hooks/use-current-location";
+import { useGuestData } from "@/hooks/use-guest-data";
+import type { EndPointMode, LocationPoint, SavedAddress } from "@/types/domain";
+
+export interface EndPointStepProps {
+  onBack: () => void;
+  onContinue: () => void;
+  startPoint: LocationPoint;
+  currentEndPoint: LocationPoint | null;
+  currentMode: EndPointMode;
+  onSetEndPoint: (point: LocationPoint) => void;
+  onSetMode: (mode: EndPointMode) => void;
+}
+
+type View = "main" | "savedAddresses";
+
+export function EndPointStep({
+  onBack,
+  onContinue,
+  startPoint,
+  currentEndPoint,
+  currentMode,
+  onSetEndPoint,
+  onSetMode,
+}: EndPointStepProps) {
+  const [view, setView] = React.useState<View>("main");
+  const [showMapPicker, setShowMapPicker] = React.useState(false);
+  const [gpsLoading, setGpsLoading] = React.useState(false);
+  const [gpsError, setGpsError] = React.useState<string | null>(null);
+
+  const { savedAddresses, loading: guestLoading } = useGuestData();
+  const { requestLocation, position, error: locationError } = useCurrentLocation();
+
+  React.useEffect(() => {
+    if (position) {
+      setGpsLoading(true);
+      const params = new URLSearchParams();
+      params.set("lat", String(position.latitude));
+      params.set("lng", String(position.longitude));
+      fetch(`/api/geocode/reverse?${params.toString()}`)
+        .then((res) => res.json())
+        .then((data) => {
+          const point: LocationPoint = {
+            label: data.data?.label ?? "Lokasi GPS Saat Ini",
+            address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
+            latitude: position.latitude,
+            longitude: position.longitude,
+            source: "gps",
+          };
+          onSetEndPoint(point);
+          onSetMode("different_location");
+        })
+        .catch(() => {
+          const point: LocationPoint = {
+            label: "Lokasi GPS Saat Ini",
+            address: `${position.latitude}, ${position.longitude}`,
+            latitude: position.latitude,
+            longitude: position.longitude,
+            source: "gps",
+          };
+          onSetEndPoint(point);
+          onSetMode("different_location");
+        })
+        .finally(() => setGpsLoading(false));
+    }
+  }, [position, onSetEndPoint, onSetMode]);
+
+  React.useEffect(() => {
+    if (locationError) {
+      setGpsError(locationError);
+      setGpsLoading(false);
+    }
+  }, [locationError]);
+
+  const handleGps = () => {
+    setGpsError(null);
+    setGpsLoading(true);
+    requestLocation();
+  };
+
+  const handleSameAsStart = () => {
+    onSetMode("same_as_start");
+  };
+
+  const handleSelectSavedAddress = React.useCallback(
+    (address: SavedAddress) => {
+      const point: LocationPoint = {
+        label: address.label,
+        address: address.address,
+        latitude: address.latitude,
+        longitude: address.longitude,
+        source: "saved_address",
+      };
+      onSetEndPoint(point);
+      onSetMode("different_location");
+      setView("main");
+    },
+    [onSetEndPoint, onSetMode],
+  );
+
+  const handleMapConfirm = (point: LocationPoint) => {
+    setShowMapPicker(false);
+    onSetEndPoint(point);
+    onSetMode("different_location");
+  };
+
+  const canContinue =
+    currentMode === "same_as_start" || (currentMode === "different_location" && currentEndPoint !== null);
+
+  const selectedAddressId = React.useMemo(() => {
+    if (currentMode !== "different_location" || !currentEndPoint) return undefined;
+    const match = savedAddresses.find(
+      (a) => a.latitude === currentEndPoint.latitude && a.longitude === currentEndPoint.longitude,
+    );
+    return match?.id;
+  }, [currentMode, currentEndPoint, savedAddresses]);
+
+  return (
+    <>
+      <RouteFlowShell
+        title="Tentukan Titik Akhir"
+        onBack={onBack}
+        currentStep={3}
+        fullWidth
+      >
+        <div className="relative flex-1">
+          <MapShell
+            preview
+            previewLabel={
+              currentMode === "same_as_start"
+                ? startPoint.label
+                : currentEndPoint?.label ?? "Pilih titik akhir"
+            }
+            className="min-h-[35vh] flex-1 rounded-none border-0"
+          />
+
+          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
+
+            <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
+              Rute berakhir di mana?
+            </h2>
+
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={handleSameAsStart}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                  currentMode === "same_as_start"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40 hover:bg-accent",
+                )}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <RotateCcw className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    Kembali ke Keberangkatan
+                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                    {startPoint.label} — {startPoint.address}
+                  </p>
+                </div>
+                <div
+                  className={cn(
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
+                    currentMode === "same_as_start"
+                      ? "border-primary bg-primary"
+                      : "border-border",
+                  )}
+                >
+                  {currentMode === "same_as_start" ? (
+                    <Check className="h-3.5 w-3.5 text-primary-foreground" aria-hidden />
+                  ) : null}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleGps}
+                disabled={gpsLoading}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                  currentMode === "different_location" && currentEndPoint?.source === "gps"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40 hover:bg-accent",
+                  gpsLoading && "opacity-70",
+                )}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  {gpsLoading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                  ) : (
+                    <LocateFixed className="h-5 w-5" aria-hidden />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    Gunakan GPS Saat Ini
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {gpsLoading
+                      ? "Mengambil lokasi..."
+                      : currentMode === "different_location" && currentEndPoint?.source === "gps"
+                        ? currentEndPoint.address
+                        : "Gunakan lokasi perangkat Anda"}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setView("savedAddresses")}
+                disabled={savedAddresses.length === 0}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                  currentMode === "different_location" && currentEndPoint?.source === "saved_address"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40 hover:bg-accent",
+                  savedAddresses.length === 0 && "opacity-50",
+                )}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <MapPin className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    Alamat Tersimpan
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {currentMode === "different_location" && currentEndPoint?.source === "saved_address"
+                      ? currentEndPoint.label
+                      : "Pilih dari alamat tersimpan"}
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowMapPicker(true)}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                  currentMode === "different_location" && currentEndPoint?.source === "map"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40 hover:bg-accent",
+                )}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Search className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    Cari Lokasi di Peta
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {currentMode === "different_location" && currentEndPoint?.source === "map"
+                      ? currentEndPoint.label
+                      : "Cari alamat di peta"}
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+            </div>
+
+            {gpsError ? (
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
+                <p className="text-xs text-destructive">{gpsError}</p>
+              </div>
+            ) : null}
+
+            <Button
+              type="button"
+              className="mt-4 h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+              disabled={!canContinue}
+              onClick={onContinue}
+            >
+              Lanjut
+            </Button>
+          </div>
+        </div>
+      </RouteFlowShell>
+
+      <SavedAddressPicker
+        open={view === "savedAddresses"}
+        title="Pilih Alamat Tersimpan"
+        currentStep={3}
+        savedAddresses={savedAddresses}
+        loading={guestLoading}
+        selectedAddressId={selectedAddressId}
+        onSelect={handleSelectSavedAddress}
+        onBack={() => setView("main")}
+      />
+
+      <LocationPicker
+        open={showMapPicker}
+        onClose={() => setShowMapPicker(false)}
+        onConfirm={handleMapConfirm}
+        title="Pilih Lokasi Titik Akhir"
+      />
+    </>
+  );
+}

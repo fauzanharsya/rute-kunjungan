@@ -1,0 +1,214 @@
+import { randomUUID } from "node:crypto";
+import { optimizeRoute } from "@/lib/aco";
+import { defaultAcoParams } from "@/lib/aco/params";
+import { hasUnreachablePairs } from "@/lib/osrm/client";
+import { fetchOsrmTable } from "@/lib/osrm/client";
+import { calculateRouteEstimate } from "@/lib/routes/estimates";
+import {
+  providerError,
+  successResponse,
+  validationError,
+} from "@/lib/api/response";
+import { validateRouteOptimizationInput } from "@/lib/validation/domain";
+import type {
+  Customer,
+  LocationPoint,
+  OptimizedRouteResult,
+  RouteEstimate,
+  RouteStopSnapshot,
+  VehicleFuelSettings,
+} from "@/types/domain";
+
+interface OptimizeRequestBody {
+  startPoint: LocationPoint;
+  customers: Pick<Customer, "id" | "name" | "address" | "latitude" | "longitude">[];
+  endPoint: LocationPoint;
+  vehicleFuelSettings?: VehicleFuelSettings;
+}
+
+interface RoutePoint {
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+const defaultVehicleFuelSettings: VehicleFuelSettings = {
+  fuelConsumptionKmPerLiter: 45,
+  fuelPricePerLiter: 10000,
+  fuelType: "Pertalite",
+};
+
+function resolveVehicleFuelSettings(
+  input?: VehicleFuelSettings
+): VehicleFuelSettings {
+  if (!input) return defaultVehicleFuelSettings;
+
+  return {
+    fuelConsumptionKmPerLiter:
+      input.fuelConsumptionKmPerLiter > 0
+        ? input.fuelConsumptionKmPerLiter
+        : defaultVehicleFuelSettings.fuelConsumptionKmPerLiter,
+    fuelPricePerLiter:
+      input.fuelPricePerLiter >= 0
+        ? input.fuelPricePerLiter
+        : defaultVehicleFuelSettings.fuelPricePerLiter,
+    fuelType: input.fuelType ?? defaultVehicleFuelSettings.fuelType,
+  };
+}
+
+export async function POST(request: Request) {
+  let body: OptimizeRequestBody;
+
+  try {
+    body = (await request.json()) as OptimizeRequestBody;
+  } catch {
+    return validationError([
+      { field: "body", message: "Body request harus berupa JSON yang valid." },
+    ]);
+  }
+
+  const validation = validateRouteOptimizationInput(body);
+  if (!validation.valid) {
+    return validationError(validation.errors);
+  }
+
+  const settings = resolveVehicleFuelSettings(body.vehicleFuelSettings);
+
+  const points: RoutePoint[] = [
+    {
+      name: body.startPoint.label,
+      address: body.startPoint.address,
+      latitude: body.startPoint.latitude,
+      longitude: body.startPoint.longitude,
+    },
+    ...body.customers.map((customer) => ({
+      name: customer.name,
+      address: customer.address,
+      latitude: customer.latitude,
+      longitude: customer.longitude,
+    })),
+    {
+      name: body.endPoint.label,
+      address: body.endPoint.address,
+      latitude: body.endPoint.latitude,
+      longitude: body.endPoint.longitude,
+    },
+  ];
+
+  let osrmResult: {
+    distancesMeters: (number | null)[][];
+    durationsSeconds: (number | null)[][];
+  };
+
+  try {
+    osrmResult = await fetchOsrmTable(points);
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Gagal mengambil matrix jarak dari OSRM.";
+    return providerError(message);
+  }
+
+  if (hasUnreachablePairs(osrmResult.distancesMeters)) {
+    return providerError(
+      "Terdapat lokasi yang tidak terhubung oleh jalan. Periksa kembali titik awal, pelanggan, dan titik akhir."
+    );
+  }
+
+  const distanceMatrix = osrmResult.distancesMeters.map((row) =>
+    row.map((value) => (value === null ? Infinity : value))
+  );
+
+  const customerCount = body.customers.length;
+  const startIndex = 0;
+  const endIndex = customerCount + 1;
+
+  const acoParams = {
+    ...defaultAcoParams(),
+    iterations: Math.min(100, Math.max(20, customerCount * 20)),
+    ants: Math.min(10, Math.max(2, customerCount + 1)),
+  };
+
+  let acoResult: { bestTour: number[]; bestDistance: number };
+
+  try {
+    acoResult = optimizeRoute(
+      { distanceMatrix, startIndex, endIndex },
+      acoParams
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Optimasi rute gagal. Coba lagi dengan lokasi berbeda.";
+    return providerError(message);
+  }
+
+  const orderedStops: RouteStopSnapshot[] = acoResult.bestTour.map(
+    (pointIndex, tourIndex) => {
+      const isStart = pointIndex === startIndex;
+      const isEnd = pointIndex === endIndex;
+      const isCustomer = !isStart && !isEnd;
+      const customer = isCustomer
+        ? body.customers[pointIndex - 1]
+        : undefined;
+      const point = points[pointIndex];
+
+      if (!point) {
+        throw new Error("Index hasil ACO di luar jangkauan titik rute");
+      }
+
+      const previousIndex =
+        tourIndex > 0 ? acoResult.bestTour[tourIndex - 1] : undefined;
+      const segmentDistanceMeters =
+        previousIndex !== undefined
+          ? osrmResult.distancesMeters[previousIndex]?.[pointIndex] ?? null
+          : null;
+      const segmentDurationSeconds =
+        previousIndex !== undefined
+          ? osrmResult.durationsSeconds[previousIndex]?.[pointIndex] ?? null
+          : null;
+
+      return {
+        id: randomUUID(),
+        orderIndex: tourIndex,
+        stopType: isStart ? "start" : isEnd ? "end" : "customer",
+        customerId: customer?.id ?? null,
+        nameSnapshot: isCustomer ? customer?.name ?? "" : point.name,
+        addressSnapshot: isCustomer ? customer?.address ?? "" : point.address,
+        latitude: point.latitude,
+        longitude: point.longitude,
+        segmentDistanceMeters,
+        segmentDurationSeconds,
+      };
+    }
+  );
+
+  const totalDistanceMeters = orderedStops.reduce(
+    (sum, stop) => sum + (stop.segmentDistanceMeters ?? 0),
+    0
+  );
+  const totalDurationSeconds = orderedStops.reduce(
+    (sum, stop) => sum + (stop.segmentDurationSeconds ?? 0),
+    0
+  );
+
+  const estimate: RouteEstimate = calculateRouteEstimate(
+    totalDistanceMeters,
+    totalDurationSeconds,
+    settings.fuelConsumptionKmPerLiter,
+    settings.fuelPricePerLiter
+  );
+
+  const result: OptimizedRouteResult = {
+    routePlanId: randomUUID(),
+    orderedStops,
+    estimate,
+    googleMapsSegments: [],
+    createdAt: new Date().toISOString(),
+  };
+
+  return successResponse(result, undefined, 200);
+}

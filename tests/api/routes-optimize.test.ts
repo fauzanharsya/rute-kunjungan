@@ -1,0 +1,190 @@
+import assert from "node:assert";
+import { before, describe, it } from "node:test";
+
+let POST: (request: Request) => Promise<Response>;
+
+function setupEnvironment(): void {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+  process.env.DATABASE_URL = "postgresql://localhost";
+  process.env.DIRECT_URL = "postgresql://localhost";
+  process.env.OSRM_BASE_URL = "http://localhost:5000";
+  process.env.NOMINATIM_BASE_URL = "http://localhost:8080";
+}
+
+describe("POST /api/routes/optimize", () => {
+  before(async () => {
+    setupEnvironment();
+    const module = await import("../../app/api/routes/optimize/route");
+    POST = module.POST;
+  });
+
+  it("returns 400 for validation error", async () => {
+    const request = new Request("http://localhost/api/routes/optimize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        startPoint: null,
+        customers: [],
+        endPoint: null,
+        vehicleFuelSettings: {
+          fuelConsumptionKmPerLiter: 45,
+          fuelPricePerLiter: 10000,
+        },
+      }),
+    });
+
+    const response = await POST(request);
+    assert.strictEqual(response.status, 400);
+    const body = (await response.json()) as { error: { code: string } };
+    assert.strictEqual(body.error.code, "VALIDATION_ERROR");
+  });
+
+  it("returns 502 when OSRM matrix contains unreachable pairs", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          code: "Ok",
+          distances: [
+            [0, null, null],
+            [null, 0, null],
+            [null, null, 0],
+          ],
+          durations: [
+            [0, null, null],
+            [null, 0, null],
+            [null, null, 0],
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+
+    try {
+      const request = new Request("http://localhost/api/routes/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startPoint: {
+            label: "A",
+            address: "Jl A",
+            latitude: -6.2,
+            longitude: 106.8,
+            source: "gps",
+          },
+          customers: [
+            {
+              id: "c1",
+              name: "Budi",
+              address: "Jl B",
+              latitude: -6.21,
+              longitude: 106.81,
+            },
+          ],
+          endPoint: {
+            label: "C",
+            address: "Jl C",
+            latitude: -6.22,
+            longitude: 106.82,
+            source: "search",
+          },
+          vehicleFuelSettings: {
+            fuelConsumptionKmPerLiter: 45,
+            fuelPricePerLiter: 10000,
+          },
+        }),
+      });
+
+      const response = await POST(request);
+      assert.strictEqual(response.status, 502);
+      const body = (await response.json()) as { error: { code: string } };
+      assert.strictEqual(body.error.code, "PROVIDER_ERROR");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("returns 200 with expected guest result shape", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          code: "Ok",
+          distances: [
+            [0, 1000, 2200],
+            [1000, 0, 1200],
+            [2200, 1200, 0],
+          ],
+          durations: [
+            [0, 120, 240],
+            [120, 0, 150],
+            [240, 150, 0],
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+
+    try {
+      const request = new Request("http://localhost/api/routes/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startPoint: {
+            label: "A",
+            address: "Jl A",
+            latitude: -6.2,
+            longitude: 106.8,
+            source: "gps",
+          },
+          customers: [
+            {
+              id: "c1",
+              name: "Budi",
+              address: "Jl B",
+              latitude: -6.21,
+              longitude: 106.81,
+            },
+          ],
+          endPoint: {
+            label: "C",
+            address: "Jl C",
+            latitude: -6.22,
+            longitude: 106.82,
+            source: "search",
+          },
+          vehicleFuelSettings: {
+            fuelConsumptionKmPerLiter: 45,
+            fuelPricePerLiter: 10000,
+          },
+        }),
+      });
+
+      const response = await POST(request);
+      assert.strictEqual(response.status, 200);
+      const body = (await response.json()) as {
+        data: {
+          routePlanId: string;
+          orderedStops: Array<{ stopType: string; orderIndex: number }>;
+          estimate: {
+            totalDistanceMeters: number;
+            totalDurationSeconds: number;
+            estimatedFuelLiters: number;
+            estimatedFuelCost: number;
+          };
+          googleMapsSegments: unknown[];
+          createdAt: string;
+        };
+      };
+
+      assert.strictEqual(body.data.orderedStops.length, 3);
+      assert.strictEqual(body.data.orderedStops[0]?.stopType, "start");
+      assert.strictEqual(body.data.orderedStops[1]?.stopType, "customer");
+      assert.strictEqual(body.data.orderedStops[2]?.stopType, "end");
+      assert.strictEqual(body.data.estimate.totalDistanceMeters, 2200);
+      assert.ok(body.data.routePlanId.length > 0);
+      assert.ok(body.data.createdAt.length > 0);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
