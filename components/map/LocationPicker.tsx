@@ -52,6 +52,8 @@ export function LocationPicker({
 }: LocationPickerProps) {
   const mapRef = React.useRef<{
     setView: (lat: number, lng: number, zoom?: number) => void;
+    zoomIn: () => void;
+    zoomOut: () => void;
   } | null>(null);
 
   const [mapCenter, setMapCenter] = React.useState<{
@@ -81,6 +83,8 @@ export function LocationPicker({
       setView: (lat: number, lng: number, zoom?: number) => {
         map.setView([lat, lng], zoom ?? map.getZoom());
       },
+      zoomIn: () => map.zoomIn(),
+      zoomOut: () => map.zoomOut(),
     };
   }, []);
 
@@ -268,6 +272,7 @@ export function LocationPicker({
         <MapShell
           center={[mapCenter.lat, mapCenter.lng]}
           zoom={DEFAULT_ZOOM}
+          zoomControl={false}
           className="absolute inset-0 rounded-none border-0"
         >
           <MapController
@@ -358,6 +363,26 @@ export function LocationPicker({
           ) : null}
         </div>
 
+        <div className="absolute bottom-4 left-3 z-[1000] flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md">
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomIn()}
+            aria-label="Perbesar peta"
+            className="flex h-11 w-11 items-center justify-center text-xl font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            +
+          </button>
+          <div className="h-px bg-border" aria-hidden />
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            aria-label="Perkecil peta"
+            className="flex h-11 w-11 items-center justify-center text-xl font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            −
+          </button>
+        </div>
+
         <div className="absolute bottom-4 right-3 z-[1000] flex flex-col gap-2">
           <button
             type="button"
@@ -434,4 +459,6 @@ export function LocationPicker({
 interface LeafletMapLike {
   setView: (center: [number, number], zoom?: number) => void;
   getZoom: () => number;
+  zoomIn: () => void;
+  zoomOut: () => void;
 }

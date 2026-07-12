@@ -32,6 +32,7 @@ export interface MapShellProps {
   /** Marker / overlay children forwarded into the leaflet MapContainer. */
   children?: React.ReactNode;
   scrollWheelZoom?: boolean;
+  zoomControl?: boolean;
   /** Render the static Figma map-preview placeholder instead of a live map. */
   preview?: boolean;
   /** Optional label shown under the pin in preview mode. */
@@ -44,6 +45,7 @@ export function MapShell({
   className,
   children,
   scrollWheelZoom = false,
+  zoomControl = true,
   preview = false,
   previewLabel,
 }: MapShellProps) {
@@ -68,6 +70,7 @@ export function MapShell({
         center={center}
         zoom={zoom}
         scrollWheelZoom={scrollWheelZoom}
+        zoomControl={zoomControl}
         className="h-full w-full"
       >
         {children}
