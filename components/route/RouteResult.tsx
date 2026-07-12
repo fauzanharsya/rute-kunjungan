@@ -20,12 +20,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
+import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
+import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
 import {
   formatDistanceKm,
   formatDurationMinutes,
   formatRupiah,
 } from "@/lib/routes/estimates";
-import type { OptimizedRouteResult } from "@/types/domain";
+import type { LocationPoint, OptimizedRouteResult } from "@/types/domain";
 
 const RouteMarkers = dynamic(
   () =>
@@ -59,25 +61,21 @@ export function RouteResult({
     return [sumLat / orderedStops.length, sumLng / orderedStops.length];
   }, [orderedStops]);
 
-  const googleMapsUrl = React.useMemo(() => {
-    if (orderedStops.length < 2) return "";
-    const origin = orderedStops[0];
-    const destination = orderedStops[orderedStops.length - 1];
-    if (!origin || !destination) return "";
-    const waypoints = orderedStops
-      .slice(1, -1)
-      .map((s) => `${s.latitude},${s.longitude}`)
-      .join("|");
+  const [handoffOpen, setHandoffOpen] = React.useState(false);
 
-    const params = new URLSearchParams({
-      api: "1",
-      origin: `${origin.latitude},${origin.longitude}`,
-      destination: `${destination.latitude},${destination.longitude}`,
-      travelmode: "driving",
-    });
-    if (waypoints) params.set("waypoints", waypoints);
-    return `https://www.google.com/maps/dir/?${params.toString()}`;
+  const googleMapsSegments = React.useMemo(() => {
+    if (orderedStops.length < 2) return [];
+    const points: LocationPoint[] = orderedStops.map((stop) => ({
+      label: stop.nameSnapshot,
+      address: stop.addressSnapshot,
+      latitude: stop.latitude,
+      longitude: stop.longitude,
+      source: stop.stopType === "start" ? "saved_address" : stop.stopType === "end" ? "saved_address" : "customer",
+    }));
+    return buildGoogleMapsSegments(points);
   }, [orderedStops]);
+
+  const hasHandoff = googleMapsSegments.length > 0;
 
   let customerNumber = 0;
 
@@ -131,7 +129,7 @@ export function RouteResult({
               <button
                 type="button"
                 onClick={onEditVehicle}
-                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
                 Ubah Kendaraan
@@ -226,20 +224,14 @@ export function RouteResult({
         </div>
 
         <div className="sticky bottom-0 space-y-2 border-t border-border bg-card p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
-          {googleMapsUrl ? (
+          {hasHandoff ? (
             <Button
               type="button"
               className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
-              asChild
+              onClick={() => setHandoffOpen(true)}
             >
-              <a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden />
-                Buka di Google Maps
-              </a>
+              <ExternalLink className="h-4 w-4" aria-hidden />
+              Buka di Google Maps
             </Button>
           ) : null}
           <Button
@@ -252,6 +244,13 @@ export function RouteResult({
             Kembali Ke Halaman Utama
           </Button>
         </div>
+
+        <GoogleMapsHandoff
+          open={handoffOpen}
+          onOpenChange={setHandoffOpen}
+          segments={googleMapsSegments}
+          stops={orderedStops}
+        />
       </div>
     </div>
   );

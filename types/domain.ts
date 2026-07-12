@@ -112,3 +112,16 @@ export interface OptimizedRouteResult {
   googleMapsSegments: GoogleMapsHandoffSegment[];
   createdAt: string;
 }
+
+export interface RoutePlanSummary {
+  routePlanId: string;
+  createdAt: string;
+  startLabel: string;
+  startAddress: string;
+  endLabel: string;
+  endAddress: string;
+  totalDistanceMeters: number;
+  totalDurationSeconds: number;
+  estimatedFuelLiters: number;
+  estimatedFuelCost: number;
+}

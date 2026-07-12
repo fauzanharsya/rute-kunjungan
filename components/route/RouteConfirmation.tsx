@@ -79,7 +79,7 @@ export function RouteConfirmation({
             <button
               type="button"
               onClick={onEditStart}
-              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               <Pencil className="h-3 w-3" aria-hidden />
               Ubah
@@ -111,7 +111,7 @@ export function RouteConfirmation({
             <button
               type="button"
               onClick={onEditCustomers}
-              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               <Plus className="h-3 w-3" aria-hidden />
               Tambah Pelanggan
@@ -144,7 +144,7 @@ export function RouteConfirmation({
                       type="button"
                       onClick={() => handleRemoveCustomer(customer.id)}
                       aria-label={`Hapus ${customer.name}`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
@@ -163,7 +163,7 @@ export function RouteConfirmation({
             <button
               type="button"
               onClick={onEditEnd}
-              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               <Pencil className="h-3 w-3" aria-hidden />
               Ubah

@@ -231,7 +231,7 @@ export function CustomerSelectionStep({
               type="button"
               onClick={handleResetForm}
               aria-label="Tutup"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <X className="h-5 w-5" aria-hidden />
             </button>

@@ -38,54 +38,45 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
 export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps) {
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
-  const [gpsLoading, setGpsLoading] = React.useState(false);
-  const [gpsError, setGpsError] = React.useState<string | null>(null);
+  const [gpsActive, setGpsActive] = React.useState(false);
 
   const { savedAddresses, loading: guestLoading } = useGuestData();
   const { requestLocation, position, error: locationError } = useCurrentLocation();
 
-  React.useEffect(() => {
-    if (position) {
-      setGpsLoading(true);
-      const params = new URLSearchParams();
-      params.set("lat", String(position.latitude));
-      params.set("lng", String(position.longitude));
-      fetch(`/api/geocode/reverse?${params.toString()}`)
-        .then((res) => res.json())
-        .then((data) => {
-          const point: LocationPoint = {
-            label: data.data?.label ?? "Lokasi GPS Saat Ini",
-            address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
-            latitude: position.latitude,
-            longitude: position.longitude,
-            source: "gps",
-          };
-          onStartPointSet(point);
-        })
-        .catch(() => {
-          const point: LocationPoint = {
-            label: "Lokasi GPS Saat Ini",
-            address: `${position.latitude}, ${position.longitude}`,
-            latitude: position.latitude,
-            longitude: position.longitude,
-            source: "gps",
-          };
-          onStartPointSet(point);
-        })
-        .finally(() => setGpsLoading(false));
-    }
-  }, [position, onStartPointSet]);
+  const gpsError = gpsActive && locationError ? locationError : null;
 
   React.useEffect(() => {
-    if (locationError) {
-      setGpsError(locationError);
-      setGpsLoading(false);
-    }
-  }, [locationError]);
+    if (!position || !gpsActive) return;
+    const params = new URLSearchParams();
+    params.set("lat", String(position.latitude));
+    params.set("lng", String(position.longitude));
+    fetch(`/api/geocode/reverse?${params.toString()}`)
+      .then((res) => res.json())
+      .then((data) => {
+        const point: LocationPoint = {
+          label: data.data?.label ?? "Lokasi GPS Saat Ini",
+          address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
+          latitude: position.latitude,
+          longitude: position.longitude,
+          source: "gps",
+        };
+        onStartPointSet(point);
+      })
+      .catch(() => {
+        const point: LocationPoint = {
+          label: "Lokasi GPS Saat Ini",
+          address: `${position.latitude}, ${position.longitude}`,
+          latitude: position.latitude,
+          longitude: position.longitude,
+          source: "gps",
+        };
+        onStartPointSet(point);
+      })
+      .finally(() => setGpsActive(false));
+  }, [position, onStartPointSet, gpsActive]);
 
   const handleGps = () => {
-    setGpsError(null);
-    setGpsLoading(true);
+    setGpsActive(true);
     requestLocation();
   };
 
@@ -135,9 +126,9 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
               type="button"
               className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               onClick={handleGps}
-              disabled={gpsLoading}
+              disabled={gpsActive}
             >
-              {gpsLoading ? (
+              {gpsActive ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   Mengambil lokasi...

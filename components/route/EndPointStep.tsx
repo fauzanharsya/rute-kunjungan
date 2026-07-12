@@ -45,56 +45,47 @@ export function EndPointStep({
 }: EndPointStepProps) {
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
-  const [gpsLoading, setGpsLoading] = React.useState(false);
-  const [gpsError, setGpsError] = React.useState<string | null>(null);
+  const [gpsActive, setGpsActive] = React.useState(false);
 
   const { savedAddresses, loading: guestLoading } = useGuestData();
   const { requestLocation, position, error: locationError } = useCurrentLocation();
 
-  React.useEffect(() => {
-    if (position) {
-      setGpsLoading(true);
-      const params = new URLSearchParams();
-      params.set("lat", String(position.latitude));
-      params.set("lng", String(position.longitude));
-      fetch(`/api/geocode/reverse?${params.toString()}`)
-        .then((res) => res.json())
-        .then((data) => {
-          const point: LocationPoint = {
-            label: data.data?.label ?? "Lokasi GPS Saat Ini",
-            address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
-            latitude: position.latitude,
-            longitude: position.longitude,
-            source: "gps",
-          };
-          onSetEndPoint(point);
-          onSetMode("different_location");
-        })
-        .catch(() => {
-          const point: LocationPoint = {
-            label: "Lokasi GPS Saat Ini",
-            address: `${position.latitude}, ${position.longitude}`,
-            latitude: position.latitude,
-            longitude: position.longitude,
-            source: "gps",
-          };
-          onSetEndPoint(point);
-          onSetMode("different_location");
-        })
-        .finally(() => setGpsLoading(false));
-    }
-  }, [position, onSetEndPoint, onSetMode]);
+  const gpsError = gpsActive && locationError ? locationError : null;
 
   React.useEffect(() => {
-    if (locationError) {
-      setGpsError(locationError);
-      setGpsLoading(false);
-    }
-  }, [locationError]);
+    if (!position || !gpsActive) return;
+    const params = new URLSearchParams();
+    params.set("lat", String(position.latitude));
+    params.set("lng", String(position.longitude));
+    fetch(`/api/geocode/reverse?${params.toString()}`)
+      .then((res) => res.json())
+      .then((data) => {
+        const point: LocationPoint = {
+          label: data.data?.label ?? "Lokasi GPS Saat Ini",
+          address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
+          latitude: position.latitude,
+          longitude: position.longitude,
+          source: "gps",
+        };
+        onSetEndPoint(point);
+        onSetMode("different_location");
+      })
+      .catch(() => {
+        const point: LocationPoint = {
+          label: "Lokasi GPS Saat Ini",
+          address: `${position.latitude}, ${position.longitude}`,
+          latitude: position.latitude,
+          longitude: position.longitude,
+          source: "gps",
+        };
+        onSetEndPoint(point);
+        onSetMode("different_location");
+      })
+      .finally(() => setGpsActive(false));
+  }, [position, onSetEndPoint, onSetMode, gpsActive]);
 
   const handleGps = () => {
-    setGpsError(null);
-    setGpsLoading(true);
+    setGpsActive(true);
     requestLocation();
   };
 
@@ -200,17 +191,17 @@ export function EndPointStep({
               <button
                 type="button"
                 onClick={handleGps}
-                disabled={gpsLoading}
+                disabled={gpsActive}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
                   currentMode === "different_location" && currentEndPoint?.source === "gps"
                     ? "border-primary bg-primary/5"
                     : "border-border hover:border-primary/40 hover:bg-accent",
-                  gpsLoading && "opacity-70",
+                  gpsActive && "opacity-70",
                 )}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  {gpsLoading ? (
+                  {gpsActive ? (
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                   ) : (
                     <LocateFixed className="h-5 w-5" aria-hidden />
@@ -221,7 +212,7 @@ export function EndPointStep({
                     Gunakan GPS Saat Ini
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {gpsLoading
+                    {gpsActive
                       ? "Mengambil lokasi..."
                       : currentMode === "different_location" && currentEndPoint?.source === "gps"
                         ? currentEndPoint.address

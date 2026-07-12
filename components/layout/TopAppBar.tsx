@@ -45,14 +45,14 @@ export function TopAppBar({
         type="button"
         onClick={handleBack}
         aria-label="Kembali"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden />
       </button>
       <h1 className="flex-1 truncate text-center text-base font-semibold tracking-tight text-foreground">
         {title}
       </h1>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+      <div className="flex h-10 min-w-10 shrink-0 items-center justify-end">
         {rightAction}
       </div>
     </header>
@@ -82,14 +82,14 @@ export function TopAppBarLink({
       <Link
         href={backHref}
         aria-label="Kembali"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden />
       </Link>
       <h1 className="flex-1 truncate text-center text-base font-semibold tracking-tight text-foreground">
         {title}
       </h1>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+      <div className="flex h-10 min-w-10 shrink-0 items-center justify-end">
         {rightAction}
       </div>
     </header>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import type {
   RoutePlanDraft,
   RoutePlanDraftStep,
@@ -60,35 +60,36 @@ export interface UseRouteDraftReturn {
   clearDraft: () => void;
 }
 
+function loadDraftData() {
+  try {
+    const result: GuestEnvelopeResult = readGuestEnvelope();
+    return {
+      draft: result.envelope.activeRouteDraft ?? null,
+      versionMismatch: !!result.versionMismatch,
+      error: null as string | null,
+    };
+  } catch (err) {
+    return {
+      draft: null,
+      versionMismatch: false,
+      error:
+        err instanceof GuestStorageError
+          ? err.message
+          : "Gagal memuat draft rute.",
+    };
+  }
+}
+
 export function useRouteDraft(): UseRouteDraftReturn {
-  const [draft, setDraft] = useState<RoutePlanDraft | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [versionMismatch, setVersionMismatch] = useState(false);
-
-  // Load existing draft from guest envelope on mount
-  useEffect(() => {
-    try {
-      const result: GuestEnvelopeResult = readGuestEnvelope();
-
-      if (result.versionMismatch) {
-        setVersionMismatch(true);
-      }
-
-      if (result.envelope.activeRouteDraft) {
-        setDraft(result.envelope.activeRouteDraft);
-      }
-
-      setLoading(false);
-    } catch (err) {
-      if (err instanceof GuestStorageError) {
-        setError(err.message);
-      } else {
-        setError("Gagal memuat draft rute.");
-      }
-      setLoading(false);
-    }
-  }, []);
+  const [draftInitial] = useState(loadDraftData);
+  const [draft, setDraft] = useState<RoutePlanDraft | null>(
+    draftInitial.draft,
+  );
+  const [loading] = useState(false);
+  const [error, setError] = useState<string | null>(draftInitial.error);
+  const [versionMismatch, setVersionMismatch] = useState(
+    draftInitial.versionMismatch,
+  );
 
   // Merge partial updates into draft and persist
   const updateDraft = useCallback(

@@ -8,8 +8,11 @@ import {
   providerError,
   successResponse,
   validationError,
+  errorResponse,
 } from "@/lib/api/response";
 import { validateRouteOptimizationInput } from "@/lib/validation/domain";
+import { getAuthenticatedUser } from "@/lib/auth/server";
+import { createRoutePlan } from "@/lib/db/route-history";
 import type {
   Customer,
   LocationPoint,
@@ -58,6 +61,24 @@ function resolveVehicleFuelSettings(
 }
 
 export async function POST(request: Request) {
+  return handleOptimizeRoute(request, {
+    getAuthenticatedUser,
+    createRoutePlan,
+  });
+}
+
+export async function handleOptimizeRoute(
+  request: Request,
+  deps: {
+    getAuthenticatedUser: () => Promise<{ id: string } | null>;
+    createRoutePlan: (input: {
+      userId: string;
+      result: OptimizedRouteResult;
+      fuelConsumptionKmPerLiter: number;
+      fuelPricePerLiter: number;
+    }) => Promise<OptimizedRouteResult>;
+  },
+) {
   let body: OptimizeRequestBody;
 
   try {
@@ -113,12 +134,12 @@ export async function POST(request: Request) {
 
   if (hasUnreachablePairs(osrmResult.distancesMeters)) {
     return providerError(
-      "Terdapat lokasi yang tidak terhubung oleh jalan. Periksa kembali titik awal, pelanggan, dan titik akhir."
+      "Terdapat lokasi yang tidak terhubung oleh jalan. Periksa kembali titik awal, pelanggan, dan titik akhir.",
     );
   }
 
   const distanceMatrix = osrmResult.distancesMeters.map((row) =>
-    row.map((value) => (value === null ? Infinity : value))
+    row.map((value) => (value === null ? Infinity : value)),
   );
 
   const customerCount = body.customers.length;
@@ -136,7 +157,7 @@ export async function POST(request: Request) {
   try {
     acoResult = optimizeRoute(
       { distanceMatrix, startIndex, endIndex },
-      acoParams
+      acoParams,
     );
   } catch (error) {
     const message =
@@ -183,32 +204,50 @@ export async function POST(request: Request) {
         segmentDistanceMeters,
         segmentDurationSeconds,
       };
-    }
+    },
   );
 
   const totalDistanceMeters = orderedStops.reduce(
     (sum, stop) => sum + (stop.segmentDistanceMeters ?? 0),
-    0
+    0,
   );
   const totalDurationSeconds = orderedStops.reduce(
     (sum, stop) => sum + (stop.segmentDurationSeconds ?? 0),
-    0
+    0,
   );
 
   const estimate: RouteEstimate = calculateRouteEstimate(
     totalDistanceMeters,
     totalDurationSeconds,
     settings.fuelConsumptionKmPerLiter,
-    settings.fuelPricePerLiter
+    settings.fuelPricePerLiter,
   );
 
-  const result: OptimizedRouteResult = {
+  let result: OptimizedRouteResult = {
     routePlanId: randomUUID(),
     orderedStops,
     estimate,
     googleMapsSegments: [],
     createdAt: new Date().toISOString(),
   };
+
+  const user = await deps.getAuthenticatedUser();
+  if (user) {
+    try {
+      result = await deps.createRoutePlan({
+        userId: user.id,
+        result,
+        fuelConsumptionKmPerLiter: settings.fuelConsumptionKmPerLiter,
+        fuelPricePerLiter: settings.fuelPricePerLiter,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan riwayat rute.";
+      return errorResponse("INTERNAL_ERROR", message, 500);
+    }
+  }
 
   return successResponse(result, undefined, 200);
 }

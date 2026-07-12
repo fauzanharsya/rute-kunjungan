@@ -144,6 +144,7 @@ export class SavedAddressInActiveDraftError extends Error {
 }
 
 export function isSavedAddressInActiveServerDraft(_addressId: string): boolean {
+  void _addressId;
   // MVP tidak menyimpan active route draft di server. Draft hanya ada di
   // client state / localStorage guest. Fungsi ini disediakan sebagai extension
   // point jika nanti ditambahkan tracking draft server-side.

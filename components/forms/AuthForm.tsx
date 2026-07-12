@@ -96,7 +96,7 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
               type="button"
               onClick={handleBack}
               aria-label="Kembali"
-              className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm shadow-sm transition-colors hover:bg-accent"
+              className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
             </button>
@@ -169,7 +169,7 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden />
@@ -200,7 +200,7 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
                       ? "Sembunyikan kata sandi"
                       : "Tampilkan kata sandi"
                   }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden />
@@ -250,8 +250,6 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
                 variant="outline"
                 className="h-14 rounded-full border-primary text-base font-semibold text-primary hover:bg-primary/5"
                 onClick={() => {
-                  // Google OAuth flow — after successful auth, the parent page
-                  // handles GuestImportPrompt integration if guest data exists.
                 }}
               >
                 <GoogleIcon className="h-5 w-5" aria-hidden />

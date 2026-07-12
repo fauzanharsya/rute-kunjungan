@@ -13,8 +13,7 @@ export default function EditProfilPage() {
   const isGuest = mode === "guest";
 
   const handleSubmit = (_values: ProfileFormValues) => {
-    // Profile backend not yet implemented — UI-only flow.
-    // After successful profile update, redirect back to profile.
+    void _values;
     router.push("/profil");
   };
 

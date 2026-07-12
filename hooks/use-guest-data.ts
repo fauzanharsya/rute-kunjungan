@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 
 import {
   readGuestEnvelope,
@@ -35,14 +35,44 @@ export interface UseGuestDataReturn {
   addHistoryEntry: (entry: OptimizedRouteResult) => void;
 }
 
+function readGuestData() {
+  try {
+    const result = readGuestEnvelope();
+    return {
+      customers: result.envelope.customers,
+      savedAddresses: result.envelope.savedAddresses,
+      vehicleFuelSettings: result.envelope.vehicleFuelSettings,
+      history: result.envelope.history,
+      error: null as string | null,
+    };
+  } catch (err) {
+    const message =
+      err instanceof GuestStorageError
+        ? err.message
+        : "Gagal memuat data.";
+    return {
+      customers: [] as Customer[],
+      savedAddresses: [] as SavedAddress[],
+      vehicleFuelSettings: null,
+      history: [] as OptimizedRouteResult[],
+      error: message,
+    };
+  }
+}
+
 export function useGuestData(): UseGuestDataReturn {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [initial] = useState(readGuestData);
+  const [customers, setCustomers] = useState<Customer[]>(initial.customers);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>(
+    initial.savedAddresses,
+  );
   const [vehicleFuelSettings, setVehicleFuelSettings] =
-    useState<VehicleFuelSettings | null>(null);
-  const [history, setHistory] = useState<OptimizedRouteResult[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+    useState<VehicleFuelSettings | null>(initial.vehicleFuelSettings);
+  const [history, setHistory] = useState<OptimizedRouteResult[]>(
+    initial.history,
+  );
+  const [loading] = useState(false);
+  const [error, setError] = useState<string | null>(initial.error);
 
   const refresh = useCallback(() => {
     try {
@@ -58,14 +88,8 @@ export function useGuestData(): UseGuestDataReturn {
       } else {
         setError("Gagal memuat data.");
       }
-    } finally {
-      setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   const addCustomer = useCallback((customer: Customer) => {
     try {

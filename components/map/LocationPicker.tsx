@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { MapShell } from "@/components/map/MapShell";
-import { useCurrentLocation } from "@/hooks/use-current-location";
 import type { LocationPoint } from "@/types/domain";
 import type { NominatimSearchResult } from "@/lib/nominatim/client";
 
@@ -74,19 +73,8 @@ export function LocationPicker({
   const [searchError, setSearchError] = React.useState<string | null>(null);
   const [showResults, setShowResults] = React.useState(false);
 
-  const {
-    loading: gpsLoading,
-    position,
-    error: gpsError,
-    requestLocation,
-  } = useCurrentLocation();
-
-  React.useEffect(() => {
-    if (!open) return;
-    if (initialCenter) {
-      setMapCenter({ lat: initialCenter.latitude, lng: initialCenter.longitude });
-    }
-  }, [open, initialCenter]);
+  const [gpsLoading, setGpsLoading] = React.useState(false);
+  const [gpsError, setGpsError] = React.useState<string | null>(null);
 
   const handleMapReady = React.useCallback((map: LeafletMapLike) => {
     mapRef.current = {
@@ -169,15 +157,76 @@ export function LocationPicker({
   };
 
   const handleGps = () => {
-    requestLocation();
-  };
-
-  React.useEffect(() => {
-    if (position) {
-      setMapCenter({ lat: position.latitude, lng: position.longitude });
-      mapRef.current?.setView(position.latitude, position.longitude, 16);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsError("Geolocation tidak didukung oleh browser Anda.");
+      return;
     }
-  }, [position]);
+
+    setGpsLoading(true);
+    setGpsError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const center = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        setMapCenter(center);
+        mapRef.current?.setView(center.lat, center.lng, 16);
+        setGpsLoading(false);
+
+        // Trigger reverse geocode for the GPS position
+        setReverseLoading(true);
+        setReverseError(null);
+        const params = new URLSearchParams();
+        params.set("lat", String(center.lat));
+        params.set("lng", String(center.lng));
+        fetch(`/api/geocode/reverse?${params.toString()}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.error) {
+              setSelectedAddress("");
+              setSelectedLabel("");
+              setReverseError("Alamat tidak ditemukan untuk lokasi ini.");
+              return;
+            }
+            setSelectedAddress(data.data?.address ?? "");
+            setSelectedLabel(data.data?.label ?? "");
+          })
+          .catch(() => {
+            setReverseError("Gagal mendapatkan alamat.");
+          })
+          .finally(() => {
+            setReverseLoading(false);
+          });
+      },
+      (err) => {
+        setGpsLoading(false);
+        switch (err.code) {
+          case err.PERMISSION_DENIED:
+            setGpsError(
+              "Izin lokasi ditolak. Aktifkan akses lokasi di pengaturan browser Anda.",
+            );
+            break;
+          case err.POSITION_UNAVAILABLE:
+            setGpsError(
+              "Posisi tidak tersedia. Periksa sinyal GPS atau koneksi Anda.",
+            );
+            break;
+          case err.TIMEOUT:
+            setGpsError("Waktu permintaan lokasi habis. Coba lagi.");
+            break;
+          default:
+            setGpsError("Gagal mendapatkan lokasi. Coba lagi.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 300000,
+      },
+    );
+  };
 
   const handleConfirm = () => {
     const point: LocationPoint = {
@@ -205,7 +254,7 @@ export function LocationPicker({
           type="button"
           onClick={onClose}
           aria-label="Tutup"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <X className="h-5 w-5" aria-hidden />
         </button>
@@ -262,7 +311,7 @@ export function LocationPicker({
                   setSearchResults([]);
                 }}
                 aria-label="Hapus pencarian"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
@@ -315,7 +364,7 @@ export function LocationPicker({
             onClick={handleGps}
             disabled={gpsLoading}
             aria-label="Gunakan lokasi GPS saya"
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-primary shadow-md transition-colors hover:bg-accent disabled:opacity-50"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-primary shadow-md transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
           >
             {gpsLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

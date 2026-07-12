@@ -64,7 +64,7 @@ export default function CustomerDetailPage({
         type="button"
         onClick={handleEdit}
         aria-label="Edit pelanggan"
-        className="flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent"
+        className="flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <Pencil className="h-4 w-4" aria-hidden />
       </button>
@@ -73,7 +73,7 @@ export default function CustomerDetailPage({
           <button
             type="button"
             aria-label="Hapus pelanggan"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
           </button>

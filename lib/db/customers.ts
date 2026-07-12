@@ -169,6 +169,7 @@ export class CustomerInActiveDraftError extends Error {
 }
 
 export function isCustomerInActiveServerDraft(_customerId: string): boolean {
+  void _customerId;
   // MVP tidak menyimpan active route draft di server. Draft hanya ada di
   // client state / localStorage guest. Oleh karena itu backend tidak memiliki
   // mekanisme untuk mendeteksi draft aktif secara server-side. Fungsi ini

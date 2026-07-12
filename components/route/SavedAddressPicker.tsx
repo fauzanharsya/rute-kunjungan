@@ -153,6 +153,7 @@ export function SavedAddressPicker({
         open={showMapPicker}
         onClose={() => setShowMapPicker(false)}
         onConfirm={(_point: LocationPoint) => {
+          void _point;
           setShowMapPicker(false);
         }}
         title={title}

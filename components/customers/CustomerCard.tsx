@@ -66,7 +66,7 @@ export function CustomerCard({
             onMoreOptions();
           }}
           aria-label="Opsi lainnya"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <MoreVertical className="h-4 w-4" aria-hidden />
         </button>

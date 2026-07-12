@@ -46,7 +46,7 @@ export default function ProfilPage() {
   };
 
   return (
-    <AppShell showBottomNav contentWidth="max-w-md">
+    <AppShell showBottomNav contentWidth="max-w-2xl">
       <div className="flex flex-col gap-6 py-5">
         <h1 className="text-xl font-bold tracking-tight text-primary">Akun</h1>
 
@@ -89,7 +89,7 @@ export default function ProfilPage() {
           <Card className="border-border p-0">
             <Link
               href="/profil/edit"
-              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent"
+              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Pencil className="h-4 w-4" aria-hidden />
@@ -109,7 +109,7 @@ export default function ProfilPage() {
           <Card className="border-border p-0">
             <Link
               href="/pengaturan"
-              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent"
+              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Car className="h-4 w-4" aria-hidden />
@@ -122,7 +122,7 @@ export default function ProfilPage() {
             <div className="mx-4 border-t border-border" />
             <Link
               href="/profil/alamat"
-              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent"
+              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <MapPin className="h-4 w-4" aria-hidden />

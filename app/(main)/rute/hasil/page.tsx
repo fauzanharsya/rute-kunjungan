@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { CircleDot } from "lucide-react";
 
 import { RouteResult } from "@/components/route/RouteResult";
-import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { useGuestData } from "@/hooks/use-guest-data";
 import { useRouteDraft } from "@/hooks/use-route-draft";
+import { addGuestHistoryEntry } from "@/lib/guest/history";
+import { readGuestMode } from "@/lib/guest/store";
 import type { OptimizedRouteResult } from "@/types/domain";
 
 const LAST_RESULT_KEY = "rutekunjungan.lastResult";
@@ -17,35 +18,37 @@ export default function HasilPage() {
   const router = useRouter();
   const { vehicleFuelSettings } = useGuestData();
   const { clearDraft } = useRouteDraft();
-  const [result, setResult] = React.useState<OptimizedRouteResult | null>(null);
-  const [loading, setLoading] = React.useState(true);
-
-  React.useEffect(() => {
+  const [result] = React.useState<OptimizedRouteResult | null>(() => {
+    if (typeof window === "undefined") return null;
     try {
       const raw = sessionStorage.getItem(LAST_RESULT_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as OptimizedRouteResult;
-        setResult(parsed);
         sessionStorage.removeItem(LAST_RESULT_KEY);
+        return parsed;
       }
     } catch {
-      setResult(null);
     }
-    setLoading(false);
-  }, []);
+    return null;
+  });
+
+  React.useEffect(() => {
+    if (!result) return;
+
+    try {
+      const mode = readGuestMode();
+      if (mode === "guest") {
+        addGuestHistoryEntry(result);
+      }
+    } catch {
+    }
+
+    clearDraft();
+  }, [result, clearDraft]);
 
   const handleGoHome = () => {
-    clearDraft();
     router.push("/beranda");
   };
-
-  if (loading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
-        <LoadingState label="Memuat hasil..." />
-      </div>
-    );
-  }
 
   if (!result) {
     return (

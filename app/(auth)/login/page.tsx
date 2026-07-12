@@ -13,8 +13,7 @@ export default function LoginPage() {
   const [showImportPrompt, setShowImportPrompt] = React.useState(false);
 
   const handleSubmit = (_values: AuthFormValues) => {
-    // Auth backend not yet connected — UI-only flow.
-    // After successful Supabase auth, check for guest data to import.
+    void _values;
     try {
       const result = readGuestEnvelope();
       if (hasMeaningfulGuestData(result.envelope)) {
@@ -22,15 +21,12 @@ export default function LoginPage() {
         return;
       }
     } catch {
-      // No guest data or storage unavailable — proceed to dashboard.
     }
     writeGuestMode("account");
     router.push("/beranda");
   };
 
   const handleImport = () => {
-    // Guest import API handles the actual import.
-    // For now, switch to account mode and proceed.
     setShowImportPrompt(false);
     writeGuestMode("account");
     router.push("/beranda");

@@ -60,10 +60,10 @@ const profileA: UserProfile = {
 
 before(async () => {
   setupEnvironment();
-  const module = await import("../../app/api/profile/route");
+  const profileModule = await import("../../app/api/profile/route");
   handlers = {
-    handleGetProfile: module.handleGetProfile,
-    handlePatchProfile: module.handlePatchProfile,
+    handleGetProfile: profileModule.handleGetProfile,
+    handlePatchProfile: profileModule.handlePatchProfile,
   };
 });
 

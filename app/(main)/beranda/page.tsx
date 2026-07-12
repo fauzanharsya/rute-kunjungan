@@ -79,7 +79,7 @@ export default function BerandaPage() {
           <div className="grid grid-cols-2 gap-3">
             <Link
               href="/pelanggan"
-              className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+              className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Users className="h-5 w-5" aria-hidden />
@@ -90,7 +90,7 @@ export default function BerandaPage() {
             </Link>
             <Link
               href="/riwayat"
-              className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+              className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <History className="h-5 w-5" aria-hidden />
@@ -110,7 +110,7 @@ export default function BerandaPage() {
             {history.length > 0 ? (
               <Link
                 href="/riwayat"
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
               >
                 Lihat semua
               </Link>
@@ -154,7 +154,7 @@ function HistoryCard({ entry }: { entry: OptimizedRouteResult }) {
   return (
     <Link
       href={`/riwayat/${entry.routePlanId}`}
-      className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+      className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

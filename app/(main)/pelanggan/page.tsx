@@ -36,7 +36,7 @@ export default function PelangganPage() {
         <button
           type="button"
           onClick={handleAdd}
-          className="flex flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary transition-colors hover:bg-accent"
+          className="flex flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Plus className="h-6 w-6" aria-hidden />
           <span className="text-xs font-semibold tracking-wide">Tambah</span>

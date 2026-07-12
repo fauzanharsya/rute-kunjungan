@@ -204,7 +204,7 @@ describe("POST /api/customers", () => {
     const response = await collectionHandlers.handleCreateCustomer(request, {
       getAuthenticatedUser: async () => userA,
       createCustomer,
-      validateCustomerInput: (_input: unknown) => ({ valid: true, errors: [] }),
+      validateCustomerInput: (_input: unknown) => { void _input; return { valid: true, errors: [] }; },
       isCustomerInActiveServerDraft: () => false,
     });
 

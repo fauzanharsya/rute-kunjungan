@@ -88,7 +88,7 @@ export function ProfileForm({
           <button
             type="button"
             aria-label="Ubah foto profil"
-            className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
+            className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Camera className="h-4 w-4" aria-hidden />
           </button>
@@ -247,7 +247,7 @@ function PasswordToggle({
       type="button"
       onClick={onToggle}
       aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
     >
       {show ? (
         <EyeOff className="h-4 w-4" aria-hidden />

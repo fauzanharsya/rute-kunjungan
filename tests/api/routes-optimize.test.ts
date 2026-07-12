@@ -1,7 +1,19 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
+import type { OptimizedRouteResult } from "@/types/domain";
 
-let POST: (request: Request) => Promise<Response>;
+let handleOptimizeRoute: (
+  request: Request,
+  deps: {
+    getAuthenticatedUser: () => Promise<{ id: string } | null>;
+    createRoutePlan: (input: {
+      userId: string;
+      result: OptimizedRouteResult;
+      fuelConsumptionKmPerLiter: number;
+      fuelPricePerLiter: number;
+    }) => Promise<OptimizedRouteResult>;
+  },
+) => Promise<Response>;
 
 function setupEnvironment(): void {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost";
@@ -12,11 +24,49 @@ function setupEnvironment(): void {
   process.env.NOMINATIM_BASE_URL = "http://localhost:8080";
 }
 
+const userA = { id: "user-a" };
+
+function createOptimizeRequest(): Request {
+  return new Request("http://localhost/api/routes/optimize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      startPoint: {
+        label: "A",
+        address: "Jl A",
+        latitude: -6.2,
+        longitude: 106.8,
+        source: "gps",
+      },
+      customers: [
+        {
+          id: "c1",
+          name: "Budi",
+          address: "Jl B",
+          latitude: -6.21,
+          longitude: 106.81,
+        },
+      ],
+      endPoint: {
+        label: "C",
+        address: "Jl C",
+        latitude: -6.22,
+        longitude: 106.82,
+        source: "search",
+      },
+      vehicleFuelSettings: {
+        fuelConsumptionKmPerLiter: 45,
+        fuelPricePerLiter: 10000,
+      },
+    }),
+  });
+}
+
 describe("POST /api/routes/optimize", () => {
   before(async () => {
     setupEnvironment();
-    const module = await import("../../app/api/routes/optimize/route");
-    POST = module.POST;
+    const routeModule = await import("../../app/api/routes/optimize/route");
+    handleOptimizeRoute = routeModule.handleOptimizeRoute;
   });
 
   it("returns 400 for validation error", async () => {
@@ -34,7 +84,13 @@ describe("POST /api/routes/optimize", () => {
       }),
     });
 
-    const response = await POST(request);
+    const response = await handleOptimizeRoute(request, {
+      getAuthenticatedUser: async () => null,
+      createRoutePlan: async () => {
+        throw new Error("Should not be called");
+      },
+    });
+
     assert.strictEqual(response.status, 400);
     const body = (await response.json()) as { error: { code: string } };
     assert.strictEqual(body.error.code, "VALIDATION_ERROR");
@@ -57,45 +113,17 @@ describe("POST /api/routes/optimize", () => {
             [null, null, 0],
           ],
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } },
       );
 
     try {
-      const request = new Request("http://localhost/api/routes/optimize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          startPoint: {
-            label: "A",
-            address: "Jl A",
-            latitude: -6.2,
-            longitude: 106.8,
-            source: "gps",
-          },
-          customers: [
-            {
-              id: "c1",
-              name: "Budi",
-              address: "Jl B",
-              latitude: -6.21,
-              longitude: 106.81,
-            },
-          ],
-          endPoint: {
-            label: "C",
-            address: "Jl C",
-            latitude: -6.22,
-            longitude: 106.82,
-            source: "search",
-          },
-          vehicleFuelSettings: {
-            fuelConsumptionKmPerLiter: 45,
-            fuelPricePerLiter: 10000,
-          },
-        }),
+      const response = await handleOptimizeRoute(createOptimizeRequest(), {
+        getAuthenticatedUser: async () => null,
+        createRoutePlan: async () => {
+          throw new Error("Should not be called");
+        },
       });
 
-      const response = await POST(request);
       assert.strictEqual(response.status, 502);
       const body = (await response.json()) as { error: { code: string } };
       assert.strictEqual(body.error.code, "PROVIDER_ERROR");
@@ -121,45 +149,17 @@ describe("POST /api/routes/optimize", () => {
             [240, 150, 0],
           ],
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } },
       );
 
     try {
-      const request = new Request("http://localhost/api/routes/optimize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          startPoint: {
-            label: "A",
-            address: "Jl A",
-            latitude: -6.2,
-            longitude: 106.8,
-            source: "gps",
-          },
-          customers: [
-            {
-              id: "c1",
-              name: "Budi",
-              address: "Jl B",
-              latitude: -6.21,
-              longitude: 106.81,
-            },
-          ],
-          endPoint: {
-            label: "C",
-            address: "Jl C",
-            latitude: -6.22,
-            longitude: 106.82,
-            source: "search",
-          },
-          vehicleFuelSettings: {
-            fuelConsumptionKmPerLiter: 45,
-            fuelPricePerLiter: 10000,
-          },
-        }),
+      const response = await handleOptimizeRoute(createOptimizeRequest(), {
+        getAuthenticatedUser: async () => null,
+        createRoutePlan: async () => {
+          throw new Error("Should not be called");
+        },
       });
 
-      const response = await POST(request);
       assert.strictEqual(response.status, 200);
       const body = (await response.json()) as {
         data: {
@@ -183,6 +183,64 @@ describe("POST /api/routes/optimize", () => {
       assert.strictEqual(body.data.estimate.totalDistanceMeters, 2200);
       assert.ok(body.data.routePlanId.length > 0);
       assert.ok(body.data.createdAt.length > 0);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("persists result to account history when user is authenticated", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          code: "Ok",
+          distances: [
+            [0, 1000, 2200],
+            [1000, 0, 1200],
+            [2200, 1200, 0],
+          ],
+          durations: [
+            [0, 120, 240],
+            [120, 0, 150],
+            [240, 150, 0],
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+
+    try {
+      let persistedUserId: string | undefined;
+      let persistedFuelConsumption: number | undefined;
+      let persistedFuelPrice: number | undefined;
+
+      const createRoutePlan = async (input: {
+        userId: string;
+        result: OptimizedRouteResult;
+        fuelConsumptionKmPerLiter: number;
+        fuelPricePerLiter: number;
+      }) => {
+        persistedUserId = input.userId;
+        persistedFuelConsumption = input.fuelConsumptionKmPerLiter;
+        persistedFuelPrice = input.fuelPricePerLiter;
+        return {
+          ...input.result,
+          routePlanId: "persisted-route-plan-id",
+        };
+      };
+
+      const response = await handleOptimizeRoute(createOptimizeRequest(), {
+        getAuthenticatedUser: async () => userA,
+        createRoutePlan,
+      });
+
+      assert.strictEqual(response.status, 200);
+      const body = (await response.json()) as {
+        data: { routePlanId: string };
+      };
+      assert.strictEqual(body.data.routePlanId, "persisted-route-plan-id");
+      assert.strictEqual(persistedUserId, userA.id);
+      assert.strictEqual(persistedFuelConsumption, 45);
+      assert.strictEqual(persistedFuelPrice, 10000);
     } finally {
       globalThis.fetch = originalFetch;
     }
