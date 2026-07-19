@@ -104,23 +104,18 @@ export function HistoryDetail({
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
         <TopAppBar title="Detail Rencana" onBack={onBack} />
 
-        <div className="relative flex flex-1 flex-col">
-          <div className="relative h-[265px] w-full overflow-hidden bg-[#eaefe7]">
+        <div className="flex flex-1 flex-col gap-3 px-5 py-4 pb-8">
+          <div className="relative overflow-hidden rounded-xl border border-border">
             <MapShell
               center={mapCenter}
               zoom={13}
-              className="h-full w-full rounded-none border-0"
+              className="h-48 w-full"
             >
               <RouteMarkers stops={orderedStops} />
             </MapShell>
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background to-transparent"
-              aria-hidden
-            />
           </div>
 
-          <div className="-mt-4 flex flex-1 flex-col gap-3 px-5 pb-8">
-            <Card className="flex flex-col gap-4 border-border p-4 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+          <Card className="flex flex-col gap-4 border-border p-4 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-foreground">
                   {dateTitle}
@@ -150,9 +145,9 @@ export function HistoryDetail({
                   value={formatRupiahCompact(estimate.estimatedFuelCost)}
                 />
               </div>
-            </Card>
+          </Card>
 
-            <div>
+          <div>
               <h3 className="mb-2 text-sm font-semibold text-foreground">
                 Daftar Kunjungan
               </h3>
@@ -216,9 +211,9 @@ export function HistoryDetail({
                   );
                 })}
               </div>
-            </div>
+          </div>
 
-            <div className="pt-4">
+          <div className="pt-4">
               {googleMapsSegments.length > 0 ? (
                 <Button
                   type="button"
@@ -229,7 +224,6 @@ export function HistoryDetail({
                   Buka di Google Maps
                 </Button>
               ) : null}
-            </div>
           </div>
         </div>
 
