@@ -1,22 +1,56 @@
-version: "3.9"
-
 services:
+  osm-data:
+    image: alpine:3.21
+    volumes:
+      - ./osrm-data:/data
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        PBF_URL="https://github.com/fauzanharsya/skripsi-rute-kunjungan-osm-data/releases/download/v1.0.0/jabodetabek.osm.pbf"
+        PBF_FILE="/data/jabodetabek.osm.pbf"
+        PBF_PART="/data/jabodetabek.osm.pbf.part"
+        EXPECTED_SHA256="0550cf4cde94c141b3309f62c1a1094f613b270cfb98f72c1fe2e4565c16e736"
+
+        if [ ! -s "$$PBF_FILE" ] || ! echo "$$EXPECTED_SHA256  $$PBF_FILE" | sha256sum -c > /dev/null 2>&1; then
+          echo "Downloading Jabodetabek OSM PBF..."
+          rm -f "$$PBF_PART"
+          wget -O "$$PBF_PART" "$$PBF_URL"
+          echo "Verifying SHA-256 checksum..."
+          echo "$$EXPECTED_SHA256  $$PBF_PART" | sha256sum -c
+          mv "$$PBF_PART" "$$PBF_FILE"
+          rm -f /data/jabodetabek.osrm /data/jabodetabek.osrm.*
+          echo "Download complete and verified."
+        else
+          echo "PBF file exists and checksum matches, skipping download."
+        fi
+
   osrm:
     image: ghcr.io/project-osrm/osrm-backend:latest
     container_name: rutekunjungan-osrm
+    depends_on:
+      osm-data:
+        condition: service_completed_successfully
     ports:
       - "5000:5000"
     volumes:
       - ./osrm-data:/data
-    command: >
-      sh -c "
-      if [ ! -f /data/jabodetabek.osrm ]; then
-        echo 'Preparing Jabodetabek OSM data...' &&
-        osrm-extract -p /opt/car.lua /data/jabodetabek.osm.pbf &&
-        osrm-partition /data/jabodetabek.osrm &&
-        osrm-customize /data/jabodetabek.osrm &&
-        echo 'OSRM data prepared successfully.';
-      fi &&
-      osrm-routed --algorithm mld /data/jabodetabek.osrm
-      "
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ ! -s /data/jabodetabek.osrm.partition ] || [ ! -s /data/jabodetabek.osrm.cell_metrics ]; then
+          echo "Running osrm-extract..."
+          osrm-extract -p /opt/car.lua /data/jabodetabek.osm.pbf
+          echo "Running osrm-partition..."
+          osrm-partition /data/jabodetabek.osrm
+          echo "Running osrm-customize..."
+          osrm-customize /data/jabodetabek.osrm
+          echo "OSRM preprocessing complete."
+        else
+          echo "MLD outputs found, skipping preprocessing."
+        fi
+
+        echo "Starting OSRM routing server..."
+        exec osrm-routed --algorithm mld /data/jabodetabek.osrm
     restart: unless-stopped

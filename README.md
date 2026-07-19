@@ -15,166 +15,226 @@ Aplikasi web optimasi rute kunjungan lapangan untuk UMKM jasa rumahan menggunaka
 
 ## Prerequisites
 
-- **Node.js** >= 18
-- **pnpm** (package manager — install: `npm install -g pnpm`)
-- **Docker** (for local OSRM)
-- **Supabase account** (free tier) — for database and authentication
-- **Supabase project** — create one at [supabase.com](https://supabase.com)
+- **Node.js** >= 20.9.0
+- **pnpm** 9.15.9 — install dengan `npm install -g pnpm@9.15.9`
+- **Docker Desktop** — untuk menjalankan OSRM secara lokal. Pada Windows/WSL, aktifkan **WSL Integration** untuk distribusi Linux yang digunakan melalui **Settings → Resources → WSL Integration**, lalu jalankan perintah Docker dari terminal WSL.
+- **Supabase account** (free tier) — untuk database dan authentication
+- **Supabase project** — buat satu di [supabase.com](https://supabase.com)
+- **Akses sebagai invited collaborator** ke repository GitHub ini (private repo)
+
+## Clone Repo
+
+Karena repo ini bersifat **private**, kamu harus diundang sebagai **invited collaborator**. Gunakan clone via SSH:
+
+```bash
+git clone git@github.com:fauzanharsya/rute-kunjungan.git
+cd rute-kunjungan
+```
 
 ## Setup
 
 ### 1. Install dependencies
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
-### 2. Configure environment variables
+### 2. Konfigurasi environment variables
 
-```bash
-cp .env.example .env.local
+Ada dua file environment yang diperlukan. Gunakan `.env.example` sebagai referensi, tetapi buat setiap file hanya dengan key yang ditunjukkan di bawah agar key kosong tidak saling override. **Jangan pernah commit `.env` atau `.env.local`** — keduanya sudah masuk `.gitignore`.
+
+#### a. Root `.env` (dibaca Prisma CLI)
+
+Isi `.env` di root project hanya dengan `DATABASE_URL` dan `DIRECT_URL`. Prisma CLI project ini membaca `.env`, bukan `.env.local`.
+
+```env
+DATABASE_URL=<SUPABASE_POOLER_CONNECTION_STRING>
+DIRECT_URL=<SUPABASE_DIRECT_CONNECTION_STRING>
 ```
 
-Edit `.env.local` with your Supabase project credentials (see [Supabase Development](#supabase-development) below).
+#### b. `.env.local` (dibaca Next.js runtime)
 
-### 3. Generate Prisma client & run migrations
+Isi `.env.local` hanya dengan Supabase public/auth keys serta URL OSRM dan Nominatim:
 
-```bash
-pnpm prisma generate
-pnpm prisma migrate dev
-```
-
-### 4. Start development server
-
-```bash
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
----
-
-## Supabase Development
-
-This project uses Supabase for both PostgreSQL database and authentication.
-
-### Creating a Supabase project
-
-1. Go to [supabase.com](https://supabase.com) and sign in.
-2. Click **New project**, choose a name (e.g., `rutekunjungan-dev`), set a database password, and select a region close to you.
-3. Wait for the project to provision (~1–2 minutes).
-
-### Getting your credentials
-
-From your Supabase project dashboard, navigate to **Project Settings → API**:
-
-| Variable | Where to find |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | **Project Settings → API → Project URL** |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Project Settings → API → anon public** |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Project Settings → API → service_role secret** (keep secret!) |
-| `DATABASE_URL` | **Project Settings → Database → Connection string → URI** (select **PgBouncer** for serverless/transaction mode) |
-| `DIRECT_URL` | **Project Settings → Database → Connection string → URI** (select **Direct** for migrations and `prisma studio`) |
-
-### Important notes on Supabase connection strings
-
-- `DATABASE_URL` should use the **PgBouncer** connection string (port `6543`) for serverless/transaction mode compatibility with Supabase.
-- `DIRECT_URL` should use the **Direct** connection string (port `5432`) for running `prisma migrate dev` and `prisma studio`.
-- The `SUPABASE_SERVICE_ROLE_KEY` bypasses Row Level Security — use it only in server-side trusted contexts like API routes. Never expose it to the browser.
-- Only variables prefixed with `NEXT_PUBLIC_` are safe to use in client components.
-
-### Enabling Supabase Auth
-
-1. In your Supabase dashboard, go to **Authentication → Providers**.
-2. Ensure **Email** auth is enabled (it is by default).
-3. For local development, add `http://localhost:3000/auth/callback` to the **Redirect URLs** in **Authentication → Settings**.
-
-### Example `.env.local` values
-
-Replace the placeholders with your own project credentials:
-
-```
-DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:6543/postgres
-DIRECT_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres
-NEXT_PUBLIC_SUPABASE_URL=https://[YOUR-PROJECT-REF].supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=[YOUR-ANON-KEY]
-SUPABASE_SERVICE_ROLE_KEY=[YOUR-SERVICE-ROLE-KEY]
+```env
+NEXT_PUBLIC_SUPABASE_URL=<SUPABASE_PROJECT_URL>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<SUPABASE_ANON_KEY>
+SUPABASE_SERVICE_ROLE_KEY=<SUPABASE_SERVICE_ROLE_KEY>
 OSRM_BASE_URL=http://localhost:5000
 NOMINATIM_BASE_URL=https://nominatim.openstreetmap.org
 ```
 
-> **Note:** For `NOMINATIM_BASE_URL`, you can use the public Nominatim instance (`https://nominatim.openstreetmap.org`) for development, but be aware of usage limits. For production, consider a self-hosted Nominatim instance.
+Detail cara mendapatkan kredensial dari Supabase dashboard ada di bagian [_Kredensial Supabase_](#kredensial-supabase) di bawah.
 
----
+Minta nilai shared development environment kepada pemilik project melalui password manager atau kanal privat. Jangan mengirim secret melalui repository, issue, atau release asset.
 
-## Local OSRM
+> **Catatan**: `SUPABASE_SERVICE_ROLE_KEY` melewati Row Level Security — hanya gunakan di server-side (API routes). Jangan pernah ekspos ke browser.
 
-OSRM requires an OSM extract to prepare routing data (road network, traffic rules, etc.).
+### 3. Setup database (Prisma + Supabase)
 
-### Data Preparation (Automated)
+Project ini menggunakan **shared Supabase dev project**. Tidak perlu bikin database lokal. Jalankan perintah berikut dalam urutan ini:
 
-The `docker-compose.yml` in this project **automatically** handles the entire process:
+```bash
+pnpm prisma generate
+pnpm prisma migrate status
+```
 
-1. Downloads the latest Indonesia OSM extract from Geofabrik.
-2. Runs `osrm-extract`, `osrm-partition`, and `osrm-customize` to prepare routing data.
-3. Starts the OSRM routing server on port `5000`.
+Jika `migrate status` menunjukkan migrations belum diaplikasikan, jalankan:
 
-This auto-setup runs only on the first start. Prepared data is cached in `./osrm-data/` and reused on subsequent starts.
+```bash
+pnpm prisma migrate deploy
+```
 
-### Resource Requirements
+Jangan gunakan `pnpm prisma migrate dev` untuk onboarding — perintah itu untuk development yang membuat migration baru, bukan untuk menerapkan migration yang sudah ada.
 
-- **Disk space**: ~10–15 GB for the Indonesia extract + processed `.osrm` files.
-- **RAM**: At least 4 GB recommended. The `osrm-extract` step is memory-intensive.
-- **Time**: 10–30 minutes depending on your internet speed (download) and hardware (extraction).
+### 4. Jalankan OSRM (Docker)
 
-### Data Volume
-
-The `./osrm-data/` directory at the project root is mounted to `/data` inside the OSRM container. This volume persists across restarts and contains:
-
-- `*.osm.pbf` — the downloaded raw OSM extract.
-- `*.osrm`, `*.osrm.*` — the prepared routing data files (`.osrm`, `.osrm.nbg_nodes`, `.osrm.cnbg`, etc.).
-- Do not delete this directory unless you want to force a fresh download and re-extraction.
-
-### Starting OSRM
+OSRM menyediakan engine routing. Project ini sudah dikonfigurasi untuk **mengunduh dan memproses data Jabodetabek secara otomatis**.
 
 ```bash
 docker compose up -d
 ```
 
-This starts OSRM on `http://localhost:5000`. Verify it is running:
+Penjelasan detail ada di bagian [OSRM Lokal](#osrm-lokal).
+
+### 5. Jalankan development server
 
 ```bash
+pnpm dev
+```
+
+Buka [http://localhost:3000](http://localhost:3000).
+
+---
+
+## OSRM Lokal
+
+### Data Jabodetabek (Otomatis)
+
+`docker-compose.yml` di project ini sudah dikonfigurasi untuk:
+
+1. Menjalankan service initializer `osm-data` untuk mengunduh PBF Jabodetabek dari GitHub Release (`jabodetabek.osm.pbf` — ±143 MiB) jika belum ada di `./osrm-data/`.
+2. Memverifikasi **SHA-256 checksum** file PBF sebelum digunakan. Jika checksum tidak cocok, file akan diunduh ulang.
+3. Menjalankan `osrm-extract`, `osrm-partition`, dan `osrm-customize` hanya jika output MLD (`*.osrm.partition` dan `*.osrm.cell_metrics`) belum ada.
+4. Menjalankan OSRM routing server dengan algoritma **MLD (Multi-Level Dijkstra)**.
+
+Total ruang disk yang diperlukan untuk PBF dan data terproses sekitar **±700 MiB**. Siapkan minimal 4 GB RAM; proses pertama biasanya memerlukan beberapa menit, tergantung koneksi dan perangkat.
+
+### Perintah Docker
+
+```bash
+# Start OSRM di background
+docker compose up -d
+
+# Lihat log download dan preprocessing
+docker compose logs -f osm-data osrm
+```
+
+Tunggu sampai muncul log **"running and waiting for requests"** sebelum menggunakan.
+
+Service `osm-data` adalah initializer satu kali. Status `Exited (0)` setelah download/checksum selesai adalah kondisi normal; service `osrm` tetap berjalan untuk melayani request routing.
+
+```bash
+# Verifikasi OSRM sudah siap
 curl "http://localhost:5000/route/v1/driving/106.8,-6.2;106.9,-6.3?overview=false"
 ```
 
-Expected response: a JSON object with `"code":"Ok"`.
+Response yang diharapkan: JSON dengan `"code":"Ok"`.
 
-### Using a Smaller Extract (for faster development)
+```bash
+# Stop OSRM (data tetap tersimpan di ./osrm-data/)
+docker compose stop
 
-The Indonesia extract is large. If you only need to test with a smaller area (e.g., Jakarta or Bali), modify the download URL in `docker-compose.yml`:
+# Hentikan dan hapus container (data tetap aman)
+docker compose down
+```
 
-1. Go to [Geofabrik — Indonesia](https://download.geofabrik.de/asia/indonesia.html).
-2. Right-click a smaller region (e.g., `indonesia-java-latest.osm.pbf`) and copy the link.
-3. Replace the `wget` URL inside the `osrm` service `command` block in `docker-compose.yml`.
-4. Delete the `./osrm-data/` directory to force re-extraction.
-5. Restart: `docker compose up -d`.
+> **Data tetap persist** selama direktori `./osrm-data/` tidak dihapus. Hapus folder itu hanya jika ingin memaksa unduh dan preprocessing ulang dari awal.
 
-### Environment Variable
+### Keterbatasan Cakupan
 
-Set `OSRM_BASE_URL=http://localhost:5000` in `.env.local` for local development. For production, point to your DigitalOcean Droplet OSRM instance.
+Data yang diunduh hanya mencakup **Jabodetabek** (Jakarta, Bogor, Depok, Tangerang, Bekasi). Route lookup di luar area tersebut akan gagal. Untuk development dan demo kebutuhan project sudah mencukupi.
+
+---
+
+## Environment Variables — Penjelasan Split
+
+Mengapa dipisah antara `.env` dan `.env.local`?
+
+| File | Dibaca oleh | Isi |
+|------|-------------|-----|
+| `.env` | Prisma CLI dan Next.js runtime | `DATABASE_URL`, `DIRECT_URL` |
+| `.env.local` | Next.js runtime (`next dev`, `next build`) | `NEXT_PUBLIC_*`, `SUPABASE_SERVICE_ROLE_KEY`, `OSRM_BASE_URL`, `NOMINATIM_BASE_URL` |
+
+Prisma CLI project ini membaca `.env`, bukan `.env.local`. Next.js membaca keduanya dan memprioritaskan `.env.local`; karena itu jangan menaruh key kosong atau duplikat yang berbeda di kedua file.
+
+> Jika ada variabel baru yang ditambahkan, update juga `.env.example` dan dokumentasikan di sini. Jangan pernah commit secret yang sesungguhnya.
+
+---
+
+## Supabase Development
+
+### Membuat Supabase project
+
+1. Buka [supabase.com](https://supabase.com) dan login.
+2. Klik **New project**, beri nama (contoh: `rutekunjungan-dev`), set database password, pilih region terdekat.
+3. Tunggu provisioning (~1–2 menit).
+
+### Kredensial Supabase
+
+Dari Supabase dashboard, buka **Project Settings → API**:
+
+| Variable | Lokasi |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | **Project Settings → API → Project URL** |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Project Settings → API → anon public** |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Project Settings → API → service_role secret** (rahasia!) |
+| `DATABASE_URL` | **Project Settings → Database → Connection string → URI** (pilih **PgBouncer**, port `6543`) |
+| `DIRECT_URL` | **Project Settings → Database → Connection string → URI** (pilih **Direct**, port `5432`) |
+
+### Supabase Auth
+
+1. Di dashboard Supabase, buka **Authentication → Providers**.
+2. Pastikan **Email** auth sudah enabled (default).
+3. Untuk development lokal, tambahkan `http://localhost:3000/auth/callback` ke **Redirect URLs** di **Authentication → Settings**.
+
+---
+
+## Nominatim — Catatan Penggunaan
+
+Project ini menggunakan **public Nominatim instance** (`https://nominatim.openstreetmap.org`) untuk geocoding (forward & reverse).
+
+- **Usage limits**: Public Nominatim membatasi penggunaan maksimal sekitar 1 request per detik per aplikasi. Untuk development ringan tidak masalah, tetapi jangan melakukan request massal atau autocomplete setiap ketikan.
+- **Production**: Untuk production, pertimbangkan self-hosted Nominatim atau gunakan provider geocoding komersial.
+- **User-Agent**: Pastikan aplikasi mengirim `User-Agent` yang sesuai agar request tidak diblokir.
 
 ---
 
 ## Scripts
 
-| Script | Description |
-|--------|-------------|
+| Script | Deskripsi |
+|--------|-----------|
 | `pnpm dev` | Start development server |
 | `pnpm build` | Production build |
 | `pnpm lint` | Run ESLint |
 | `pnpm typecheck` | Run TypeScript type checking |
 | `pnpm test` | Run tests (Node.js test runner) |
 | `pnpm prisma` | Prisma CLI |
+
+### Verification commands
+
+Sebelum commit atau pull request, jalankan:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Pastikan semuanya lolos.
+
+---
 
 ## Project Structure
 
@@ -190,6 +250,72 @@ app/
 │   └── pengaturan/      # Vehicle & fuel settings
 └── api/                 # API routes (auth, customers, routes, geocode, osrm, etc.)
 ```
+
+### Ignored / Generated Files
+
+File dan direktori berikut tidak perlu di-commit dan sudah masuk `.gitignore`:
+
+| Path | Keterangan |
+|------|------------|
+| `node_modules/` | Dependency — dibuat ulang via `pnpm install` |
+| `.next/` | Build output Next.js |
+| `osrm-data/` | Data OSRM (PBF + hasil preprocessing) — dibuat ulang oleh Docker |
+| `OSM map data/`, `*.osm.pbf` | File sumber OSM lokal — dataset runtime diunduh otomatis oleh Docker |
+| `*.osrm`, `*.osrm.*` | Output routing OSRM — dihasilkan dari preprocessing |
+| `.env`, `.env.local` | Environment variables — harus disuplai secara aman, jangan pernah di-commit |
+
+---
+
+## Troubleshooting
+
+### `curl: (56) Connection reset by peer` atau OSRM tidak merespons
+
+OSRM mungkin masih melakukan preprocessing. Cek log:
+
+```bash
+docker compose logs -f osm-data osrm
+```
+
+Tunggu sampai muncul **"running and waiting for requests"**. Proses extract-partition-customize untuk Jabodetabek memakan waktu beberapa menit.
+
+### Port 5000 sudah dipakai
+
+Ubah port mapping di `docker-compose.yml`:
+
+```yaml
+ports:
+  - "5001:5000"
+```
+
+Lalu sesuaikan `OSRM_BASE_URL=http://localhost:5001` di `.env.local`.
+
+### Docker WSL Integration error
+
+Pastikan:
+1. Docker Desktop → Settings → Resources → WSL Integration → nyalakan untuk distribusi Linux yang kamu pakai.
+2. Kamu menjalankan Docker commands dari dalam WSL, bukan dari PowerShell/Cmd.
+3. Restart Docker Desktop setelah mengubah setting WSL Integration.
+
+### Route di luar area Jabodetabek gagal
+
+Data OSRM hanya mencakup Jabodetabek. Route lookup untuk lokasi di luar area tersebut (misalnya Surabaya, Bali) akan menghasilkan error. Untuk development dan demo, gunakan koordinat dalam area Jabodetabek.
+
+### `pnpm install` gagal atau versi pnpm tidak cocok
+
+Pastikan versi pnpm tepat:
+
+```bash
+node --version   # harus >= 20.9.0
+pnpm --version   # harus 9.15.9
+```
+
+Jika versi pnpm salah:
+
+```bash
+npm install -g pnpm@9.15.9
+```
+
+---
 
 ## License
 
