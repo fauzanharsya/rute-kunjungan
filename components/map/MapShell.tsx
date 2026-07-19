@@ -62,7 +62,7 @@ export function MapShell({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-lg border border-border bg-card",
+        "relative isolate overflow-hidden rounded-lg border border-border bg-card",
         className,
       )}
     >
