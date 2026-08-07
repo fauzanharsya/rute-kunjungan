@@ -32,6 +32,28 @@ export interface GuestEnvelope {
   history: OptimizedRouteResult[];
 }
 
+export function deduplicateGuestHistory(
+  history: OptimizedRouteResult[],
+): OptimizedRouteResult[] {
+  const routePlanIds = new Set<string>();
+
+  return history.filter((entry) => {
+    if (routePlanIds.has(entry.routePlanId)) return false;
+    routePlanIds.add(entry.routePlanId);
+    return true;
+  });
+}
+
+export function upsertGuestHistoryEntry(
+  history: OptimizedRouteResult[],
+  entry: OptimizedRouteResult,
+): OptimizedRouteResult[] {
+  return [
+    entry,
+    ...history.filter((item) => item.routePlanId !== entry.routePlanId),
+  ];
+}
+
 export const defaultGuestVehicleFuelSettings: VehicleFuelSettings = {
   fuelConsumptionKmPerLiter: 45,
   fuelPricePerLiter: 10000,
