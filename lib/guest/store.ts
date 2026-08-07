@@ -5,6 +5,7 @@ import {
   type GuestEnvelope,
   type GuestMode,
   createDefaultGuestEnvelope,
+  deduplicateGuestHistory,
 } from "./types";
 
 export class GuestStorageError extends Error {
@@ -78,7 +79,13 @@ export function readGuestEnvelope(): GuestEnvelopeResult {
       };
     }
 
-    return { envelope: parsed, isNew: false };
+    return {
+      envelope: {
+        ...parsed,
+        history: deduplicateGuestHistory(parsed.history),
+      },
+      isNew: false,
+    };
   } catch (err) {
     if (err instanceof GuestStorageError) throw err;
     throw new GuestStorageError(
@@ -94,6 +101,7 @@ export function writeGuestEnvelope(envelope: GuestEnvelope): void {
   try {
     const updated: GuestEnvelope = {
       ...envelope,
+      history: deduplicateGuestHistory(envelope.history),
       updatedAt: new Date().toISOString(),
     };
     localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(updated));

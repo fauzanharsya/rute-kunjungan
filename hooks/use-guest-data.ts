@@ -7,6 +7,7 @@ import {
   writeGuestEnvelope,
   GuestStorageError,
 } from "@/lib/guest/store";
+import { upsertGuestHistoryEntry } from "@/lib/guest/types";
 import type {
   Customer,
   OptimizedRouteResult,
@@ -225,7 +226,7 @@ export function useGuestData(): UseGuestDataReturn {
       const result = readGuestEnvelope();
       const updated = {
         ...result.envelope,
-        history: [entry, ...result.envelope.history],
+        history: upsertGuestHistoryEntry(result.envelope.history, entry),
       };
       writeGuestEnvelope(updated);
       setHistory(updated.history);

@@ -1,11 +1,12 @@
 import type { OptimizedRouteResult, RouteStopSnapshot } from "@/types/domain";
 import { readGuestEnvelope, writeGuestEnvelope } from "./store";
+import { upsertGuestHistoryEntry } from "./types";
 
 export function addGuestHistoryEntry(entry: OptimizedRouteResult): void {
   const result = readGuestEnvelope();
   const updated = {
     ...result.envelope,
-    history: [entry, ...result.envelope.history],
+    history: upsertGuestHistoryEntry(result.envelope.history, entry),
   };
   writeGuestEnvelope(updated);
 }

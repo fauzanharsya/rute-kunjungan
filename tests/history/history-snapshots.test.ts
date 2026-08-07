@@ -126,6 +126,22 @@ function createRouteResult(overrides: Partial<OptimizedRouteResult> = {}): Optim
 // ---------------------------------------------------------------------------
 
 describe("Guest history — snapshot preservation", () => {
+  it("should store one latest entry per route plan and move it to the front", () => {
+    writeGuestEnvelope(createKnownEnvelope());
+    const first = createRouteResult({ createdAt: "2026-07-01T00:00:00.000Z" });
+    const other = createRouteResult({
+      routePlanId: "route-plan-2",
+      createdAt: "2026-07-02T00:00:00.000Z",
+    });
+    const latest = createRouteResult({ createdAt: "2026-07-03T00:00:00.000Z" });
+
+    addGuestHistoryEntry(first);
+    addGuestHistoryEntry(other);
+    addGuestHistoryEntry(latest);
+
+    assert.deepEqual(readGuestEnvelope().envelope.history, [latest, other]);
+  });
+
   it("should retain original customer snapshot after guest customer is edited", () => {
     const envelope = createKnownEnvelope({
       customers: [

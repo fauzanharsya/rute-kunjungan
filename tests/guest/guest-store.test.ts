@@ -19,6 +19,7 @@ import {
 } from "@/lib/guest/store";
 
 import type { GuestEnvelope } from "@/lib/guest/types";
+import type { OptimizedRouteResult } from "@/types/domain";
 
 // ---------------------------------------------------------------------------
 // Mock localStorage
@@ -74,6 +75,21 @@ function createKnownEnvelope(overrides: Partial<GuestEnvelope> = {}): GuestEnvel
     ...createDefaultGuestEnvelope(new Date("2026-07-01T00:00:00.000Z")),
     guestId: "guest_test_fixed_id",
     ...overrides,
+  };
+}
+
+function createRouteResult(routePlanId: string, createdAt: string): OptimizedRouteResult {
+  return {
+    routePlanId,
+    orderedStops: [],
+    estimate: {
+      totalDistanceMeters: 0,
+      totalDurationSeconds: 0,
+      estimatedFuelLiters: 0,
+      estimatedFuelCost: 0,
+    },
+    googleMapsSegments: [],
+    createdAt,
   };
 }
 
@@ -258,6 +274,21 @@ describe("Guest Store — mode key", () => {
 });
 
 describe("Guest Store — edge cases", () => {
+  it("should deduplicate current-version legacy history without writing on read", () => {
+    const first = createRouteResult("route-plan-1", "2026-07-01T00:00:00.000Z");
+    const duplicate = createRouteResult("route-plan-1", "2026-07-02T00:00:00.000Z");
+    const second = createRouteResult("route-plan-2", "2026-07-03T00:00:00.000Z");
+    const raw = JSON.stringify(
+      createKnownEnvelope({ history: [first, duplicate, second] }),
+    );
+    fakeStore.set(GUEST_STORAGE_KEY, raw);
+
+    const result = readGuestEnvelope();
+
+    assert.deepEqual(result.envelope.history, [first, second]);
+    assert.equal(fakeStore.get(GUEST_STORAGE_KEY), raw);
+  });
+
   it("should handle JSON parse failure gracefully", () => {
     fakeStore.set(GUEST_STORAGE_KEY, "not-valid-json");
 
