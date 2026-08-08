@@ -1,5 +1,9 @@
 import type { OptimizedRouteResult, RouteStopSnapshot } from "@/types/domain";
-import { readGuestEnvelope, writeGuestEnvelope } from "./store";
+import {
+  GuestStorageError,
+  readGuestEnvelope,
+  writeGuestEnvelope,
+} from "./store";
 import { upsertGuestHistoryEntry } from "./types";
 
 export function addGuestHistoryEntry(entry: OptimizedRouteResult): void {
@@ -8,7 +12,23 @@ export function addGuestHistoryEntry(entry: OptimizedRouteResult): void {
     ...result.envelope,
     history: upsertGuestHistoryEntry(result.envelope.history, entry),
   };
-  writeGuestEnvelope(updated);
+  let history = updated.history;
+
+  while (true) {
+    try {
+      writeGuestEnvelope({ ...updated, history });
+      return;
+    } catch (err) {
+      if (
+        !(err instanceof GuestStorageError) ||
+        err.code !== "quota-exceeded" ||
+        history.length <= 1
+      ) {
+        throw err;
+      }
+      history = history.slice(0, -1);
+    }
+  }
 }
 
 export function listGuestHistory(): OptimizedRouteResult[] {

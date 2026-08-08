@@ -91,7 +91,10 @@ export function RouteResult({
               zoom={13}
               className="h-48 w-full"
             >
-              <RouteMarkers stops={orderedStops} />
+              <RouteMarkers
+                stops={orderedStops}
+                routeGeometry={result.routeGeometry}
+              />
             </MapShell>
             <div className="absolute left-3 top-3">
               <Badge className="bg-[#2d9354] text-primary-foreground">

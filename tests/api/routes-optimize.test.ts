@@ -1,5 +1,9 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
+import type {
+  OsrmCoordinate,
+  OsrmRouteResponse,
+} from "@/lib/osrm/client";
 import type { OptimizedRouteResult } from "@/types/domain";
 
 let handleOptimizeRoute: (
@@ -12,6 +16,9 @@ let handleOptimizeRoute: (
       fuelConsumptionKmPerLiter: number;
       fuelPricePerLiter: number;
     }) => Promise<OptimizedRouteResult>;
+    fetchRoute: (
+      coordinates: OsrmCoordinate[],
+    ) => Promise<OsrmRouteResponse>;
   },
 ) => Promise<Response>;
 
@@ -25,6 +32,35 @@ function setupEnvironment(): void {
 }
 
 const userA = { id: "user-a" };
+
+const routeResponse: OsrmRouteResponse = {
+  routes: [
+    {
+      distance: 2200,
+      duration: 270,
+      legs: [],
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [106.8, -6.2],
+          [106.81, -6.21],
+          [106.82, -6.22],
+        ],
+      },
+    },
+  ],
+};
+
+const fetchRoute = async (
+  coordinates: OsrmCoordinate[],
+): Promise<OsrmRouteResponse> => {
+  assert.deepStrictEqual(coordinates, [
+    { latitude: -6.2, longitude: 106.8 },
+    { latitude: -6.21, longitude: 106.81 },
+    { latitude: -6.22, longitude: 106.82 },
+  ]);
+  return routeResponse;
+};
 
 function createOptimizeRequest(): Request {
   return new Request("http://localhost/api/routes/optimize", {
@@ -89,6 +125,7 @@ describe("POST /api/routes/optimize", () => {
       createRoutePlan: async () => {
         throw new Error("Should not be called");
       },
+      fetchRoute,
     });
 
     assert.strictEqual(response.status, 400);
@@ -122,6 +159,7 @@ describe("POST /api/routes/optimize", () => {
         createRoutePlan: async () => {
           throw new Error("Should not be called");
         },
+        fetchRoute,
       });
 
       assert.strictEqual(response.status, 502);
@@ -158,6 +196,7 @@ describe("POST /api/routes/optimize", () => {
         createRoutePlan: async () => {
           throw new Error("Should not be called");
         },
+        fetchRoute,
       });
 
       assert.strictEqual(response.status, 200);
@@ -172,6 +211,10 @@ describe("POST /api/routes/optimize", () => {
             estimatedFuelCost: number;
           };
           googleMapsSegments: unknown[];
+          routeGeometry: {
+            type: string;
+            coordinates: [number, number][];
+          };
           createdAt: string;
         };
       };
@@ -181,8 +224,52 @@ describe("POST /api/routes/optimize", () => {
       assert.strictEqual(body.data.orderedStops[1]?.stopType, "customer");
       assert.strictEqual(body.data.orderedStops[2]?.stopType, "end");
       assert.strictEqual(body.data.estimate.totalDistanceMeters, 2200);
+      assert.deepStrictEqual(
+        body.data.routeGeometry,
+        routeResponse.routes[0]?.geometry,
+      );
       assert.ok(body.data.routePlanId.length > 0);
       assert.ok(body.data.createdAt.length > 0);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("returns 502 when OSRM route geometry is missing", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          code: "Ok",
+          distances: [
+            [0, 1000, 2200],
+            [1000, 0, 1200],
+            [2200, 1200, 0],
+          ],
+          durations: [
+            [0, 120, 240],
+            [120, 0, 150],
+            [240, 150, 0],
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+
+    try {
+      const response = await handleOptimizeRoute(createOptimizeRequest(), {
+        getAuthenticatedUser: async () => null,
+        createRoutePlan: async () => {
+          throw new Error("Should not be called");
+        },
+        fetchRoute: async () => ({ routes: [] }),
+      });
+
+      assert.strictEqual(response.status, 502);
+      const body = (await response.json()) as {
+        error: { code: string; message: string };
+      };
+      assert.strictEqual(body.error.code, "PROVIDER_ERROR");
+      assert.match(body.error.message, /Geometri rute jalan/);
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -212,6 +299,7 @@ describe("POST /api/routes/optimize", () => {
       let persistedUserId: string | undefined;
       let persistedFuelConsumption: number | undefined;
       let persistedFuelPrice: number | undefined;
+      let persistedResult: OptimizedRouteResult | undefined;
 
       const createRoutePlan = async (input: {
         userId: string;
@@ -222,6 +310,7 @@ describe("POST /api/routes/optimize", () => {
         persistedUserId = input.userId;
         persistedFuelConsumption = input.fuelConsumptionKmPerLiter;
         persistedFuelPrice = input.fuelPricePerLiter;
+        persistedResult = input.result;
         return {
           ...input.result,
           routePlanId: "persisted-route-plan-id",
@@ -231,6 +320,7 @@ describe("POST /api/routes/optimize", () => {
       const response = await handleOptimizeRoute(createOptimizeRequest(), {
         getAuthenticatedUser: async () => userA,
         createRoutePlan,
+        fetchRoute,
       });
 
       assert.strictEqual(response.status, 200);
@@ -241,6 +331,10 @@ describe("POST /api/routes/optimize", () => {
       assert.strictEqual(persistedUserId, userA.id);
       assert.strictEqual(persistedFuelConsumption, 45);
       assert.strictEqual(persistedFuelPrice, 10000);
+      assert.deepStrictEqual(
+        persistedResult?.routeGeometry,
+        routeResponse.routes[0]?.geometry,
+      );
     } finally {
       globalThis.fetch = originalFetch;
     }

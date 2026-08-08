@@ -92,6 +92,7 @@ model RoutePlan {
   estimatedFuelCost               Decimal  @map("estimated_fuel_cost") @db.Decimal(14, 2)
   fuelConsumptionKmPerLiterSnapshot Decimal @map("fuel_consumption_km_per_liter_snapshot") @db.Decimal(6, 2)
   fuelPricePerLiterSnapshot       Decimal  @map("fuel_price_per_liter_snapshot") @db.Decimal(12, 2)
+  routeGeometry                   Json?    @map("route_geometry") @db.JsonB
   status                          String   @db.VarChar(50)
 
   user  UserProfile          @relation(fields: [userId], references: [id], onDelete: Cascade)
