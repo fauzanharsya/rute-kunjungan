@@ -400,7 +400,7 @@ export function LocationPicker({
         </div>
 
         {gpsError ? (
-          <div className="absolute bottom-48 left-1/2 z-[1000] w-[calc(100%-5rem)] max-w-[600px] -translate-x-1/2 rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
+          <div className="absolute bottom-[18.5rem] left-1/2 z-[1000] w-[calc(100%-5rem)] max-w-[600px] -translate-x-1/2 rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
               <span className="text-xs text-destructive">{gpsError}</span>

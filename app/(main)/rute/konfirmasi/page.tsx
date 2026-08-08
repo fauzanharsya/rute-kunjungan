@@ -24,7 +24,11 @@ export default function KonfirmasiPage() {
     setSelectedCustomerIds,
     goToStep,
   } = useRouteDraft();
-  const { customers, vehicleFuelSettings } = useGuestData();
+  const {
+    customers,
+    vehicleFuelSettings,
+    loading: guestDataLoading,
+  } = useGuestData();
   const [optimizing, setOptimizing] = React.useState(false);
   const [optimizeError, setOptimizeError] = React.useState<string | null>(null);
 
@@ -41,7 +45,7 @@ export default function KonfirmasiPage() {
   }, [loading, draft, router]);
 
   const handleOptimize = async (selectedIds: string[]) => {
-    if (!draft || !draft.startPoint) return;
+    if (guestDataLoading || !draft || !draft.startPoint) return;
 
     setSelectedCustomerIds(selectedIds);
     goToStep("confirm");
@@ -98,6 +102,7 @@ export default function KonfirmasiPage() {
 
   if (
     loading ||
+    guestDataLoading ||
     !draft ||
     !draft.startPoint ||
     draft.selectedCustomerIds.length === 0
