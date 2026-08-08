@@ -1,10 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Marker, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 
-import type { RouteStopSnapshot } from "@/types/domain";
+import type { RouteGeometry, RouteStopSnapshot } from "@/types/domain";
+
+type RouteGeometryCoordinates = Array<[longitude: number, latitude: number]>;
+
+function getGeometryCoordinates(
+  routeGeometry?: RouteGeometry | RouteGeometryCoordinates | null,
+): RouteGeometryCoordinates | null {
+  const coordinates = Array.isArray(routeGeometry)
+    ? routeGeometry
+    : routeGeometry?.coordinates;
+
+  if (!coordinates || coordinates.length < 2) return null;
+
+  const isValid = coordinates.every((coordinate) => {
+    if (!Array.isArray(coordinate) || coordinate.length !== 2) return false;
+
+    const [longitude, latitude] = coordinate;
+    return (
+      Number.isFinite(longitude) &&
+      longitude >= -180 &&
+      longitude <= 180 &&
+      Number.isFinite(latitude) &&
+      latitude >= -90 &&
+      latitude <= 90
+    );
+  });
+
+  return isValid ? coordinates : null;
+}
 
 function createStopIcon(stop: RouteStopSnapshot, customerNumber: number): L.DivIcon {
   const isStart = stop.stopType === "start";
@@ -35,23 +63,34 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
 
 export interface RouteMarkersProps {
   stops: RouteStopSnapshot[];
+  routeGeometry?: RouteGeometry | RouteGeometryCoordinates | null;
 }
 
-export function RouteMarkers({ stops }: RouteMarkersProps) {
-  const positions: [number, number][] = stops.map((s) => [
-    s.latitude,
-    s.longitude,
-  ]);
+export function RouteMarkers({ stops, routeGeometry }: RouteMarkersProps) {
+  const stopPositions = useMemo<[number, number][]>(
+    () => stops.map((stop) => [stop.latitude, stop.longitude]),
+    [stops],
+  );
+  const geometryPositions = useMemo<[number, number][] | null>(() => {
+    const coordinates = getGeometryCoordinates(routeGeometry);
+    return (
+      coordinates?.map(([longitude, latitude]) => [latitude, longitude]) ??
+      null
+    );
+  }, [routeGeometry]);
+  const routePositions = geometryPositions ?? stopPositions;
 
   let customerNumber = 0;
 
   return (
     <>
-      <FitBounds positions={positions} />
-      <Polyline
-        positions={positions}
-        pathOptions={{ color: "#2d9354", weight: 3, opacity: 0.7 }}
-      />
+      <FitBounds positions={routePositions} />
+      {routePositions.length >= 2 ? (
+        <Polyline
+          positions={routePositions}
+          pathOptions={{ color: "#2d9354", weight: 3, opacity: 0.7 }}
+        />
+      ) : null}
       {stops.map((stop) => {
         const isStart = stop.stopType === "start";
         const isEnd = stop.stopType === "end";

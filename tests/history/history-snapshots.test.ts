@@ -1,8 +1,12 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { createDefaultGuestEnvelope } from "@/lib/guest/types";
-import { readGuestEnvelope, writeGuestEnvelope } from "@/lib/guest/store";
+import { GUEST_STORAGE_KEY, createDefaultGuestEnvelope } from "@/lib/guest/types";
+import {
+  GuestStorageError,
+  readGuestEnvelope,
+  writeGuestEnvelope,
+} from "@/lib/guest/store";
 import {
   addGuestHistoryEntry,
   getGuestHistoryEntry,
@@ -17,6 +21,14 @@ import type { OptimizedRouteResult } from "@/types/domain";
 
 const fakeStore = new Map<string, string>();
 let storageAccessible = true;
+let writeFailure: "none" | "quota" | "other" = "none";
+let maximumGuestHistoryEntries: number | null = null;
+
+function createQuotaExceededError(): Error {
+  const error = new Error("Storage quota exceeded");
+  error.name = "QuotaExceededError";
+  return error;
+}
 
 const mockLocalStorage: Storage = {
   get length() {
@@ -31,6 +43,18 @@ const mockLocalStorage: Storage = {
   },
   setItem(key: string, value: string): void {
     if (!storageAccessible) throw new Error("Storage not available");
+    if (key === GUEST_STORAGE_KEY && writeFailure === "quota") {
+      throw createQuotaExceededError();
+    }
+    if (key === GUEST_STORAGE_KEY && writeFailure === "other") {
+      throw new Error("Storage write failed");
+    }
+    if (key === GUEST_STORAGE_KEY && maximumGuestHistoryEntries !== null) {
+      const envelope = JSON.parse(value) as GuestEnvelope;
+      if (envelope.history.length > maximumGuestHistoryEntries) {
+        throw createQuotaExceededError();
+      }
+    }
     fakeStore.set(key, value);
   },
   removeItem(key: string): void {
@@ -45,6 +69,8 @@ const mockLocalStorage: Storage = {
 beforeEach(() => {
   fakeStore.clear();
   storageAccessible = true;
+  writeFailure = "none";
+  maximumGuestHistoryEntries = null;
   Object.defineProperty(globalThis, "localStorage", {
     value: mockLocalStorage,
     writable: true,
@@ -126,6 +152,52 @@ function createRouteResult(overrides: Partial<OptimizedRouteResult> = {}): Optim
 // ---------------------------------------------------------------------------
 
 describe("Guest history — snapshot preservation", () => {
+  it("should retain the normal history write behavior", () => {
+    writeGuestEnvelope(createKnownEnvelope());
+    const entry = createRouteResult();
+
+    addGuestHistoryEntry(entry);
+
+    assert.deepEqual(readGuestEnvelope().envelope.history, [entry]);
+  });
+
+  it("should remove only the oldest entry when quota retry is needed", () => {
+    const oldest = createRouteResult({ routePlanId: "route-plan-oldest" });
+    const previous = createRouteResult({ routePlanId: "route-plan-previous" });
+    const newest = createRouteResult({ routePlanId: "route-plan-newest" });
+    fakeStore.set(
+      GUEST_STORAGE_KEY,
+      JSON.stringify(createKnownEnvelope({ history: [previous, oldest] })),
+    );
+    maximumGuestHistoryEntries = 2;
+
+    addGuestHistoryEntry(newest);
+
+    assert.deepEqual(readGuestEnvelope().envelope.history, [newest, previous]);
+  });
+
+  it("should propagate non-quota storage errors", () => {
+    fakeStore.set(GUEST_STORAGE_KEY, JSON.stringify(createKnownEnvelope()));
+    writeFailure = "other";
+
+    assert.throws(
+      () => addGuestHistoryEntry(createRouteResult()),
+      (err: unknown) =>
+        err instanceof GuestStorageError && err.code === "write-failed",
+    );
+  });
+
+  it("should propagate quota errors when the newest entry cannot fit", () => {
+    fakeStore.set(GUEST_STORAGE_KEY, JSON.stringify(createKnownEnvelope()));
+    maximumGuestHistoryEntries = 0;
+
+    assert.throws(
+      () => addGuestHistoryEntry(createRouteResult()),
+      (err: unknown) =>
+        err instanceof GuestStorageError && err.code === "quota-exceeded",
+    );
+  });
+
   it("should store one latest entry per route plan and move it to the front", () => {
     writeGuestEnvelope(createKnownEnvelope());
     const first = createRouteResult({ createdAt: "2026-07-01T00:00:00.000Z" });

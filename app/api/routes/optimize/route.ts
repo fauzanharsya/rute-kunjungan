@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { optimizeRoute } from "@/lib/aco";
 import { defaultAcoParams } from "@/lib/aco/params";
-import { hasUnreachablePairs } from "@/lib/osrm/client";
-import { fetchOsrmTable } from "@/lib/osrm/client";
+import {
+  fetchOsrmRoute,
+  fetchOsrmTable,
+  hasUnreachablePairs,
+  type OsrmCoordinate,
+  type OsrmRouteResponse,
+} from "@/lib/osrm/client";
 import { calculateRouteEstimate } from "@/lib/routes/estimates";
 import {
   providerError,
@@ -64,6 +69,7 @@ export async function POST(request: Request) {
   return handleOptimizeRoute(request, {
     getAuthenticatedUser,
     createRoutePlan,
+    fetchRoute: fetchOsrmRoute,
   });
 }
 
@@ -77,6 +83,9 @@ export async function handleOptimizeRoute(
       fuelConsumptionKmPerLiter: number;
       fuelPricePerLiter: number;
     }) => Promise<OptimizedRouteResult>;
+    fetchRoute: (
+      coordinates: OsrmCoordinate[],
+    ) => Promise<OsrmRouteResponse>;
   },
 ) {
   let body: OptimizeRequestBody;
@@ -207,6 +216,28 @@ export async function handleOptimizeRoute(
     },
   );
 
+  let routeGeometry: OptimizedRouteResult["routeGeometry"];
+
+  try {
+    const routeResult = await deps.fetchRoute(
+      orderedStops.map((stop) => ({
+        latitude: stop.latitude,
+        longitude: stop.longitude,
+      })),
+    );
+    routeGeometry = routeResult.routes[0]?.geometry;
+
+    if (!routeGeometry) {
+      return providerError(
+        "Geometri rute jalan dari OSRM tidak tersedia atau tidak valid.",
+      );
+    }
+  } catch {
+    return providerError(
+      "Gagal mengambil geometri rute jalan dari OSRM. Silakan coba lagi.",
+    );
+  }
+
   const totalDistanceMeters = orderedStops.reduce(
     (sum, stop) => sum + (stop.segmentDistanceMeters ?? 0),
     0,
@@ -227,6 +258,7 @@ export async function handleOptimizeRoute(
     routePlanId: randomUUID(),
     orderedStops,
     estimate,
+    routeGeometry,
     googleMapsSegments: [],
     createdAt: new Date().toISOString(),
   };

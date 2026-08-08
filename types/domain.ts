@@ -82,6 +82,38 @@ export interface RouteEstimate {
   estimatedFuelCost: number;
 }
 
+export interface RouteGeometry {
+  type: "LineString";
+  coordinates: [longitude: number, latitude: number][];
+}
+
+export function isRouteGeometry(value: unknown): value is RouteGeometry {
+  if (typeof value !== "object" || value === null) return false;
+
+  const geometry = value as { type?: unknown; coordinates?: unknown };
+  if (geometry.type !== "LineString" || !Array.isArray(geometry.coordinates)) {
+    return false;
+  }
+
+  if (geometry.coordinates.length < 2) return false;
+
+  return geometry.coordinates.every((coordinate) => {
+    if (!Array.isArray(coordinate) || coordinate.length !== 2) return false;
+
+    const [longitude, latitude] = coordinate;
+    return (
+      typeof longitude === "number" &&
+      Number.isFinite(longitude) &&
+      longitude >= -180 &&
+      longitude <= 180 &&
+      typeof latitude === "number" &&
+      Number.isFinite(latitude) &&
+      latitude >= -90 &&
+      latitude <= 90
+    );
+  });
+}
+
 export interface RouteStopSnapshot {
   id: string;
   routePlanId?: string;
@@ -109,6 +141,7 @@ export interface OptimizedRouteResult {
   routePlanId: string;
   orderedStops: RouteStopSnapshot[];
   estimate: RouteEstimate;
+  routeGeometry?: RouteGeometry | null;
   googleMapsSegments: GoogleMapsHandoffSegment[];
   createdAt: string;
 }

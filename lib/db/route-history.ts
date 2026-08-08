@@ -1,15 +1,38 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import type {
   OptimizedRouteResult,
+  RouteGeometry,
   RoutePlanSummary,
   RouteStopSnapshot,
 } from "@/types/domain";
+import { isRouteGeometry } from "@/types/domain";
 
 export interface CreateRoutePlanInput {
   userId: string;
   result: OptimizedRouteResult;
   fuelConsumptionKmPerLiter: number;
   fuelPricePerLiter: number;
+}
+
+export function parseRouteGeometry(
+  value: Prisma.JsonValue | null,
+): RouteGeometry | null {
+  return isRouteGeometry(value) ? value : null;
+}
+
+function serializeRouteGeometry(
+  geometry: OptimizedRouteResult["routeGeometry"],
+): Prisma.InputJsonValue | typeof Prisma.DbNull {
+  if (!geometry) return Prisma.DbNull;
+
+  return {
+    type: geometry.type,
+    coordinates: geometry.coordinates.map(([longitude, latitude]) => [
+      longitude,
+      latitude,
+    ]),
+  };
 }
 
 function mapStopToDomain(stop: {
@@ -100,6 +123,7 @@ export async function createRoutePlan({
       estimatedFuelCost: result.estimate.estimatedFuelCost,
       fuelConsumptionKmPerLiterSnapshot: fuelConsumptionKmPerLiter,
       fuelPricePerLiterSnapshot: fuelPricePerLiter,
+      routeGeometry: serializeRouteGeometry(result.routeGeometry),
       stops: {
         create: result.orderedStops.map((stop) => ({
           orderIndex: stop.orderIndex,
@@ -128,6 +152,7 @@ export async function createRoutePlan({
       estimatedFuelLiters: created.estimatedFuelLiters.toNumber(),
       estimatedFuelCost: created.estimatedFuelCost.toNumber(),
     },
+    routeGeometry: parseRouteGeometry(created.routeGeometry),
     googleMapsSegments: [],
     createdAt: created.createdAt.toISOString(),
   };
@@ -168,6 +193,7 @@ export async function getRoutePlanWithStops({
       estimatedFuelLiters: plan.estimatedFuelLiters.toNumber(),
       estimatedFuelCost: plan.estimatedFuelCost.toNumber(),
     },
+    routeGeometry: parseRouteGeometry(plan.routeGeometry),
     googleMapsSegments: [],
     createdAt: plan.createdAt.toISOString(),
   };

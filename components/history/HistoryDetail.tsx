@@ -111,7 +111,10 @@ export function HistoryDetail({
               zoom={13}
               className="h-48 w-full"
             >
-              <RouteMarkers stops={orderedStops} />
+              <RouteMarkers
+                stops={orderedStops}
+                routeGeometry={result.routeGeometry}
+              />
             </MapShell>
           </div>
 
