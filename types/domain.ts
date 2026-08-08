@@ -278,6 +278,7 @@ export function isOptimizedRouteResult(
   }
 
   return (
+    value.orderedStops.length > 0 &&
     value.orderedStops.every(isRouteStopSnapshot) &&
     value.googleMapsSegments.every(isGoogleMapsHandoffSegment)
   );

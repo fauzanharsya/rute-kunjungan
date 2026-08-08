@@ -49,6 +49,10 @@ describe("isOptimizedRouteResult", () => {
       isOptimizedRouteResult({ ...createResult(), orderedStops: "invalid" }),
       false,
     );
+    assert.equal(
+      isOptimizedRouteResult({ ...createResult(), orderedStops: [] }),
+      false,
+    );
   });
 
   it("rejects invalid nested stop fields", () => {
@@ -73,7 +77,20 @@ describe("isOptimizedRouteResult", () => {
     assert.equal(isOptimizedRouteResult(invalidOptionalField), false);
   });
 
-  it("rejects invalid route geometry", () => {
+  it("accepts valid and rejects invalid route geometry", () => {
+    assert.equal(
+      isOptimizedRouteResult({
+        ...createResult(),
+        routeGeometry: {
+          type: "LineString",
+          coordinates: [
+            [106.8, -6.2],
+            [106.81, -6.21],
+          ],
+        },
+      }),
+      true,
+    );
     assert.equal(
       isOptimizedRouteResult({
         ...createResult(),
