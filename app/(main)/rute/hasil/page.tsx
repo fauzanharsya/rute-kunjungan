@@ -11,7 +11,10 @@ import { useGuestData } from "@/hooks/use-guest-data";
 import { useRouteDraft } from "@/hooks/use-route-draft";
 import { addGuestHistoryEntry } from "@/lib/guest/history";
 import { readGuestMode } from "@/lib/guest/store";
-import type { OptimizedRouteResult } from "@/types/domain";
+import {
+  isOptimizedRouteResult,
+  type OptimizedRouteResult,
+} from "@/types/domain";
 
 const LAST_RESULT_KEY = "rutekunjungan.lastResult";
 
@@ -28,14 +31,21 @@ export default function HasilPage() {
 
   React.useEffect(() => {
     if (storedResultRef.current === undefined) {
+      let didReadStorage = false;
       try {
         const raw = sessionStorage.getItem(LAST_RESULT_KEY);
-        storedResultRef.current = raw
-          ? (JSON.parse(raw) as OptimizedRouteResult)
-          : null;
-        if (raw) sessionStorage.removeItem(LAST_RESULT_KEY);
+        didReadStorage = true;
+        const parsed: unknown = raw ? JSON.parse(raw) : null;
+        storedResultRef.current = isOptimizedRouteResult(parsed) ? parsed : null;
       } catch {
         storedResultRef.current = null;
+      } finally {
+        if (didReadStorage) {
+          try {
+            sessionStorage.removeItem(LAST_RESULT_KEY);
+          } catch {
+          }
+        }
       }
     }
 
