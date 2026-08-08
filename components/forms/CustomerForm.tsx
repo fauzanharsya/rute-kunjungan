@@ -53,7 +53,12 @@ export function CustomerForm({
   const [location, setLocation] = React.useState<LocationPoint | null>(
     initialValues?.location ?? null,
   );
-  const [showMapPicker, setShowMapPicker] = React.useState(false);
+  const [hasConfirmedLocation, setHasConfirmedLocation] = React.useState(
+    mode === "edit" || Boolean(initialValues?.location),
+  );
+  const [showMapPicker, setShowMapPicker] = React.useState(
+    mode === "add" && !initialValues?.location,
+  );
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const locationButtonLabel =
@@ -87,11 +92,49 @@ export function CustomerForm({
 
   const handleMapConfirm = (point: LocationPoint) => {
     setLocation(point);
+    setAddress(point.address);
+    setHasConfirmedLocation(true);
+    setErrors((current) => {
+      const remaining = { ...current };
+      delete remaining.address;
+      delete remaining.location;
+      return remaining;
+    });
+    setShowMapPicker(false);
+  };
+
+  const handleMapClose = () => {
+    if (!hasConfirmedLocation) {
+      onCancel();
+      return;
+    }
+
     setShowMapPicker(false);
   };
 
   const defaultSubmitLabel =
     mode === "edit" ? "Simpan Perubahan" : "Simpan Pelanggan";
+
+  const locationPicker = (
+    <LocationPicker
+      key={
+        location
+          ? `${location.latitude}-${location.longitude}`
+          : "new-customer-location"
+      }
+      open={showMapPicker}
+      onClose={handleMapClose}
+      onConfirm={handleMapConfirm}
+      initialCenter={
+        location
+          ? { latitude: location.latitude, longitude: location.longitude }
+          : undefined
+      }
+      title="Pilih Lokasi Pelanggan"
+    />
+  );
+
+  if (!hasConfirmedLocation) return locationPicker;
 
   return (
     <>
@@ -270,17 +313,7 @@ export function CustomerForm({
         </div>
       </div>
 
-      <LocationPicker
-        open={showMapPicker}
-        onClose={() => setShowMapPicker(false)}
-        onConfirm={handleMapConfirm}
-        initialCenter={
-          location
-            ? { latitude: location.latitude, longitude: location.longitude }
-            : undefined
-        }
-        title="Pilih Lokasi Pelanggan"
-      />
+      {locationPicker}
     </>
   );
 }

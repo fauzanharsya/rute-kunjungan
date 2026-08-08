@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 import {
   readGuestEnvelope,
@@ -62,18 +62,32 @@ function readGuestData() {
 }
 
 export function useGuestData(): UseGuestDataReturn {
-  const [initial] = useState(readGuestData);
-  const [customers, setCustomers] = useState<Customer[]>(initial.customers);
-  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>(
-    initial.savedAddresses,
-  );
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [vehicleFuelSettings, setVehicleFuelSettings] =
-    useState<VehicleFuelSettings | null>(initial.vehicleFuelSettings);
-  const [history, setHistory] = useState<OptimizedRouteResult[]>(
-    initial.history,
-  );
-  const [loading] = useState(false);
-  const [error, setError] = useState<string | null>(initial.error);
+    useState<VehicleFuelSettings | null>(null);
+  const [history, setHistory] = useState<OptimizedRouteResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    queueMicrotask(() => {
+      if (!active) return;
+      const initial = readGuestData();
+      setCustomers(initial.customers);
+      setSavedAddresses(initial.savedAddresses);
+      setVehicleFuelSettings(initial.vehicleFuelSettings);
+      setHistory(initial.history);
+      setError(initial.error);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const refresh = useCallback(() => {
     try {

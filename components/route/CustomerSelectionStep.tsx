@@ -4,24 +4,21 @@ import * as React from "react";
 import {
   Search,
   Plus,
-  MapPin,
   Check,
   Users,
-  X,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { CustomerForm } from "@/components/forms/CustomerForm";
+import { TopAppBar } from "@/components/layout/TopAppBar";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
-import { LocationPicker } from "@/components/map/LocationPicker";
 import { useGuestData } from "@/hooks/use-guest-data";
-import type { Customer, LocationPoint } from "@/types/domain";
+import type { CustomerFormValues } from "@/components/forms/CustomerForm";
+import type { Customer } from "@/types/domain";
 
 export interface CustomerSelectionStepProps {
   onBack: () => void;
@@ -44,12 +41,6 @@ export function CustomerSelectionStep({
   const [selectedIds, setSelectedIds] = React.useState<string[]>(preselectedIds);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [showAddForm, setShowAddForm] = React.useState(false);
-  const [showMapPicker, setShowMapPicker] = React.useState(false);
-
-  const [newName, setNewName] = React.useState("");
-  const [newAddress, setNewAddress] = React.useState("");
-  const [newLocation, setNewLocation] = React.useState<LocationPoint | null>(null);
-  const [formError, setFormError] = React.useState<string | null>(null);
 
   const toggleSelection = (id: string) => {
     setSelectedIds((prev) =>
@@ -65,53 +56,28 @@ export function CustomerSelectionStep({
       )
     : customers;
 
-  const handleAddCustomer = () => {
-    if (newName.trim().length === 0) {
-      setFormError("Nama pelanggan wajib diisi.");
-      return;
-    }
-    if (newAddress.trim().length === 0) {
-      setFormError("Alamat pelanggan wajib diisi.");
-      return;
-    }
-    if (!newLocation) {
-      setFormError("Pilih lokasi pelanggan di peta.");
-      return;
-    }
-
+  const handleAddCustomer = (values: CustomerFormValues) => {
+    if (!values.location) return;
     const now = new Date().toISOString();
     const customer: Customer = {
       id: createCustomerId(),
-      name: newName.trim(),
-      address: newAddress.trim(),
-      phone: null,
-      notes: null,
-      latitude: newLocation.latitude,
-      longitude: newLocation.longitude,
+      name: values.name,
+      address: values.address,
+      phone: values.phone || null,
+      notes: values.notes || null,
+      latitude: values.location.latitude,
+      longitude: values.location.longitude,
       createdAt: now,
       updatedAt: now,
     };
 
     addCustomer(customer);
-    setSelectedIds((prev) => [...prev, customer.id]);
+    setSelectedIds((current) => [...current, customer.id]);
     setShowAddForm(false);
-    setNewName("");
-    setNewAddress("");
-    setNewLocation(null);
-    setFormError(null);
   };
 
   const handleResetForm = () => {
-    setNewName("");
-    setNewAddress("");
-    setNewLocation(null);
-    setFormError(null);
     setShowAddForm(false);
-  };
-
-  const handleMapConfirm = (point: LocationPoint) => {
-    setNewLocation(point);
-    setShowMapPicker(false);
   };
 
   return (
@@ -226,122 +192,23 @@ export function CustomerSelectionStep({
 
       {showAddForm ? (
         <div className="fixed inset-0 z-50 flex flex-col bg-background">
-          <div className="flex h-14 items-center gap-2 border-b border-border bg-card px-2">
-            <button
-              type="button"
-              onClick={handleResetForm}
-              aria-label="Tutup"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <X className="h-5 w-5" aria-hidden />
-            </button>
-            <h2 className="flex-1 truncate text-center text-base font-semibold tracking-tight">
-              Tambah Pelanggan Baru
-            </h2>
-            <div className="h-10 w-10 shrink-0" aria-hidden />
-          </div>
-
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-y-auto px-5 py-4">
-            <Card className="border-border p-4">
-              <h3 className="mb-3 text-sm font-semibold text-foreground">
-                Informasi Pelanggan
-              </h3>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="cust-name">Nama Pelanggan *</Label>
-                  <Input
-                    id="cust-name"
-                    type="text"
-                    placeholder="Masukkan nama pelanggan"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    className="h-12 rounded-xl"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="cust-address">Alamat *</Label>
-                  <Textarea
-                    id="cust-address"
-                    placeholder="Masukkan alamat pelanggan"
-                    value={newAddress}
-                    onChange={(e) => setNewAddress(e.target.value)}
-                    className="rounded-xl"
-                  />
-                </div>
-              </div>
-            </Card>
-
-            <Card className="mt-3 border-border p-4">
-              <h3 className="mb-3 text-sm font-semibold text-foreground">
-                Lokasi Pelanggan
-              </h3>
-              {newLocation ? (
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground">
-                        {newLocation.label}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                        {newLocation.address}
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-3 h-9 rounded-lg text-xs"
-                    onClick={() => setShowMapPicker(true)}
-                  >
-                    Ubah Lokasi
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 w-full rounded-xl text-sm font-semibold"
-                  onClick={() => setShowMapPicker(true)}
-                >
-                  <MapPin className="h-4 w-4" aria-hidden />
-                  Pilih Lokasi di Peta
-                </Button>
-              )}
-            </Card>
-
-            {formError ? (
-              <p className="mt-3 text-sm text-destructive">{formError}</p>
-            ) : null}
-
-            <div className="mt-4 flex gap-3 pb-4">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-12 flex-1 rounded-xl"
-                onClick={handleResetForm}
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                className="h-12 flex-1 rounded-xl bg-[#2d9354] hover:bg-[#2d9354]/90"
-                onClick={handleAddCustomer}
-              >
-                Simpan Pelanggan
-              </Button>
+          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-y-auto">
+            <TopAppBar title="Tambah Pelanggan" onBack={handleResetForm} />
+            <div className="px-5">
+              <p className="mb-2 mt-1 text-xs text-muted-foreground">
+                Lengkapi data pelanggan baru Anda
+              </p>
             </div>
+            <main className="flex flex-1 flex-col px-5">
+              <CustomerForm
+                mode="add"
+                onSubmit={handleAddCustomer}
+                onCancel={handleResetForm}
+              />
+            </main>
           </div>
         </div>
       ) : null}
-
-      <LocationPicker
-        open={showMapPicker}
-        onClose={() => setShowMapPicker(false)}
-        onConfirm={handleMapConfirm}
-        title="Pilih Lokasi Pelanggan"
-      />
     </>
   );
 }

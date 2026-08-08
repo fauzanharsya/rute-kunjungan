@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import type {
   RoutePlanDraft,
   RoutePlanDraftStep,
@@ -81,15 +81,27 @@ function loadDraftData() {
 }
 
 export function useRouteDraft(): UseRouteDraftReturn {
-  const [draftInitial] = useState(loadDraftData);
-  const [draft, setDraft] = useState<RoutePlanDraft | null>(
-    draftInitial.draft,
-  );
-  const [loading] = useState(false);
-  const [error, setError] = useState<string | null>(draftInitial.error);
-  const [versionMismatch, setVersionMismatch] = useState(
-    draftInitial.versionMismatch,
-  );
+  const [draft, setDraft] = useState<RoutePlanDraft | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [versionMismatch, setVersionMismatch] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    queueMicrotask(() => {
+      if (!active) return;
+      const initial = loadDraftData();
+      setDraft(initial.draft);
+      setError(initial.error);
+      setVersionMismatch(initial.versionMismatch);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Merge partial updates into draft and persist
   const updateDraft = useCallback(
