@@ -288,7 +288,7 @@ export function LocationPicker({
           </div>
         </div>
 
-        <div className="absolute left-3 right-3 top-3 z-[1000]">
+        <div className="absolute left-1/2 top-3 z-[1000] w-[calc(100%-1.5rem)] max-w-[672px] -translate-x-1/2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
@@ -363,7 +363,7 @@ export function LocationPicker({
           ) : null}
         </div>
 
-        <div className="absolute bottom-4 left-3 z-[1000] flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md">
+        <div className="absolute bottom-48 left-3 z-[1000] flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md">
           <button
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
@@ -383,7 +383,7 @@ export function LocationPicker({
           </button>
         </div>
 
-        <div className="absolute bottom-4 right-3 z-[1000] flex flex-col gap-2">
+        <div className="absolute bottom-48 right-3 z-[1000] flex flex-col gap-2">
           <button
             type="button"
             onClick={handleGps}
@@ -400,56 +400,56 @@ export function LocationPicker({
         </div>
 
         {gpsError ? (
-          <div className="absolute bottom-4 left-3 right-16 z-[1000] rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
+          <div className="absolute bottom-[18.5rem] left-1/2 z-[1000] w-[calc(100%-5rem)] max-w-[600px] -translate-x-1/2 rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
               <span className="text-xs text-destructive">{gpsError}</span>
             </div>
           </div>
         ) : null}
-      </div>
 
-      <div className="border-t border-border bg-card p-4">
-        <div className="mb-3 flex items-start gap-2">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Lokasi Terpilih
-              </span>
-              {!reverseLoading && !reverseError && selectedAddress ? (
-                <Badge variant="secondary" className="bg-primary/10 text-primary">
-                  PIN AKURAT
-                </Badge>
-              ) : null}
+        <div className="absolute bottom-3 left-1/2 z-[1000] w-[calc(100%-1.5rem)] max-w-[672px] -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur-sm">
+          <div className="mb-3 flex items-start gap-2">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Lokasi Terpilih
+                </span>
+                {!reverseLoading && !reverseError && selectedAddress ? (
+                  <Badge variant="secondary" className="bg-primary/10 text-primary">
+                    PIN AKURAT
+                  </Badge>
+                ) : null}
+              </div>
+              <p
+                className={cn(
+                  "text-sm",
+                  reverseError ? "text-destructive" : "text-foreground",
+                )}
+              >
+                {displayAddress}
+              </p>
             </div>
-            <p
-              className={cn(
-                "text-sm",
-                reverseError ? "text-destructive" : "text-foreground",
-              )}
-            >
-              {displayAddress}
-            </p>
           </div>
-        </div>
-        <div className="flex gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-12 flex-1 rounded-xl"
-            onClick={onClose}
-          >
-            Batal
-          </Button>
-          <Button
-            type="button"
-            className="h-12 flex-1 rounded-xl bg-[#2d9354] hover:bg-[#2d9354]/90"
-            onClick={handleConfirm}
-            disabled={reverseLoading && !selectedAddress}
-          >
-            Konfirmasi Lokasi
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 flex-1 rounded-xl"
+              onClick={onClose}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              className="h-12 flex-1 rounded-xl bg-[#2d9354] hover:bg-[#2d9354]/90"
+              onClick={handleConfirm}
+              disabled={reverseLoading && !selectedAddress}
+            >
+              Konfirmasi Lokasi
+            </Button>
+          </div>
         </div>
       </div>
     </div>
