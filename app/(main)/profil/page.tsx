@@ -155,6 +155,7 @@ export default function ProfilPage() {
               <Button
                 type="button"
                 variant="outline"
+                disabled={isModeLoading}
                 className="h-14 w-full rounded-xl border-destructive text-base font-semibold text-destructive hover:bg-destructive/5"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
@@ -165,9 +166,11 @@ export default function ProfilPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Keluar dari Akun</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {isGuest
-                    ? "Apakah Anda yakin ingin keluar? Semua data tamu akan dihapus dari perangkat ini dan tidak dapat dikembalikan."
-                    : "Apakah Anda yakin ingin keluar? Anda dapat masuk kembali kapan saja."}
+                  {isModeLoading
+                    ? null
+                    : isGuest
+                      ? "Apakah Anda yakin ingin keluar? Semua data tamu akan dihapus dari perangkat ini dan tidak dapat dikembalikan."
+                      : "Apakah Anda yakin ingin keluar? Anda dapat masuk kembali kapan saja."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
