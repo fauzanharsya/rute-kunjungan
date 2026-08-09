@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -28,31 +27,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { readGuestMode, writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
+import { useProfileMode } from "@/hooks/use-profile-mode";
+import { writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
 
 export default function ProfilPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"guest" | "account" | null>(null);
-
-  useEffect(() => {
-    let isActive = true;
-
-    queueMicrotask(() => {
-      let nextMode: "guest" | "account" = "account";
-
-      try {
-        nextMode = readGuestMode() ?? "account";
-      } catch {
-        nextMode = "account";
-      }
-
-      if (isActive) setMode(nextMode);
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
+  const mode = useProfileMode();
 
   const isModeLoading = mode === null;
   const isGuest = mode === "guest";

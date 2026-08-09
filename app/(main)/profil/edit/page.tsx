@@ -1,36 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { ProfileForm, type ProfileFormValues } from "@/components/forms/ProfileForm";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readGuestMode } from "@/lib/guest/store";
+import { useProfileMode } from "@/hooks/use-profile-mode";
 
 export default function EditProfilPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"guest" | "account" | null>(null);
-
-  useEffect(() => {
-    let isActive = true;
-
-    queueMicrotask(() => {
-      let nextMode: "guest" | "account" = "account";
-
-      try {
-        nextMode = readGuestMode() ?? "account";
-      } catch {
-        nextMode = "account";
-      }
-
-      if (isActive) setMode(nextMode);
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
+  const mode = useProfileMode();
 
   const isGuest = mode === "guest";
 
