@@ -36,7 +36,7 @@ export function validateRequiredString(
 }
 
 export function validateLatitude(latitude: unknown): ValidationError | undefined {
-  if (typeof latitude !== "number" || Number.isNaN(latitude)) {
+  if (typeof latitude !== "number" || !Number.isFinite(latitude)) {
     return { field: "latitude", message: "Latitude harus berupa angka." };
   }
   if (latitude < -90 || latitude > 90) {
@@ -48,7 +48,7 @@ export function validateLatitude(latitude: unknown): ValidationError | undefined
 export function validateLongitude(
   longitude: unknown
 ): ValidationError | undefined {
-  if (typeof longitude !== "number" || Number.isNaN(longitude)) {
+  if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
     return { field: "longitude", message: "Longitude harus berupa angka." };
   }
   if (longitude < -180 || longitude > 180) {

@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { MapShell } from "@/components/map/MapShell";
 import {
@@ -30,7 +31,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useSavedAddresses } from "@/hooks/use-saved-addresses";
 
 export default function AddressDetailPage({
   params,
@@ -38,22 +39,34 @@ export default function AddressDetailPage({
   params: Promise<{ addressId: string }>;
 }) {
   const router = useRouter();
-  const { savedAddresses, loading, deleteSavedAddress } = useGuestData();
+  const { addresses, loading, error, refresh, deleteAddress } = useSavedAddresses();
   const [addressId, setAddressId] = React.useState<string>("");
+  const [deleting, setDeleting] = React.useState(false);
+  const deletingRef = React.useRef(false);
 
   React.useEffect(() => {
     params.then((p) => setAddressId(p.addressId));
   }, [params]);
 
-  const address = savedAddresses.find((a) => a.id === addressId);
+  const address = addresses.find((a) => a.id === addressId);
 
   const handleEdit = () => {
     router.push(`/profil/alamat/${addressId}/edit`);
   };
 
-  const handleDelete = () => {
-    deleteSavedAddress(addressId);
-    router.push("/profil");
+  const handleDelete = async () => {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    setDeleting(true);
+    try {
+      await deleteAddress(addressId);
+      router.push("/profil/alamat");
+    } catch {
+      return;
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
+    }
   };
 
   const rightAction = address ? (
@@ -61,6 +74,7 @@ export default function AddressDetailPage({
       <button
         type="button"
         onClick={handleEdit}
+        disabled={deleting}
         aria-label="Edit alamat"
         className="flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
@@ -71,6 +85,7 @@ export default function AddressDetailPage({
           <button
             type="button"
             aria-label="Hapus alamat"
+            disabled={deleting}
             className="flex h-10 w-10 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
@@ -90,10 +105,14 @@ export default function AddressDetailPage({
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDelete();
+              }}
+              disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Hapus
+              {deleting ? "Menghapus..." : "Hapus"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -106,31 +125,39 @@ export default function AddressDetailPage({
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         <TopAppBar
           title="Detail Alamat"
-          backHref="/profil"
+          backHref="/profil/alamat"
           rightAction={rightAction}
         />
 
         <main className="flex flex-1 flex-col px-5 py-4">
-          {loading ? (
+          {!addressId || loading ? (
             <LoadingState label="Memuat data alamat..." />
           ) : !address ? (
-            <EmptyState
-              icon={<MapPin className="h-6 w-6" aria-hidden />}
-              title="Alamat tidak ditemukan"
-              description="Alamat mungkin telah dihapus atau ID tidak valid."
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => router.push("/profil")}
-                >
-                  Kembali ke Profil
-                </Button>
-              }
-            />
+            error ? (
+              <ErrorState
+                description={error}
+                onRetry={() => void refresh().catch(() => undefined)}
+              />
+            ) : (
+              <EmptyState
+                icon={<MapPin className="h-6 w-6" aria-hidden />}
+                title="Alamat tidak ditemukan"
+                description="Alamat mungkin telah dihapus atau ID tidak valid."
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push("/profil/alamat")}
+                  >
+                    Kembali ke Profil
+                  </Button>
+                }
+              />
+            )
           ) : (
             <div className="flex flex-col gap-6">
+              {error ? <ErrorState description={error} className="py-4" /> : null}
               <Card className="border-border p-5">
                 <div className="mb-4 flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-[#2d9354]" aria-hidden />

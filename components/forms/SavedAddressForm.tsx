@@ -7,6 +7,7 @@ import {
   Info,
   Save,
   Check,
+  Loader2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,10 @@ export type AddressCategory = "Toko" | "Rumah" | "Gudang" | "Lainnya";
 
 const CATEGORIES: AddressCategory[] = ["Toko", "Rumah", "Gudang", "Lainnya"];
 
+export function toAddressCategory(value?: string | null): AddressCategory {
+  return CATEGORIES.find((category) => category === value) ?? "Lainnya";
+}
+
 export interface SavedAddressFormValues {
   label: string;
   address: string;
@@ -35,6 +40,7 @@ export interface SavedAddressFormProps {
   initialValues?: Partial<SavedAddressFormValues>;
   onSubmit: (values: SavedAddressFormValues) => void;
   onCancel: () => void;
+  submitting?: boolean;
 }
 
 export function SavedAddressForm({
@@ -42,6 +48,7 @@ export function SavedAddressForm({
   initialValues,
   onSubmit,
   onCancel,
+  submitting = false,
 }: SavedAddressFormProps) {
   const [label, setLabel] = React.useState(initialValues?.label ?? "");
   const [address, setAddress] = React.useState(initialValues?.address ?? "");
@@ -51,7 +58,12 @@ export function SavedAddressForm({
   const [location, setLocation] = React.useState<LocationPoint | null>(
     initialValues?.location ?? null,
   );
-  const [showMapPicker, setShowMapPicker] = React.useState(false);
+  const [hasConfirmedLocation, setHasConfirmedLocation] = React.useState(
+    mode === "edit" || Boolean(initialValues?.location),
+  );
+  const [showMapPicker, setShowMapPicker] = React.useState(
+    mode === "add" && !initialValues?.location,
+  );
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const validate = (): boolean => {
@@ -70,7 +82,7 @@ export function SavedAddressForm({
   };
 
   const handleSubmit = () => {
-    if (!validate()) return;
+    if (submitting || !validate()) return;
     onSubmit({
       label: label.trim(),
       address: address.trim(),
@@ -81,11 +93,50 @@ export function SavedAddressForm({
 
   const handleMapConfirm = (point: LocationPoint) => {
     setLocation(point);
+    setAddress(point.address);
+    setHasConfirmedLocation(true);
+    setErrors((current) => {
+      const remaining = { ...current };
+      delete remaining.address;
+      delete remaining.location;
+      return remaining;
+    });
+    setShowMapPicker(false);
+  };
+
+  const handleMapClose = () => {
+    if (!hasConfirmedLocation) {
+      onCancel();
+      return;
+    }
+
     setShowMapPicker(false);
   };
 
   const locationButtonLabel =
     mode === "edit" ? "Ubah Lokasi di Peta" : "Pilih Lokasi di Peta";
+
+  const locationPicker = (
+    <LocationPicker
+      key={
+        location
+          ? `${location.latitude}-${location.longitude}`
+          : "new-saved-address-location"
+      }
+      open={showMapPicker}
+      onClose={handleMapClose}
+      onConfirm={handleMapConfirm}
+      initialCenter={
+        location
+          ? { latitude: location.latitude, longitude: location.longitude }
+          : undefined
+      }
+      title="Pilih Lokasi Alamat"
+      requireResolvedAddress
+    />
+  );
+
+  if (!hasConfirmedLocation) return locationPicker;
 
   return (
     <>
@@ -251,6 +302,7 @@ export function SavedAddressForm({
             variant="outline"
             className="h-12 flex-1 rounded-lg border-[#6f7a6f] text-sm font-semibold"
             onClick={onCancel}
+            disabled={submitting}
           >
             Batal
           </Button>
@@ -258,24 +310,23 @@ export function SavedAddressForm({
             type="button"
             className="h-12 flex-1 rounded-lg bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
             onClick={handleSubmit}
+            disabled={submitting}
           >
-            <Save className="h-4 w-4" aria-hidden />
-            Simpan Perubahan
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden />
+            )}
+            {submitting
+              ? "Menyimpan..."
+              : mode === "add"
+                ? "Simpan Alamat"
+                : "Simpan Perubahan"}
           </Button>
         </div>
       </div>
 
-      <LocationPicker
-        open={showMapPicker}
-        onClose={() => setShowMapPicker(false)}
-        onConfirm={handleMapConfirm}
-        initialCenter={
-          location
-            ? { latitude: location.latitude, longitude: location.longitude }
-            : undefined
-        }
-        title="Pilih Lokasi Alamat"
-      />
+      {locationPicker}
     </>
   );
 }

@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import {
   SavedAddressForm,
+  toAddressCategory,
   type SavedAddressFormValues,
 } from "@/components/forms/SavedAddressForm";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/components/ui/button";
 import { MapPin } from "lucide-react";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useSavedAddresses } from "@/hooks/use-saved-addresses";
 import type { LocationPoint } from "@/types/domain";
 
 export default function EditAlamatPage({
@@ -21,25 +23,36 @@ export default function EditAlamatPage({
   params: Promise<{ addressId: string }>;
 }) {
   const router = useRouter();
-  const { savedAddresses, loading, updateSavedAddress } = useGuestData();
+  const { addresses, loading, error, refresh, updateAddress } = useSavedAddresses();
   const [addressId, setAddressId] = React.useState<string>("");
+  const [submitting, setSubmitting] = React.useState(false);
+  const submittingRef = React.useRef(false);
 
   React.useEffect(() => {
     params.then((p) => setAddressId(p.addressId));
   }, [params]);
 
-  const address = savedAddresses.find((a) => a.id === addressId);
+  const address = addresses.find((a) => a.id === addressId);
 
-  const handleSubmit = (values: SavedAddressFormValues) => {
-    if (!values.location || !address) return;
-    updateSavedAddress(address.id, {
-      label: values.label,
-      category: values.category,
-      address: values.address,
-      latitude: values.location.latitude,
-      longitude: values.location.longitude,
-    });
-    router.push(`/profil/alamat/${address.id}`);
+  const handleSubmit = async (values: SavedAddressFormValues) => {
+    if (!values.location || !address || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await updateAddress(address.id, {
+        label: values.label,
+        category: values.category,
+        address: values.address,
+        latitude: values.location.latitude,
+        longitude: values.location.longitude,
+      });
+      router.push(`/profil/alamat/${address.id}`);
+    } catch {
+      return;
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
@@ -66,36 +79,47 @@ export default function EditAlamatPage({
           </p>
         </div>
         <main className="flex flex-1 flex-col px-5">
-          {loading ? (
+          {!addressId || loading ? (
             <LoadingState label="Memuat data alamat..." />
           ) : !address ? (
-            <EmptyState
-              icon={<MapPin className="h-6 w-6" aria-hidden />}
-              title="Alamat tidak ditemukan"
-              description="Alamat mungkin telah dihapus atau ID tidak valid."
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => router.push("/profil")}
-                >
-                  Kembali ke Profil
-                </Button>
-              }
-            />
+            error ? (
+              <ErrorState
+                description={error}
+                onRetry={() => void refresh().catch(() => undefined)}
+              />
+            ) : (
+              <EmptyState
+                icon={<MapPin className="h-6 w-6" aria-hidden />}
+                title="Alamat tidak ditemukan"
+                description="Alamat mungkin telah dihapus atau ID tidak valid."
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push("/profil/alamat")}
+                  >
+                    Kembali ke Profil
+                  </Button>
+                }
+              />
+            )
           ) : (
-            <SavedAddressForm
-              mode="edit"
-              initialValues={{
-                label: address.label,
-                address: address.address,
-                category: (address.category as "Toko" | "Rumah" | "Gudang" | "Lainnya") ?? "Lainnya",
-                location: initialLocation,
-              }}
-              onSubmit={handleSubmit}
-              onCancel={handleCancel}
-            />
+            <>
+              {error ? <ErrorState description={error} className="py-4" /> : null}
+              <SavedAddressForm
+                mode="edit"
+                initialValues={{
+                  label: address.label,
+                  address: address.address,
+                  category: toAddressCategory(address.category),
+                  location: initialLocation,
+                }}
+                onSubmit={handleSubmit}
+                onCancel={handleCancel}
+                submitting={submitting}
+              />
+            </>
           )}
         </main>
       </div>

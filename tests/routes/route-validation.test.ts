@@ -47,6 +47,17 @@ describe("coordinate validation", () => {
     const error = validateCoordinatePair(-6.2, 106.8);
     assert.strictEqual(error, undefined);
   });
+
+  it("rejects non-finite coordinates", () => {
+    assert.equal(
+      validateCoordinatePair(Number.POSITIVE_INFINITY, 106.8)?.field,
+      "latitude",
+    );
+    assert.equal(
+      validateCoordinatePair(-6.2, Number.NEGATIVE_INFINITY)?.field,
+      "longitude",
+    );
+  });
 });
 
 describe("route optimization input validation", () => {
