@@ -15,6 +15,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,12 +27,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { readGuestMode, writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
+import { useProfileMode } from "@/hooks/use-profile-mode";
+import { writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
 
 export default function ProfilPage() {
   const router = useRouter();
+  const mode = useProfileMode();
 
-  const mode = typeof window !== "undefined" ? readGuestMode() : null;
+  const isModeLoading = mode === null;
   const isGuest = mode === "guest";
 
   const displayName = isGuest ? "Pengguna Tamu" : "UMKM Digital";
@@ -55,29 +58,40 @@ export default function ProfilPage() {
             className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-primary/5"
             aria-hidden
           />
-          <div className="relative flex flex-col items-center px-5 pb-5 pt-6">
+          <div
+            className="relative flex flex-col items-center px-5 pb-5 pt-6"
+            aria-busy={isModeLoading}
+          >
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-background bg-accent shadow-md">
               <User className="h-10 w-10 text-muted-foreground" aria-hidden />
             </div>
-            <h2 className="mt-3 text-lg font-semibold text-foreground">
-              {displayName}
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {displayEmail}
-            </p>
-            {isGuest ? (
-              <Badge
-                variant="secondary"
-                className="mt-3 bg-secondary text-secondary-foreground"
-              >
-                Mode Tamu
-              </Badge>
+            {isModeLoading ? (
+              <div className="mt-3 flex flex-col items-center">
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="mt-1 h-5 w-64 max-w-full" />
+                <Skeleton className="mt-3 h-5 w-20 rounded-full" />
+              </div>
             ) : (
-              <Badge
-                className="mt-3 bg-[#1a8548] text-[#f6fff4]"
-              >
-                Pro Member
-              </Badge>
+              <>
+                <h2 className="mt-3 text-lg font-semibold text-foreground">
+                  {displayName}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {displayEmail}
+                </p>
+                {isGuest ? (
+                  <Badge
+                    variant="secondary"
+                    className="mt-3 bg-secondary text-secondary-foreground"
+                  >
+                    Mode Tamu
+                  </Badge>
+                ) : (
+                  <Badge className="mt-3 bg-[#1a8548] text-[#f6fff4]">
+                    Pro Member
+                  </Badge>
+                )}
+              </>
             )}
           </div>
         </Card>
@@ -141,6 +155,7 @@ export default function ProfilPage() {
               <Button
                 type="button"
                 variant="outline"
+                disabled={isModeLoading}
                 className="h-14 w-full rounded-xl border-destructive text-base font-semibold text-destructive hover:bg-destructive/5"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
@@ -151,9 +166,11 @@ export default function ProfilPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Keluar dari Akun</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {isGuest
-                    ? "Apakah Anda yakin ingin keluar? Semua data tamu akan dihapus dari perangkat ini dan tidak dapat dikembalikan."
-                    : "Apakah Anda yakin ingin keluar? Anda dapat masuk kembali kapan saja."}
+                  {isModeLoading
+                    ? null
+                    : isGuest
+                      ? "Apakah Anda yakin ingin keluar? Semua data tamu akan dihapus dari perangkat ini dan tidak dapat dikembalikan."
+                      : "Apakah Anda yakin ingin keluar? Anda dapat masuk kembali kapan saja."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
