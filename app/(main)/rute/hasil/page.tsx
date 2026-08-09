@@ -12,70 +12,108 @@ import { useRouteDraft } from "@/hooks/use-route-draft";
 import { addGuestHistoryEntry } from "@/lib/guest/history";
 import { readGuestMode } from "@/lib/guest/store";
 import {
+  clearRouteResultReturnSnapshot,
+  consumeRouteResultReturnSnapshot,
+  recalculateRouteFuelEstimate,
+  ROUTE_RESULT_RETURN_TARGET,
+  saveRouteResultReturnSnapshot,
+} from "@/lib/routes/route-result-return";
+import {
   isOptimizedRouteResult,
   type OptimizedRouteResult,
 } from "@/types/domain";
 
 const LAST_RESULT_KEY = "rutekunjungan.lastResult";
 
+interface StoredResultState {
+  result: OptimizedRouteResult | null;
+  isReturn: boolean;
+}
+
 export default function HasilPage() {
   const router = useRouter();
   const { vehicleFuelSettings } = useGuestData();
   const { clearDraft } = useRouteDraft();
-  const [result, setResult] = React.useState<OptimizedRouteResult | null>(null);
-  const [hasReadResult, setHasReadResult] = React.useState(false);
-  const storedResultRef = React.useRef<OptimizedRouteResult | null | undefined>(
-    undefined,
-  );
-  const persistedGuestRoutePlanIdRef = React.useRef<string | null>(null);
+  const [loadedResult, setLoadedResult] = React.useState<
+    StoredResultState | undefined
+  >(undefined);
+  const storedResultRef = React.useRef<StoredResultState | undefined>(undefined);
+  const finalizedRoutePlanIdRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     if (storedResultRef.current === undefined) {
-      let didReadStorage = false;
+      let initialResult: OptimizedRouteResult | null = null;
+
       try {
         const raw = sessionStorage.getItem(LAST_RESULT_KEY);
-        didReadStorage = true;
         const parsed: unknown = raw ? JSON.parse(raw) : null;
-        storedResultRef.current = isOptimizedRouteResult(parsed) ? parsed : null;
+        initialResult = isOptimizedRouteResult(parsed) ? parsed : null;
       } catch {
-        storedResultRef.current = null;
+        initialResult = null;
       } finally {
-        if (didReadStorage) {
-          try {
-            sessionStorage.removeItem(LAST_RESULT_KEY);
-          } catch {
-          }
+        try {
+          sessionStorage.removeItem(LAST_RESULT_KEY);
+        } catch {
+        }
+      }
+
+      if (initialResult) {
+        try {
+          clearRouteResultReturnSnapshot(sessionStorage);
+        } catch {
+        }
+        storedResultRef.current = { result: initialResult, isReturn: false };
+      } else {
+        try {
+          storedResultRef.current = {
+            result: consumeRouteResultReturnSnapshot(sessionStorage),
+            isReturn: true,
+          };
+        } catch {
+          storedResultRef.current = { result: null, isReturn: true };
         }
       }
     }
 
-    setResult(storedResultRef.current);
-    setHasReadResult(true);
+    setLoadedResult(storedResultRef.current);
   }, []);
 
+  const result = loadedResult?.result ?? null;
+  const isReturnResult = loadedResult?.isReturn ?? false;
+
   React.useEffect(() => {
-    if (!result) return;
+    if (
+      !result ||
+      isReturnResult ||
+      finalizedRoutePlanIdRef.current === result.routePlanId
+    ) {
+      return;
+    }
+
+    finalizedRoutePlanIdRef.current = result.routePlanId;
 
     try {
       const mode = readGuestMode();
-      if (
-        mode === "guest" &&
-        persistedGuestRoutePlanIdRef.current !== result.routePlanId
-      ) {
+      if (mode === "guest") {
         addGuestHistoryEntry(result);
-        persistedGuestRoutePlanIdRef.current = result.routePlanId;
       }
     } catch {
     }
 
     clearDraft();
-  }, [result, clearDraft]);
+  }, [result, isReturnResult, clearDraft]);
+
+  const displayedResult = React.useMemo(() => {
+    if (!result || !isReturnResult || !vehicleFuelSettings) return result;
+
+    return recalculateRouteFuelEstimate(result, vehicleFuelSettings);
+  }, [result, isReturnResult, vehicleFuelSettings]);
 
   const handleGoHome = () => {
     router.push("/beranda");
   };
 
-  if (!hasReadResult) {
+  if (loadedResult === undefined) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <LoadingState label="Memuat hasil rute..." />
@@ -83,7 +121,7 @@ export default function HasilPage() {
     );
   }
 
-  if (!result) {
+  if (!displayedResult) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <ErrorState
@@ -97,12 +135,24 @@ export default function HasilPage() {
     );
   }
 
+  const handleEditVehicle = () => {
+    if (!result) return;
+
+    try {
+      saveRouteResultReturnSnapshot(sessionStorage, result);
+      router.push(
+        `/pengaturan?returnTo=${encodeURIComponent(ROUTE_RESULT_RETURN_TARGET)}`,
+      );
+    } catch {
+    }
+  };
+
   return (
     <RouteResult
-      result={result}
+      result={displayedResult}
       onBack={() => router.push("/rute/konfirmasi")}
       onGoHome={handleGoHome}
-      onEditVehicle={() => router.push("/pengaturan")}
+      onEditVehicle={handleEditVehicle}
       fuelConsumptionKmPerLiter={vehicleFuelSettings?.fuelConsumptionKmPerLiter ?? 45}
       fuelPricePerLiter={vehicleFuelSettings?.fuelPricePerLiter ?? 10000}
     />
