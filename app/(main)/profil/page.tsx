@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -15,6 +16,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,8 +32,29 @@ import { readGuestMode, writeGuestMode, clearGuestEnvelope } from "@/lib/guest/s
 
 export default function ProfilPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<"guest" | "account" | null>(null);
 
-  const mode = typeof window !== "undefined" ? readGuestMode() : null;
+  useEffect(() => {
+    let isActive = true;
+
+    queueMicrotask(() => {
+      let nextMode: "guest" | "account" = "account";
+
+      try {
+        nextMode = readGuestMode() ?? "account";
+      } catch {
+        nextMode = "account";
+      }
+
+      if (isActive) setMode(nextMode);
+    });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const isModeLoading = mode === null;
   const isGuest = mode === "guest";
 
   const displayName = isGuest ? "Pengguna Tamu" : "UMKM Digital";
@@ -55,29 +78,40 @@ export default function ProfilPage() {
             className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-primary/5"
             aria-hidden
           />
-          <div className="relative flex flex-col items-center px-5 pb-5 pt-6">
+          <div
+            className="relative flex flex-col items-center px-5 pb-5 pt-6"
+            aria-busy={isModeLoading}
+          >
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-background bg-accent shadow-md">
               <User className="h-10 w-10 text-muted-foreground" aria-hidden />
             </div>
-            <h2 className="mt-3 text-lg font-semibold text-foreground">
-              {displayName}
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {displayEmail}
-            </p>
-            {isGuest ? (
-              <Badge
-                variant="secondary"
-                className="mt-3 bg-secondary text-secondary-foreground"
-              >
-                Mode Tamu
-              </Badge>
+            {isModeLoading ? (
+              <div className="mt-3 flex flex-col items-center">
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="mt-1 h-5 w-64 max-w-full" />
+                <Skeleton className="mt-3 h-5 w-20 rounded-full" />
+              </div>
             ) : (
-              <Badge
-                className="mt-3 bg-[#1a8548] text-[#f6fff4]"
-              >
-                Pro Member
-              </Badge>
+              <>
+                <h2 className="mt-3 text-lg font-semibold text-foreground">
+                  {displayName}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {displayEmail}
+                </p>
+                {isGuest ? (
+                  <Badge
+                    variant="secondary"
+                    className="mt-3 bg-secondary text-secondary-foreground"
+                  >
+                    Mode Tamu
+                  </Badge>
+                ) : (
+                  <Badge className="mt-3 bg-[#1a8548] text-[#f6fff4]">
+                    Pro Member
+                  </Badge>
+                )}
+              </>
             )}
           </div>
         </Card>
