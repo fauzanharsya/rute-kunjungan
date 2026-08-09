@@ -24,6 +24,10 @@ import {
 } from "@/types/domain";
 
 const LAST_RESULT_KEY = "rutekunjungan.lastResult";
+const FALLBACK_VEHICLE_FUEL_SETTINGS = {
+  fuelConsumptionKmPerLiter: 45,
+  fuelPricePerLiter: 10000,
+} as const;
 
 interface StoredResultState {
   result: OptimizedRouteResult | null;
@@ -103,11 +107,14 @@ export default function HasilPage() {
     clearDraft();
   }, [result, isReturnResult, clearDraft]);
 
-  const displayedResult = React.useMemo(() => {
-    if (!result || !isReturnResult || !vehicleFuelSettings) return result;
+  const displayedVehicleFuelSettings =
+    vehicleFuelSettings ?? FALLBACK_VEHICLE_FUEL_SETTINGS;
 
-    return recalculateRouteFuelEstimate(result, vehicleFuelSettings);
-  }, [result, isReturnResult, vehicleFuelSettings]);
+  const displayedResult = React.useMemo(() => {
+    if (!result || !isReturnResult) return result;
+
+    return recalculateRouteFuelEstimate(result, displayedVehicleFuelSettings);
+  }, [result, isReturnResult, displayedVehicleFuelSettings]);
 
   const handleGoHome = () => {
     router.push("/beranda");
@@ -153,8 +160,10 @@ export default function HasilPage() {
       onBack={() => router.push("/rute/konfirmasi")}
       onGoHome={handleGoHome}
       onEditVehicle={handleEditVehicle}
-      fuelConsumptionKmPerLiter={vehicleFuelSettings?.fuelConsumptionKmPerLiter ?? 45}
-      fuelPricePerLiter={vehicleFuelSettings?.fuelPricePerLiter ?? 10000}
+      fuelConsumptionKmPerLiter={
+        displayedVehicleFuelSettings.fuelConsumptionKmPerLiter
+      }
+      fuelPricePerLiter={displayedVehicleFuelSettings.fuelPricePerLiter}
     />
   );
 }
