@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import type { LocationPoint, SavedAddress } from "@/types/domain";
 
@@ -31,6 +32,8 @@ export interface SavedAddressPickerProps {
   currentStep?: 1 | 2 | 3 | 4 | 5;
   savedAddresses: SavedAddress[];
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   selectedAddressId?: string | null;
   onSelect: (address: SavedAddress) => void;
   onBack: () => void;
@@ -44,6 +47,8 @@ export function SavedAddressPicker({
   currentStep,
   savedAddresses,
   loading,
+  error,
+  onRetry,
   selectedAddressId,
   onSelect,
   onBack,
@@ -101,6 +106,13 @@ export function SavedAddressPicker({
                 />
               ))}
             </div>
+          ) : error ? (
+            <ErrorState
+              icon={<MapPin className="h-6 w-6" aria-hidden />}
+              description={error}
+              onRetry={onRetry}
+              className="py-6"
+            />
           ) : filteredAddresses.length === 0 ? (
             <EmptyState
               icon={<MapPin className="h-6 w-6" aria-hidden />}

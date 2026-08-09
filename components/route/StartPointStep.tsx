@@ -19,7 +19,8 @@ import { MapShell } from "@/components/map/MapShell";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { SavedAddressPicker } from "@/components/route/SavedAddressPicker";
 import { useCurrentLocation } from "@/hooks/use-current-location";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useSavedAddresses } from "@/hooks/use-saved-addresses";
+import { useRouter } from "next/navigation";
 import type { LocationPoint, SavedAddress } from "@/types/domain";
 
 export interface StartPointStepProps {
@@ -39,8 +40,9 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
+  const router = useRouter();
 
-  const { savedAddresses, loading: guestLoading } = useGuestData();
+  const { addresses, loading, error, refresh } = useSavedAddresses();
   const {
     requestLocation,
     position,
@@ -107,12 +109,13 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
 
   return (
     <>
-      <RouteFlowShell
-        title="Tentukan Titik Awal"
-        onBack={onBack}
-        currentStep={1}
-        fullWidth
-      >
+      {view === "main" ? (
+        <RouteFlowShell
+          title="Tentukan Titik Awal"
+          onBack={onBack}
+          currentStep={1}
+          fullWidth
+        >
         <div className="relative flex-1">
           <MapShell
             preview
@@ -161,9 +164,9 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
               <Separator className="flex-1" />
             </div>
 
-            {savedAddresses.length > 0 ? (
+            {addresses.length > 0 ? (
               <div className="mb-3 grid grid-cols-2 gap-3">
-                {savedAddresses.slice(0, 2).map((address) => {
+                {addresses.slice(0, 2).map((address) => {
                   const Icon = CATEGORY_ICONS[address.category ?? ""] ?? MapPin;
                   return (
                     <button
@@ -195,7 +198,6 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
                 variant="outline"
                 className="h-11 w-full rounded-xl text-sm font-semibold"
                 onClick={() => setView("savedAddresses")}
-                disabled={savedAddresses.length === 0}
               >
                 <MapPin className="h-4 w-4" aria-hidden />
                 Pilih dari Alamat Tersimpan
@@ -212,17 +214,25 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
             </div>
           </div>
         </div>
-      </RouteFlowShell>
-
-      <SavedAddressPicker
-        open={view === "savedAddresses"}
-        title="Pilih dari Alamat Tersimpan"
-        currentStep={1}
-        savedAddresses={savedAddresses}
-        loading={guestLoading}
-        onSelect={handleSelectSavedAddress}
-        onBack={() => setView("main")}
-      />
+        </RouteFlowShell>
+      ) : (
+        <SavedAddressPicker
+          open
+          title="Pilih dari Alamat Tersimpan"
+          currentStep={1}
+          savedAddresses={addresses}
+          loading={loading}
+          error={error}
+          onRetry={() => void refresh().catch(() => undefined)}
+          onSelect={handleSelectSavedAddress}
+          onBack={() => setView("main")}
+          onAddNew={() =>
+            router.push(
+              `/profil/alamat/tambah?returnTo=${encodeURIComponent("/rute/titik-awal")}`,
+            )
+          }
+        />
+      )}
 
       <LocationPicker
         open={showMapPicker}

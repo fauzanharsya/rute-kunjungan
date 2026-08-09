@@ -19,7 +19,8 @@ import { MapShell } from "@/components/map/MapShell";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { SavedAddressPicker } from "@/components/route/SavedAddressPicker";
 import { useCurrentLocation } from "@/hooks/use-current-location";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useSavedAddresses } from "@/hooks/use-saved-addresses";
+import { useRouter } from "next/navigation";
 import type { EndPointMode, LocationPoint, SavedAddress } from "@/types/domain";
 
 export interface EndPointStepProps {
@@ -46,8 +47,9 @@ export function EndPointStep({
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
+  const router = useRouter();
 
-  const { savedAddresses, loading: guestLoading } = useGuestData();
+  const { addresses, loading, error, refresh } = useSavedAddresses();
   const {
     requestLocation,
     position,
@@ -125,20 +127,21 @@ export function EndPointStep({
 
   const selectedAddressId = React.useMemo(() => {
     if (currentMode !== "different_location" || !currentEndPoint) return undefined;
-    const match = savedAddresses.find(
+    const match = addresses.find(
       (a) => a.latitude === currentEndPoint.latitude && a.longitude === currentEndPoint.longitude,
     );
     return match?.id;
-  }, [currentMode, currentEndPoint, savedAddresses]);
+  }, [currentMode, currentEndPoint, addresses]);
 
   return (
     <>
-      <RouteFlowShell
-        title="Tentukan Titik Akhir"
-        onBack={onBack}
-        currentStep={3}
-        fullWidth
-      >
+      {view === "main" ? (
+        <RouteFlowShell
+          title="Tentukan Titik Akhir"
+          onBack={onBack}
+          currentStep={3}
+          fullWidth
+        >
         <div className="relative flex-1">
           <MapShell
             preview
@@ -229,13 +232,11 @@ export function EndPointStep({
               <button
                 type="button"
                 onClick={() => setView("savedAddresses")}
-                disabled={savedAddresses.length === 0}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
                   currentMode === "different_location" && currentEndPoint?.source === "saved_address"
                     ? "border-primary bg-primary/5"
                     : "border-border hover:border-primary/40 hover:bg-accent",
-                  savedAddresses.length === 0 && "opacity-50",
                 )}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -298,18 +299,26 @@ export function EndPointStep({
             </Button>
           </div>
         </div>
-      </RouteFlowShell>
-
-      <SavedAddressPicker
-        open={view === "savedAddresses"}
-        title="Pilih Alamat Tersimpan"
-        currentStep={3}
-        savedAddresses={savedAddresses}
-        loading={guestLoading}
-        selectedAddressId={selectedAddressId}
-        onSelect={handleSelectSavedAddress}
-        onBack={() => setView("main")}
-      />
+        </RouteFlowShell>
+      ) : (
+        <SavedAddressPicker
+          open
+          title="Pilih Alamat Tersimpan"
+          currentStep={3}
+          savedAddresses={addresses}
+          loading={loading}
+          error={error}
+          onRetry={() => void refresh().catch(() => undefined)}
+          selectedAddressId={selectedAddressId}
+          onSelect={handleSelectSavedAddress}
+          onBack={() => setView("main")}
+          onAddNew={() =>
+            router.push(
+              `/profil/alamat/tambah?returnTo=${encodeURIComponent("/rute/titik-akhir")}`,
+            )
+          }
+        />
+      )}
 
       <LocationPicker
         open={showMapPicker}

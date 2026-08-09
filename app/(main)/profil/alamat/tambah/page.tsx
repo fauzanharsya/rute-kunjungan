@@ -1,55 +1,73 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import {
   SavedAddressForm,
   type SavedAddressFormValues,
 } from "@/components/forms/SavedAddressForm";
-import { useGuestData } from "@/hooks/use-guest-data";
-import type { SavedAddress } from "@/types/domain";
-
-function createAddressId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).slice(2, 10);
-  return `addr_${timestamp}${random}`;
-}
+import { ErrorState } from "@/components/ui/error-state";
+import { useSavedAddresses } from "@/hooks/use-saved-addresses";
+import { resolveSavedAddressReturnTarget } from "@/lib/saved-addresses/return-target";
 
 export default function TambahAlamatPage() {
-  const router = useRouter();
-  const { addSavedAddress } = useGuestData();
+  return (
+    <React.Suspense>
+      <TambahAlamatContent />
+    </React.Suspense>
+  );
+}
 
-  const handleSubmit = (values: SavedAddressFormValues) => {
-    if (!values.location) return;
-    const now = new Date().toISOString();
-    const address: SavedAddress = {
-      id: createAddressId(),
-      label: values.label,
-      category: values.category,
-      address: values.address,
-      latitude: values.location.latitude,
-      longitude: values.location.longitude,
-      createdAt: now,
-      updatedAt: now,
-    };
-    addSavedAddress(address);
-    router.push("/profil");
+function TambahAlamatContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { addAddress, error } = useSavedAddresses();
+  const [submitting, setSubmitting] = React.useState(false);
+  const submittingRef = React.useRef(false);
+  const returnTarget = resolveSavedAddressReturnTarget(
+    searchParams.get("returnTo"),
+  );
+
+  const handleSubmit = async (values: SavedAddressFormValues) => {
+    if (!values.location || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await addAddress({
+        label: values.label,
+        category: values.category,
+        address: values.address,
+        latitude: values.location.latitude,
+        longitude: values.location.longitude,
+      });
+      router.push(returnTarget);
+    } catch {
+      return;
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
-    router.push("/profil");
+    if (!submittingRef.current) {
+      router.push(returnTarget);
+    }
   };
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-        <TopAppBar title="Tambah Alamat" backHref="/profil" />
+        <TopAppBar title="Tambah Alamat" backHref={returnTarget} />
         <main className="flex flex-1 flex-col px-5">
+          {error ? <ErrorState description={error} className="py-4" /> : null}
           <SavedAddressForm
             mode="add"
             onSubmit={handleSubmit}
             onCancel={handleCancel}
+            submitting={submitting}
           />
         </main>
       </div>

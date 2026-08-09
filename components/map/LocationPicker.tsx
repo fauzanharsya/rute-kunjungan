@@ -34,6 +34,7 @@ export interface LocationPickerProps {
   onConfirm: (point: LocationPoint) => void;
   initialCenter?: { latitude: number; longitude: number };
   title?: string;
+  requireResolvedAddress?: boolean;
 }
 
 interface SearchResult {
@@ -49,6 +50,7 @@ export function LocationPicker({
   onConfirm,
   initialCenter,
   title = "Pilih Lokasi di Peta",
+  requireResolvedAddress = false,
 }: LocationPickerProps) {
   const mapRef = React.useRef<{
     setView: (lat: number, lng: number, zoom?: number) => void;
@@ -64,6 +66,8 @@ export function LocationPicker({
       ? { lat: initialCenter.latitude, lng: initialCenter.longitude }
       : { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] },
   );
+  const mapCenterRef = React.useRef(mapCenter);
+  const reverseRequestRef = React.useRef(0);
   const [selectedAddress, setSelectedAddress] = React.useState<string>("");
   const [selectedLabel, setSelectedLabel] = React.useState<string>("");
   const [reverseLoading, setReverseLoading] = React.useState(false);
@@ -88,11 +92,16 @@ export function LocationPicker({
     };
   }, []);
 
-  const handleMoveEnd = React.useCallback(
+  const reverseGeocode = React.useCallback(
     (center: { lat: number; lng: number }) => {
-      setMapCenter(center);
+      const requestId = reverseRequestRef.current + 1;
+      reverseRequestRef.current = requestId;
       setReverseLoading(true);
       setReverseError(null);
+      if (requireResolvedAddress) {
+        setSelectedAddress("");
+        setSelectedLabel("");
+      }
 
       const params = new URLSearchParams();
       params.set("lat", String(center.lat));
@@ -101,6 +110,7 @@ export function LocationPicker({
       fetch(`/api/geocode/reverse?${params.toString()}`)
         .then((res) => res.json())
         .then((data) => {
+          if (requestId !== reverseRequestRef.current) return;
           if (data.error) {
             setSelectedAddress("");
             setSelectedLabel("");
@@ -111,14 +121,38 @@ export function LocationPicker({
           setSelectedLabel(data.data?.label ?? "");
         })
         .catch(() => {
+          if (requestId !== reverseRequestRef.current) return;
+          setSelectedAddress("");
+          setSelectedLabel("");
           setReverseError("Gagal mendapatkan alamat.");
         })
         .finally(() => {
-          setReverseLoading(false);
+          if (requestId === reverseRequestRef.current) {
+            setReverseLoading(false);
+          }
         });
     },
-    [],
+    [requireResolvedAddress],
   );
+
+  const handleMoveEnd = React.useCallback(
+    (center: { lat: number; lng: number }) => {
+      mapCenterRef.current = center;
+      setMapCenter(center);
+      reverseGeocode(center);
+    },
+    [reverseGeocode],
+  );
+
+  React.useEffect(() => {
+    if (!open || !requireResolvedAddress) return;
+
+    reverseGeocode(mapCenterRef.current);
+
+    return () => {
+      reverseRequestRef.current += 1;
+    };
+  }, [open, requireResolvedAddress, reverseGeocode]);
 
   const handleSearch = React.useCallback(() => {
     const query = searchQuery.trim();
@@ -152,9 +186,14 @@ export function LocationPicker({
   }, [searchQuery]);
 
   const handleSelectSearchResult = (result: SearchResult) => {
-    setMapCenter({ lat: result.latitude, lng: result.longitude });
+    const center = { lat: result.latitude, lng: result.longitude };
+    reverseRequestRef.current += 1;
+    mapCenterRef.current = center;
+    setMapCenter(center);
     setSelectedAddress(result.address);
     setSelectedLabel(result.label);
+    setReverseLoading(false);
+    setReverseError(null);
     mapRef.current?.setView(result.latitude, result.longitude, 16);
     setShowResults(false);
     setSearchQuery(result.label);
@@ -175,34 +214,11 @@ export function LocationPicker({
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         };
+        mapCenterRef.current = center;
         setMapCenter(center);
         mapRef.current?.setView(center.lat, center.lng, 16);
         setGpsLoading(false);
-
-        // Trigger reverse geocode for the GPS position
-        setReverseLoading(true);
-        setReverseError(null);
-        const params = new URLSearchParams();
-        params.set("lat", String(center.lat));
-        params.set("lng", String(center.lng));
-        fetch(`/api/geocode/reverse?${params.toString()}`)
-          .then((res) => res.json())
-          .then((data) => {
-            if (data.error) {
-              setSelectedAddress("");
-              setSelectedLabel("");
-              setReverseError("Alamat tidak ditemukan untuk lokasi ini.");
-              return;
-            }
-            setSelectedAddress(data.data?.address ?? "");
-            setSelectedLabel(data.data?.label ?? "");
-          })
-          .catch(() => {
-            setReverseError("Gagal mendapatkan alamat.");
-          })
-          .finally(() => {
-            setReverseLoading(false);
-          });
+        reverseGeocode(center);
       },
       (err) => {
         setGpsLoading(false);
@@ -233,6 +249,8 @@ export function LocationPicker({
   };
 
   const handleConfirm = () => {
+    if (requireResolvedAddress && !selectedAddress) return;
+
     const point: LocationPoint = {
       label: selectedLabel || selectedAddress || "Lokasi Terpilih",
       address: selectedAddress || `${mapCenter.lat}, ${mapCenter.lng}`,
@@ -445,7 +463,11 @@ export function LocationPicker({
               type="button"
               className="h-12 flex-1 rounded-xl bg-[#2d9354] hover:bg-[#2d9354]/90"
               onClick={handleConfirm}
-              disabled={reverseLoading && !selectedAddress}
+              disabled={
+                requireResolvedAddress
+                  ? reverseLoading || !selectedAddress
+                  : reverseLoading && !selectedAddress
+              }
             >
               Konfirmasi Lokasi
             </Button>
