@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { MapShell } from "@/components/map/MapShell";
 import { LocationPicker } from "@/components/map/LocationPicker";
+import { FormLocationMarker } from "@/components/map/FormLocationMarker";
 import type { LocationPoint } from "@/types/domain";
 
 export type AddressCategory = "Toko" | "Rumah" | "Gudang" | "Lainnya";
@@ -246,9 +247,14 @@ export function SavedAddressForm({
               <div className="relative h-48 overflow-hidden rounded-lg border border-border">
                 <MapShell
                   center={[location.latitude, location.longitude]}
-                  zoom={15}
+                  zoom={17}
                   className="h-full w-full border-0"
-                />
+                >
+                  <FormLocationMarker
+                    latitude={location.latitude}
+                    longitude={location.longitude}
+                  />
+                </MapShell>
                 <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
                   <div className="flex items-start gap-2">
                     <MapPin

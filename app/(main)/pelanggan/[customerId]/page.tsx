@@ -17,10 +17,9 @@ import {
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
-import { MapShell } from "@/components/map/MapShell";
+import { LocationMapPreview } from "@/components/map/LocationMapPreview";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -191,31 +190,11 @@ export default function CustomerDetailPage({
                     </p>
                   </div>
 
-                  <div className="relative h-40 overflow-hidden rounded-lg border border-border">
-                    <MapShell
-                      center={[customer.latitude, customer.longitude]}
-                      zoom={15}
-                      className="h-full w-full border-0"
-                    />
-                    <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
-                      <div className="flex items-center gap-2">
-                        <MapPin
-                          className="h-4 w-4 shrink-0 text-primary"
-                          aria-hidden
-                        />
-                        <p className="font-mono text-xs text-foreground">
-                          {customer.latitude.toFixed(4)}°,{" "}
-                          {customer.longitude.toFixed(4)}°
-                        </p>
-                        <Badge
-                          variant="secondary"
-                          className="ml-auto shrink-0 bg-primary/10 text-primary"
-                        >
-                          PIN AKURAT
-                        </Badge>
-                      </div>
-                    </div>
-                  </div>
+                  <LocationMapPreview
+                    latitude={customer.latitude}
+                    longitude={customer.longitude}
+                    className="h-40"
+                  />
 
                   <Button
                     type="button"

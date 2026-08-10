@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
-import { MapShell } from "@/components/map/MapShell";
+import { LocationMapPreview } from "@/components/map/LocationMapPreview";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -226,28 +226,11 @@ export default function AddressDetailPage({
                     </p>
                   </div>
 
-                  <div className="relative h-48 overflow-hidden rounded-lg border border-border">
-                    <MapShell
-                      center={[address.latitude, address.longitude]}
-                      zoom={15}
-                      className="h-full w-full border-0"
-                    />
-                    <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
-                      <div className="flex items-center gap-2">
-                        <MapPin
-                          className="h-4 w-4 shrink-0 text-primary"
-                          aria-hidden
-                        />
-                        <p className="font-mono text-xs text-foreground">
-                          {address.latitude.toFixed(4)}°,{" "}
-                          {address.longitude.toFixed(4)}°
-                        </p>
-                        <Badge className="ml-auto shrink-0 border border-[#dcfce7] bg-[#f0fdf4] text-[10px] font-bold uppercase tracking-wide text-[#15803d]">
-                          PIN AKURAT
-                        </Badge>
-                      </div>
-                    </div>
-                  </div>
+                  <LocationMapPreview
+                    latitude={address.latitude}
+                    longitude={address.longitude}
+                    className="h-48"
+                  />
 
                   <Button
                     type="button"
