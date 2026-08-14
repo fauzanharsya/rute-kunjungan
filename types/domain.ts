@@ -230,7 +230,7 @@ function isRouteStopSnapshot(value: unknown): value is RouteStopSnapshot {
   return true;
 }
 
-function isGoogleMapsHandoffSegment(
+export function isGoogleMapsHandoffSegment(
   value: unknown,
 ): value is GoogleMapsHandoffSegment {
   if (!isRecord(value)) return false;

@@ -14,10 +14,17 @@ import {
   successResponse,
   validationError,
   errorResponse,
+  unauthorizedError,
 } from "@/lib/api/response";
 import { validateRouteOptimizationInput } from "@/lib/validation/domain";
 import { getAuthenticatedUser } from "@/lib/auth/server";
 import { createRoutePlan } from "@/lib/db/route-history";
+import { getOwnedCustomersByIds } from "@/lib/db/customers";
+import { getVehicleFuelSettings } from "@/lib/db/settings";
+import {
+  isAccountOptimizeIntent,
+  parseAccountOptimizeRequest,
+} from "@/lib/routes/optimize-contract";
 import type {
   Customer,
   LocationPoint,
@@ -68,7 +75,11 @@ function resolveVehicleFuelSettings(
 export async function POST(request: Request) {
   return handleOptimizeRoute(request, {
     getAuthenticatedUser,
+    getOwnedCustomersByIds,
+    getVehicleFuelSettings,
     createRoutePlan,
+    fetchTable: fetchOsrmTable,
+    optimize: optimizeRoute,
     fetchRoute: fetchOsrmRoute,
   });
 }
@@ -77,25 +88,79 @@ export async function handleOptimizeRoute(
   request: Request,
   deps: {
     getAuthenticatedUser: () => Promise<{ id: string } | null>;
+    getOwnedCustomersByIds: (input: {
+      userId: string;
+      customerIds: string[];
+    }) => Promise<Customer[]>;
+    getVehicleFuelSettings: (userId: string) => Promise<VehicleFuelSettings>;
     createRoutePlan: (input: {
       userId: string;
       result: OptimizedRouteResult;
       fuelConsumptionKmPerLiter: number;
       fuelPricePerLiter: number;
     }) => Promise<OptimizedRouteResult>;
+    fetchTable: typeof fetchOsrmTable;
+    optimize: typeof optimizeRoute;
     fetchRoute: (
       coordinates: OsrmCoordinate[],
     ) => Promise<OsrmRouteResponse>;
   },
 ) {
-  let body: OptimizeRequestBody;
+  let requestBody: unknown;
 
   try {
-    body = (await request.json()) as OptimizeRequestBody;
+    requestBody = (await request.json()) as unknown;
   } catch {
     return validationError([
       { field: "body", message: "Body request harus berupa JSON yang valid." },
     ]);
+  }
+
+  let body: OptimizeRequestBody;
+  let accountUser: { id: string } | null = null;
+
+  if (isAccountOptimizeIntent(requestBody)) {
+    accountUser = await deps.getAuthenticatedUser();
+    if (!accountUser) return unauthorizedError();
+
+    const accountRequest = parseAccountOptimizeRequest(requestBody);
+    if (!accountRequest.valid) return validationError(accountRequest.errors);
+
+    let customers: Customer[];
+    let accountSettings: VehicleFuelSettings;
+    try {
+      [customers, accountSettings] = await Promise.all([
+        deps.getOwnedCustomersByIds({
+          userId: accountUser.id,
+          customerIds: accountRequest.data.customerIds,
+        }),
+        deps.getVehicleFuelSettings(accountUser.id),
+      ]);
+    } catch {
+      return errorResponse(
+        "INTERNAL_ERROR",
+        "Gagal memuat data akun untuk optimasi.",
+        500,
+      );
+    }
+
+    if (customers.length !== accountRequest.data.customerIds.length) {
+      return validationError([
+        {
+          field: "customerIds",
+          message: "Satu atau lebih pelanggan tidak tersedia untuk akun ini.",
+        },
+      ]);
+    }
+
+    body = {
+      startPoint: accountRequest.data.startPoint,
+      customers,
+      endPoint: accountRequest.data.endPoint,
+      vehicleFuelSettings: accountSettings,
+    };
+  } else {
+    body = requestBody as OptimizeRequestBody;
   }
 
   const validation = validateRouteOptimizationInput(body);
@@ -132,13 +197,9 @@ export async function handleOptimizeRoute(
   };
 
   try {
-    osrmResult = await fetchOsrmTable(points);
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Gagal mengambil matrix jarak dari OSRM.";
-    return providerError(message);
+    osrmResult = await deps.fetchTable(points);
+  } catch {
+    return providerError("Gagal mengambil matrix jarak dari OSRM.");
   }
 
   if (hasUnreachablePairs(osrmResult.distancesMeters)) {
@@ -164,16 +225,12 @@ export async function handleOptimizeRoute(
   let acoResult: { bestTour: number[]; bestDistance: number };
 
   try {
-    acoResult = optimizeRoute(
+    acoResult = deps.optimize(
       { distanceMatrix, startIndex, endIndex },
       acoParams,
     );
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Optimasi rute gagal. Coba lagi dengan lokasi berbeda.";
-    return providerError(message);
+  } catch {
+    return providerError("Optimasi rute gagal. Coba lagi dengan lokasi berbeda.");
   }
 
   const orderedStops: RouteStopSnapshot[] = acoResult.bestTour.map(
@@ -263,21 +320,20 @@ export async function handleOptimizeRoute(
     createdAt: new Date().toISOString(),
   };
 
-  const user = await deps.getAuthenticatedUser();
-  if (user) {
+  if (accountUser) {
     try {
       result = await deps.createRoutePlan({
-        userId: user.id,
+        userId: accountUser.id,
         result,
         fuelConsumptionKmPerLiter: settings.fuelConsumptionKmPerLiter,
         fuelPricePerLiter: settings.fuelPricePerLiter,
       });
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Gagal menyimpan riwayat rute.";
-      return errorResponse("INTERNAL_ERROR", message, 500);
+    } catch {
+      return errorResponse(
+        "INTERNAL_ERROR",
+        "Gagal menyimpan riwayat rute.",
+        500,
+      );
     }
   }
 

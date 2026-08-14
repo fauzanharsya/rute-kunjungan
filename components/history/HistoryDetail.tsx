@@ -10,6 +10,7 @@ import {
   Flag,
   Navigation,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { MapShell } from "@/components/map/MapShell";
 import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
 import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
+import { isGhostCustomer } from "@/components/history/history-view-model";
 import {
   formatDistanceKm,
   formatRupiah,
@@ -35,6 +37,7 @@ const RouteMarkers = dynamic(
 export interface HistoryDetailProps {
   result: OptimizedRouteResult;
   onBack: () => void;
+  onDelete?: () => void;
   className?: string;
 }
 
@@ -66,9 +69,19 @@ function formatRupiahCompact(amount: number): string {
   return formatRupiah(amount);
 }
 
+function formatEstimatedArrival(createdAt: string, elapsedSeconds: number): string {
+  const arrival = new Date(new Date(createdAt).getTime() + elapsedSeconds * 1000);
+  if (Number.isNaN(arrival.getTime())) return "";
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(arrival);
+}
+
 export function HistoryDetail({
   result,
   onBack,
+  onDelete,
   className,
 }: HistoryDetailProps) {
   const { estimate, orderedStops } = result;
@@ -83,6 +96,7 @@ export function HistoryDetail({
   const [handoffOpen, setHandoffOpen] = React.useState(false);
 
   const googleMapsSegments = React.useMemo(() => {
+    if (result.googleMapsSegments.length > 0) return result.googleMapsSegments;
     if (orderedStops.length < 2) return [];
     const points: LocationPoint[] = orderedStops.map((stop) => ({
       label: stop.nameSnapshot,
@@ -92,7 +106,7 @@ export function HistoryDetail({
       source: stop.stopType === "start" ? "saved_address" : stop.stopType === "end" ? "saved_address" : "customer",
     }));
     return buildGoogleMapsSegments(points);
-  }, [orderedStops]);
+  }, [orderedStops, result.googleMapsSegments]);
 
   const dateTitle = formatDateTitle(result.createdAt);
   const shortId = result.routePlanId.slice(-5).toUpperCase();
@@ -101,15 +115,30 @@ export function HistoryDetail({
 
   return (
     <div className={cn("flex min-h-dvh flex-col bg-background", className)}>
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-        <TopAppBar title="Detail Rencana" onBack={onBack} />
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+        <TopAppBar
+          title="Detail Rencana"
+          onBack={onBack}
+          rightAction={
+            onDelete ? (
+              <button
+                type="button"
+                onClick={onDelete}
+                aria-label="Hapus riwayat"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </button>
+            ) : null
+          }
+        />
 
-        <div className="flex flex-1 flex-col gap-3 px-5 py-4 pb-8">
-          <div className="relative overflow-hidden rounded-xl border border-border">
+        <div className="grid flex-1 gap-5 px-5 py-4 pb-8 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:px-8 md:py-7">
+          <div className="relative overflow-hidden rounded-xl border border-border shadow-sm md:sticky md:top-20 md:self-start">
             <MapShell
               center={mapCenter}
               zoom={13}
-              className="h-48 w-full"
+              className="h-56 w-full md:h-[32rem]"
             >
               <RouteMarkers
                 stops={orderedStops}
@@ -118,7 +147,8 @@ export function HistoryDetail({
             </MapShell>
           </div>
 
-          <Card className="flex flex-col gap-4 border-border p-4 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+          <div className="relative z-10 -mt-10 flex flex-col gap-5 md:mt-0">
+          <Card className="flex flex-col gap-4 border-border p-4 shadow-[0px_8px_24px_rgba(22,46,31,0.08)]">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-foreground">
                   {dateTitle}
@@ -165,6 +195,16 @@ export function HistoryDetail({
                     stop.segmentDistanceMeters != null
                       ? formatDistanceKm(stop.segmentDistanceMeters)
                       : null;
+                  const elapsedSeconds = orderedStops
+                    .slice(0, index + 1)
+                    .reduce(
+                      (total, routeStop) =>
+                        total + (routeStop.segmentDurationSeconds ?? 0),
+                      0,
+                    );
+                  const arrivalTime = isCustomer
+                    ? formatEstimatedArrival(result.createdAt, elapsedSeconds)
+                    : "";
 
                   return (
                     <div key={stop.id} className="flex gap-4">
@@ -191,9 +231,19 @@ export function HistoryDetail({
                       </div>
                       <div className="flex-1 pb-2">
                         <Card className="border-border p-3 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
-                          <p className="text-sm font-medium text-foreground">
-                            {stop.nameSnapshot}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-medium text-foreground">
+                              {stop.nameSnapshot}
+                            </p>
+                            {isGhostCustomer(stop) ? (
+                              <Badge
+                                variant="secondary"
+                                className="bg-amber-50 text-[10px] text-amber-800"
+                              >
+                                Pelanggan Dihapus
+                              </Badge>
+                            ) : null}
+                          </div>
                           {stop.addressSnapshot ? (
                             <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                               {stop.addressSnapshot}
@@ -206,6 +256,12 @@ export function HistoryDetail({
                                 aria-hidden
                               />
                               <span>{segmentDistance}</span>
+                            </div>
+                          ) : null}
+                          {arrivalTime ? (
+                            <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                              <Clock className="h-3 w-3" aria-hidden />
+                              <span>Perkiraan tiba {arrivalTime}</span>
                             </div>
                           ) : null}
                         </Card>
@@ -227,6 +283,7 @@ export function HistoryDetail({
                   Buka di Google Maps
                 </Button>
               ) : null}
+          </div>
           </div>
         </div>
 

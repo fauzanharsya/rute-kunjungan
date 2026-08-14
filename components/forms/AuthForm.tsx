@@ -11,6 +11,8 @@ import {
   ArrowLeft,
   LogIn,
   UserPlus,
+  Loader2,
+  MailCheck,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -30,12 +32,23 @@ export interface AuthFormValues {
 
 export interface AuthFormProps {
   mode: AuthMode;
-  onSubmit: (values: AuthFormValues) => void;
+  onSubmit: (values: AuthFormValues) => void | Promise<void>;
   onBack?: () => void;
   backHref?: string;
+  submitting?: boolean;
+  formError?: string | null;
+  confirmationRequired?: boolean;
 }
 
-export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
+export function AuthForm({
+  mode,
+  onSubmit,
+  onBack,
+  backHref,
+  submitting = false,
+  formError,
+  confirmationRequired = false,
+}: AuthFormProps) {
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -68,10 +81,10 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
-    onSubmit({
+    if (submitting || confirmationRequired || !validate()) return;
+    await onSubmit({
       fullName: isLogin ? undefined : fullName.trim(),
       email: email.trim(),
       password,
@@ -122,52 +135,96 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col px-5 pb-8">
-          <div className="flex flex-col gap-5">
+          {confirmationRequired ? (
+            <div
+              className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-primary/20 bg-primary/5 px-6 py-10 text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <MailCheck className="h-7 w-7" aria-hidden />
+              </div>
+              <h3 className="mt-4 text-lg font-bold text-foreground">
+                Periksa Email Anda
+              </h3>
+              <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                Tautan konfirmasi telah dikirim. Konfirmasikan email Anda untuk
+                mengaktifkan akun, lalu masuk kembali.
+              </p>
+              <Button asChild variant="outline" className="mt-6 h-12 rounded-full px-6">
+                <Link href="/login">Kembali ke Masuk</Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              {formError ? (
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  className="mb-5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+                >
+                  {formError}
+                </div>
+              ) : null}
+              <div className="flex flex-col gap-5">
             {!isLogin ? (
               <FormField
+                htmlFor="auth-full-name"
                 label="Nama Lengkap"
                 error={errors.fullName}
                 icon={<User className="h-4 w-4" aria-hidden />}
               >
                 <Input
+                  id="auth-full-name"
+                  name="fullName"
                   type="text"
                   placeholder="Masukkan nama lengkap Anda"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
+                  disabled={submitting}
                   className="h-14 rounded-lg pl-10"
                 />
               </FormField>
             ) : null}
 
             <FormField
+              htmlFor="auth-email"
               label="Email"
               error={errors.email}
               icon={<Mail className="h-4 w-4" aria-hidden />}
             >
               <Input
+                id="auth-email"
+                name="email"
                 type="email"
                 placeholder="contoh@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
                 className="h-14 rounded-lg pl-10"
               />
             </FormField>
 
             <FormField
+              htmlFor="auth-password"
               label="Kata Sandi"
               error={errors.password}
               icon={<Lock className="h-4 w-4" aria-hidden />}
             >
               <Input
+                id="auth-password"
+                name="password"
                 type={showPassword ? "text" : "password"}
                 placeholder={isLogin ? "Masukkan kata sandi" : "Minimal 8 karakter"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={submitting}
                 className="h-14 rounded-lg pl-10 pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
+                disabled={submitting}
                 aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
               >
@@ -181,20 +238,25 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
 
             {!isLogin ? (
               <FormField
+                htmlFor="auth-confirm-password"
                 label="Konfirmasi Kata Sandi"
                 error={errors.confirmPassword}
                 icon={<Lock className="h-4 w-4" aria-hidden />}
               >
                 <Input
+                  id="auth-confirm-password"
+                  name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="Ulangi kata sandi"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={submitting}
                   className="h-14 rounded-lg pl-10 pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((s) => !s)}
+                  disabled={submitting}
                   aria-label={
                     showConfirmPassword
                       ? "Sembunyikan kata sandi"
@@ -224,14 +286,23 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
 
             <Button
               type="submit"
+              disabled={submitting}
               className="h-14 rounded-full text-base font-semibold shadow-[0_4px_6px_rgba(0,106,53,0.2)]"
             >
-              {isLogin ? (
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : isLogin ? (
                 <LogIn className="h-4 w-4" aria-hidden />
               ) : (
                 <UserPlus className="h-4 w-4" aria-hidden />
               )}
-              {isLogin ? "Masuk" : "Daftar"}
+              {submitting
+                ? isLogin
+                  ? "Sedang Masuk..."
+                  : "Mendaftarkan..."
+                : isLogin
+                  ? "Masuk"
+                  : "Daftar"}
             </Button>
           </div>
 
@@ -248,9 +319,9 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
               <Button
                 type="button"
                 variant="outline"
+                disabled
+                aria-label="Masuk dengan Google belum tersedia"
                 className="h-14 rounded-full border-primary text-base font-semibold text-primary hover:bg-primary/5"
-                onClick={() => {
-                }}
               >
                 <GoogleIcon className="h-5 w-5" aria-hidden />
                 Masuk dengan Google
@@ -258,7 +329,7 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
             </>
           ) : null}
 
-          <div className="mt-8 border-t border-border pt-6 text-center">
+              <div className="mt-8 border-t border-border pt-6 text-center">
             <p className="text-sm text-muted-foreground">
               {isLogin ? "Belum punya akun? " : "Sudah punya akun? "}
               <Link
@@ -268,7 +339,9 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
                 {isLogin ? "Daftar Sekarang" : "Masuk"}
               </Link>
             </p>
-          </div>
+              </div>
+            </>
+          )}
         </form>
       </div>
     </div>
@@ -276,16 +349,20 @@ export function AuthForm({ mode, onSubmit, onBack, backHref }: AuthFormProps) {
 }
 
 interface FormFieldProps {
+  htmlFor: string;
   label: string;
   error?: string;
   icon?: React.ReactNode;
   children: React.ReactNode;
 }
 
-function FormField({ label, error, icon, children }: FormFieldProps) {
+function FormField({ htmlFor, label, error, icon, children }: FormFieldProps) {
   return (
     <div className="space-y-2">
-      <Label className="text-xs font-semibold uppercase tracking-wide text-foreground">
+      <Label
+        htmlFor={htmlFor}
+        className="text-xs font-semibold uppercase tracking-wide text-foreground"
+      >
         {label}
       </Label>
       <div className="relative">

@@ -140,7 +140,7 @@ export async function handleUpdateAddress(
     }
     return errorResponse(
       "INTERNAL_ERROR",
-      error instanceof Error ? error.message : "Gagal memperbarui alamat.",
+      "Gagal memperbarui alamat.",
       500
     );
   }
@@ -190,7 +190,7 @@ export async function handleDeleteAddress(
     }
     return errorResponse(
       "INTERNAL_ERROR",
-      error instanceof Error ? error.message : "Gagal menghapus alamat.",
+      "Gagal menghapus alamat.",
       500
     );
   }

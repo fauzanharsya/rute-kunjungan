@@ -1,55 +1,73 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { AuthForm, type AuthFormValues } from "@/components/forms/AuthForm";
-import { GuestImportPrompt } from "@/components/auth/GuestImportPrompt";
-import { writeGuestMode, readGuestEnvelope } from "@/lib/guest/store";
-import { hasMeaningfulGuestData } from "@/lib/guest/types";
+import { resolveAuthCallbackRedirect } from "@/lib/auth/callback";
+import { signInWithPassword } from "@/lib/auth/client";
+import { refreshSessionAfterAuthentication } from "@/lib/auth/form-flow";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [showImportPrompt, setShowImportPrompt] = React.useState(false);
+  return (
+    <React.Suspense>
+      <LoginContent />
+    </React.Suspense>
+  );
+}
 
-  const handleSubmit = (_values: AuthFormValues) => {
-    void _values;
+function LoginContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { refresh } = useAuthSession();
+  const [submitting, setSubmitting] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const redirectTarget = resolveAuthCallbackRedirect(searchParams.get("next"));
+  const authError = searchParams.get("authError");
+  const callbackError = authError
+    ? authError === "confirmation_invalid"
+      ? "Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Silakan daftar kembali."
+      : authError === "confirmation_failed"
+        ? "Email belum berhasil dikonfirmasi. Silakan coba kembali dari tautan konfirmasi yang dikirim ke email Anda."
+        : "Proses konfirmasi akun belum berhasil. Silakan coba masuk kembali."
+    : null;
+
+  const handleSubmit = async (values: AuthFormValues) => {
+    if (submitting) return;
+    setSubmitting(true);
+    setFormError(null);
+
     try {
-      const result = readGuestEnvelope();
-      if (hasMeaningfulGuestData(result.envelope)) {
-        setShowImportPrompt(true);
+      const { data, error } = await signInWithPassword(
+        values.email,
+        values.password,
+      );
+      if (error || !data.session) {
+        setFormError("Email atau kata sandi tidak sesuai.");
         return;
       }
+
+      const refreshResult = await refreshSessionAfterAuthentication(refresh);
+      if (!refreshResult.ok) {
+        setFormError(refreshResult.message);
+        return;
+      }
+      router.replace(redirectTarget);
     } catch {
+      setFormError("Email atau kata sandi tidak sesuai.");
+    } finally {
+      setSubmitting(false);
     }
-    writeGuestMode("account");
-    router.push("/beranda");
-  };
-
-  const handleImport = () => {
-    setShowImportPrompt(false);
-    writeGuestMode("account");
-    router.push("/beranda");
-  };
-
-  const handleDecline = () => {
-    setShowImportPrompt(false);
-    writeGuestMode("account");
-    router.push("/beranda");
   };
 
   return (
-    <>
-      <AuthForm
-        mode="login"
-        onSubmit={handleSubmit}
-        backHref="/"
-      />
-      <GuestImportPrompt
-        open={showImportPrompt}
-        onImport={handleImport}
-        onDecline={handleDecline}
-      />
-    </>
+    <AuthForm
+      mode="login"
+      onSubmit={handleSubmit}
+      backHref="/"
+      submitting={submitting}
+      formError={formError ?? callbackError}
+    />
   );
 }

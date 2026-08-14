@@ -6,6 +6,7 @@ import {
   Plus,
   Check,
   Users,
+  AlertCircle,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { ErrorState } from "@/components/ui/error-state";
 import type { CustomerFormValues } from "@/components/forms/CustomerForm";
 import type { Customer } from "@/types/domain";
 
@@ -24,28 +25,84 @@ export interface CustomerSelectionStepProps {
   onBack: () => void;
   onContinue: (selectedIds: string[]) => void;
   preselectedIds: string[];
+  customers: Customer[];
+  loading: boolean;
+  ready: boolean;
+  error: string | null;
+  onRetry: () => Promise<void>;
+  onCreateCustomer: (values: CustomerFormValues) => Promise<Customer>;
 }
 
-function createCustomerId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).slice(2, 10);
-  return `cust_${timestamp}${random}`;
+const MAX_SELECTED_CUSTOMERS = 50;
+
+export function updateCustomerSelection(
+  selectedIds: readonly string[],
+  customerId: string,
+  availableCustomerIds: ReadonlySet<string>,
+): { selectedIds: string[]; error: string | null } {
+  if (selectedIds.includes(customerId)) {
+    return {
+      selectedIds: selectedIds.filter((selectedId) => selectedId !== customerId),
+      error: null,
+    };
+  }
+
+  const selectedAvailableCount = selectedIds.filter((selectedId) =>
+    availableCustomerIds.has(selectedId),
+  ).length;
+  if (selectedAvailableCount >= MAX_SELECTED_CUSTOMERS) {
+    return {
+      selectedIds: [...selectedIds],
+      error: "Maksimal 50 pelanggan dapat dipilih dalam satu rencana.",
+    };
+  }
+
+  return { selectedIds: [...selectedIds, customerId], error: null };
+}
+
+export function ensureCustomerSelected(
+  selectedIds: readonly string[],
+  customerId: string,
+  availableCustomerIds: ReadonlySet<string>,
+): { selectedIds: string[]; error: string | null } {
+  if (selectedIds.includes(customerId)) {
+    return { selectedIds: [...selectedIds], error: null };
+  }
+  return updateCustomerSelection(selectedIds, customerId, availableCustomerIds);
 }
 
 export function CustomerSelectionStep({
   onBack,
   onContinue,
   preselectedIds,
+  customers,
+  loading,
+  ready,
+  error,
+  onRetry,
+  onCreateCustomer,
 }: CustomerSelectionStepProps) {
-  const { customers, loading, addCustomer } = useGuestData();
   const [selectedIds, setSelectedIds] = React.useState<string[]>(preselectedIds);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [showAddForm, setShowAddForm] = React.useState(false);
+  const [selectionError, setSelectionError] = React.useState<string | null>(null);
+  const [createError, setCreateError] = React.useState<string | null>(null);
+  const [creating, setCreating] = React.useState(false);
+
+  const customerIds = React.useMemo(
+    () => new Set(customers.map((customer) => customer.id)),
+    [customers],
+  );
+  const availableSelectedIds = selectedIds.filter((id) => customerIds.has(id));
 
   const toggleSelection = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    const nextSelection = updateCustomerSelection(
+      selectedIds,
+      id,
+      customerIds,
     );
+    setSelectedIds(nextSelection.selectedIds);
+    setSelectionError(nextSelection.error);
   };
 
   const filteredCustomers = searchQuery
@@ -56,24 +113,29 @@ export function CustomerSelectionStep({
       )
     : customers;
 
-  const handleAddCustomer = (values: CustomerFormValues) => {
-    if (!values.location) return;
-    const now = new Date().toISOString();
-    const customer: Customer = {
-      id: createCustomerId(),
-      name: values.name,
-      address: values.address,
-      phone: values.phone || null,
-      notes: values.notes || null,
-      latitude: values.location.latitude,
-      longitude: values.location.longitude,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    addCustomer(customer);
-    setSelectedIds((current) => [...current, customer.id]);
-    setShowAddForm(false);
+  const handleAddCustomer = async (values: CustomerFormValues) => {
+    if (!values.location || creating) return;
+    setCreating(true);
+    setCreateError(null);
+    try {
+      const customer = await onCreateCustomer(values);
+      setSelectedIds((current) =>
+        ensureCustomerSelected(
+          current,
+          customer.id,
+          new Set([...customerIds, customer.id]),
+        ).selectedIds,
+      );
+      setShowAddForm(false);
+    } catch (creationError) {
+      setCreateError(
+        creationError instanceof Error
+          ? creationError.message
+          : "Pelanggan belum berhasil ditambahkan.",
+      );
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleResetForm = () => {
@@ -103,14 +165,24 @@ export function CustomerSelectionStep({
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border py-3 text-sm font-medium text-primary transition-colors hover:bg-accent"
+              disabled={!ready || loading || Boolean(error)}
+              className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border py-3 text-sm font-medium text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" aria-hidden />
               Tambah Pelanggan Baru
             </button>
 
-            {loading ? (
+            {loading || !ready ? (
               <LoadingState label="Memuat pelanggan..." />
+            ) : error ? (
+              <ErrorState
+                icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+                title="Pelanggan belum dapat dimuat"
+                description={error}
+                retryLabel="Coba Lagi"
+                onRetry={() => void onRetry()}
+                className="rounded-xl border border-border bg-card"
+              />
             ) : filteredCustomers.length === 0 && !showAddForm ? (
               <EmptyState
                 icon={<Users className="h-6 w-6" aria-hidden />}
@@ -169,19 +241,29 @@ export function CustomerSelectionStep({
             )}
           </div>
 
+          {selectionError ? (
+            <p role="alert" className="pb-3 text-sm text-destructive">
+              {selectionError}
+            </p>
+          ) : null}
           <div className="sticky bottom-0 mt-auto border-t border-border bg-card p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
             <div className="flex items-center gap-3">
               <div className="flex-1">
                 <p className="text-xs text-muted-foreground">Terpilih</p>
                 <p className="text-sm font-bold text-foreground">
-                  {selectedIds.length} Pelanggan
+                  {availableSelectedIds.length} Pelanggan
                 </p>
               </div>
               <Button
                 type="button"
                 className="h-12 rounded-xl bg-[#2d9354] px-8 text-sm font-semibold hover:bg-[#2d9354]/90"
-                disabled={selectedIds.length === 0}
-                onClick={() => onContinue(selectedIds)}
+                disabled={
+                  !ready ||
+                  loading ||
+                  Boolean(error) ||
+                  availableSelectedIds.length === 0
+                }
+                onClick={() => onContinue(availableSelectedIds)}
               >
                 Lanjutkan
               </Button>
@@ -200,10 +282,19 @@ export function CustomerSelectionStep({
               </p>
             </div>
             <main className="flex flex-1 flex-col px-5">
+              {createError ? (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                >
+                  {createError}
+                </p>
+              ) : null}
               <CustomerForm
                 mode="add"
-                onSubmit={handleAddCustomer}
+                onSubmit={(values) => void handleAddCustomer(values)}
                 onCancel={handleResetForm}
+                submitLabel={creating ? "Menyimpan..." : "Simpan Pelanggan"}
               />
             </main>
           </div>

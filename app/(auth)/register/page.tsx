@@ -1,55 +1,78 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { AuthForm, type AuthFormValues } from "@/components/forms/AuthForm";
-import { GuestImportPrompt } from "@/components/auth/GuestImportPrompt";
-import { writeGuestMode, readGuestEnvelope } from "@/lib/guest/store";
-import { hasMeaningfulGuestData } from "@/lib/guest/types";
+import { resolveAuthCallbackRedirect } from "@/lib/auth/callback";
+import { signUp } from "@/lib/auth/client";
+import { refreshSessionAfterAuthentication } from "@/lib/auth/form-flow";
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const [showImportPrompt, setShowImportPrompt] = React.useState(false);
+  return (
+    <React.Suspense>
+      <RegisterContent />
+    </React.Suspense>
+  );
+}
 
-  const handleSubmit = (_values: AuthFormValues) => {
-    void _values;
+function RegisterContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { refresh } = useAuthSession();
+  const [submitting, setSubmitting] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [confirmationRequired, setConfirmationRequired] =
+    React.useState(false);
+  const redirectTarget = resolveAuthCallbackRedirect(searchParams.get("next"));
+
+  const handleSubmit = async (values: AuthFormValues) => {
+    if (submitting) return;
+    setSubmitting(true);
+    setFormError(null);
+
     try {
-      const result = readGuestEnvelope();
-      if (hasMeaningfulGuestData(result.envelope)) {
-        setShowImportPrompt(true);
+      const { data, error } = await signUp(
+        values.email,
+        values.password,
+        values.fullName,
+      );
+      if (error) {
+        setFormError(
+          "Pendaftaran belum berhasil. Periksa kembali data Anda dan coba lagi.",
+        );
         return;
       }
+
+      if (data.session === null) {
+        setConfirmationRequired(true);
+        return;
+      }
+
+      const refreshResult = await refreshSessionAfterAuthentication(refresh);
+      if (!refreshResult.ok) {
+        setFormError(refreshResult.message);
+        return;
+      }
+      router.replace(redirectTarget);
     } catch {
+      setFormError(
+        "Pendaftaran belum berhasil. Periksa kembali data Anda dan coba lagi.",
+      );
+    } finally {
+      setSubmitting(false);
     }
-    writeGuestMode("account");
-    router.push("/beranda");
-  };
-
-  const handleImport = () => {
-    setShowImportPrompt(false);
-    writeGuestMode("account");
-    router.push("/beranda");
-  };
-
-  const handleDecline = () => {
-    setShowImportPrompt(false);
-    writeGuestMode("account");
-    router.push("/beranda");
   };
 
   return (
-    <>
-      <AuthForm
-        mode="register"
-        onSubmit={handleSubmit}
-        backHref="/"
-      />
-      <GuestImportPrompt
-        open={showImportPrompt}
-        onImport={handleImport}
-        onDecline={handleDecline}
-      />
-    </>
+    <AuthForm
+      mode="register"
+      onSubmit={handleSubmit}
+      backHref="/"
+      submitting={submitting}
+      formError={formError}
+      confirmationRequired={confirmationRequired}
+    />
   );
 }

@@ -1,14 +1,17 @@
 "use client";
 
+import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  User,
   Pencil,
   Car,
   MapPin,
   LogOut,
+  LogIn,
+  UserPlus,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -16,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/error-state";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,26 +31,95 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useProfileMode } from "@/hooks/use-profile-mode";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { ProfileSessionRecovery } from "@/components/profile/ProfileSessionRecovery";
+import { resolveProfileAuthView } from "@/components/profile/profile-auth-view";
+import { useProfileData } from "@/hooks/use-profile-data";
 import { writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 
 export default function ProfilPage() {
   const router = useRouter();
-  const mode = useProfileMode();
+  const { profile, loading, error, refresh } = useProfileData();
+  const auth = useAuthSession();
+  const [logoutOpen, setLogoutOpen] = React.useState(false);
+  const [loggingOut, setLoggingOut] = React.useState(false);
+  const [logoutError, setLogoutError] = React.useState<string | null>(null);
 
-  const isModeLoading = mode === null;
-  const isGuest = mode === "guest";
+  const authView = resolveProfileAuthView(auth.status);
+  const isGuest = authView === "guest";
 
-  const displayName = isGuest ? "Pengguna Tamu" : "UMKM Digital";
+  const displayName = isGuest ? "Pengguna Tamu" : (profile?.fullName ?? "");
   const displayEmail = isGuest
-    ? "Masuk untuk menyimpan data secara permanen"
-    : "umkm.digital@example.com";
+    ? "Masuk atau daftar untuk menyimpan data secara permanen."
+    : (profile?.email ?? "");
+  const logoutLabel = isGuest ? "Keluar dari Mode Tamu" : "Keluar";
+  const logoutDialogTitle = isGuest
+    ? "Keluar dari Mode Tamu"
+    : "Keluar dari Akun";
 
-  const handleLogout = () => {
-    clearGuestEnvelope();
-    writeGuestMode("guest");
-    router.push("/");
+  const handleLogout = async () => {
+    if (loggingOut || (authView !== "account" && authView !== "guest")) return;
+    setLoggingOut(true);
+    setLogoutError(null);
+
+    try {
+      if (isGuest) {
+        clearGuestEnvelope();
+        writeGuestMode("guest");
+      } else {
+        await auth.signOutLocal();
+      }
+      setLogoutOpen(false);
+      router.push("/");
+    } catch {
+      setLogoutError(
+        isGuest
+          ? "Data tamu belum dapat dihapus. Silakan coba lagi."
+          : "Akun belum berhasil keluar. Silakan coba lagi.",
+      );
+    } finally {
+      setLoggingOut(false);
+    }
   };
+
+  const handleContinueAsGuest = async () => {
+    await auth.continueAsGuest();
+    router.replace("/beranda");
+  };
+
+  if (authView === "skeleton") {
+    return (
+      <AppShell showBottomNav={false} contentWidth="max-w-2xl">
+        <div className="flex flex-col gap-6 py-5" aria-busy="true">
+          <Skeleton className="h-7 w-20" />
+          <Card className="flex flex-col items-center border-border px-5 py-6">
+            <Skeleton className="h-24 w-24 rounded-full" />
+            <Skeleton className="mt-3 h-6 w-32" />
+            <Skeleton className="mt-2 h-5 w-56 max-w-full" />
+            <Skeleton className="mt-3 h-5 w-24 rounded-full" />
+          </Card>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (authView === "expired" || authView === "error") {
+    return (
+      <AppShell showBottomNav={false} contentWidth="max-w-2xl">
+        <div className="flex flex-col gap-6 py-5">
+          <h1 className="text-xl font-bold tracking-tight text-primary">Akun</h1>
+          <ProfileSessionRecovery
+            state={authView}
+            sessionError={auth.error}
+            loginHref="/login?next=%2Fprofil"
+            onRetry={auth.refresh}
+            onContinueAsGuest={handleContinueAsGuest}
+          />
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell showBottomNav contentWidth="max-w-2xl">
@@ -60,17 +133,29 @@ export default function ProfilPage() {
           />
           <div
             className="relative flex flex-col items-center px-5 pb-5 pt-6"
-            aria-busy={isModeLoading}
+            aria-busy={authView === "account" && loading}
           >
-            <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-background bg-accent shadow-md">
-              <User className="h-10 w-10 text-muted-foreground" aria-hidden />
-            </div>
-            {isModeLoading ? (
-              <div className="mt-3 flex flex-col items-center">
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="mt-1 h-5 w-64 max-w-full" />
-                <Skeleton className="mt-3 h-5 w-20 rounded-full" />
+            {authView === "account" && loading ? (
+              <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-background bg-accent text-primary shadow-md">
+                <Loader2 className="h-7 w-7 animate-spin" aria-hidden />
               </div>
+            ) : error && authView === "account" ? null : (
+              <ProfileAvatar name={displayName} />
+            )}
+            {authView === "account" && loading ? (
+              <p className="mt-4 text-sm font-medium text-muted-foreground">
+                Memuat profil akun...
+              </p>
+            ) : error && authView === "account" ? (
+              <ErrorState
+                title="Profil belum dapat dimuat"
+                description={error}
+                retryLabel="Muat ulang profil"
+                onRetry={() => {
+                  void refresh().catch(() => undefined);
+                }}
+                className="py-2"
+              />
             ) : (
               <>
                 <h2 className="mt-3 text-lg font-semibold text-foreground">
@@ -80,15 +165,35 @@ export default function ProfilPage() {
                   {displayEmail}
                 </p>
                 {isGuest ? (
-                  <Badge
-                    variant="secondary"
-                    className="mt-3 bg-secondary text-secondary-foreground"
-                  >
-                    Mode Tamu
-                  </Badge>
+                  <>
+                    <Badge
+                      variant="secondary"
+                      className="mt-3 bg-secondary text-secondary-foreground"
+                    >
+                      Mode Tamu
+                    </Badge>
+                    <div className="mt-4 grid w-full max-w-sm grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                      <Button asChild className="h-11 rounded-lg font-semibold">
+                        <Link href="/login">
+                          <LogIn className="h-4 w-4" aria-hidden />
+                          Masuk
+                        </Link>
+                      </Button>
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="h-11 rounded-lg border-primary font-semibold text-primary hover:bg-primary/5 hover:text-primary"
+                      >
+                        <Link href="/register">
+                          <UserPlus className="h-4 w-4" aria-hidden />
+                          Daftar Akun
+                        </Link>
+                      </Button>
+                    </div>
+                  </>
                 ) : (
-                  <Badge className="mt-3 bg-[#1a8548] text-[#f6fff4]">
-                    Pro Member
+                  <Badge className="mt-3 bg-[#1a8548] text-[#f6fff4] shadow-sm">
+                    Akun Terdaftar
                   </Badge>
                 )}
               </>
@@ -150,36 +255,59 @@ export default function ProfilPage() {
         </div>
 
         <div className="pt-2">
-          <AlertDialog>
+          <AlertDialog
+            open={logoutOpen}
+            onOpenChange={(open) => {
+              if (loggingOut) return;
+              setLogoutOpen(open);
+              if (!open) setLogoutError(null);
+            }}
+          >
             <AlertDialogTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
-                disabled={isModeLoading}
+                disabled={loggingOut}
                 className="h-14 w-full rounded-xl border-destructive text-base font-semibold text-destructive hover:bg-destructive/5"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
-                Keluar
+                {logoutLabel}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Keluar dari Akun</AlertDialogTitle>
+                <AlertDialogTitle>{logoutDialogTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {isModeLoading
-                    ? null
-                    : isGuest
-                      ? "Apakah Anda yakin ingin keluar? Semua data tamu akan dihapus dari perangkat ini dan tidak dapat dikembalikan."
-                      : "Apakah Anda yakin ingin keluar? Anda dapat masuk kembali kapan saja."}
+                  {isGuest
+                    ? "Apakah Anda yakin ingin keluar? Semua data tamu akan dihapus dari perangkat ini dan tidak dapat dikembalikan."
+                    : "Apakah Anda yakin ingin keluar? Anda dapat masuk kembali kapan saja."}
                 </AlertDialogDescription>
+                {logoutError ? (
+                  <p
+                    role="alert"
+                    aria-live="assertive"
+                    className="text-sm text-destructive"
+                  >
+                    {logoutError}
+                  </p>
+                ) : null}
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Batal</AlertDialogCancel>
+                <AlertDialogCancel disabled={loggingOut}>
+                  Batal
+                </AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={handleLogout}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    void handleLogout();
+                  }}
+                  disabled={loggingOut}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  Keluar
+                  {loggingOut ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : null}
+                  {loggingOut ? "Memproses..." : logoutLabel}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
