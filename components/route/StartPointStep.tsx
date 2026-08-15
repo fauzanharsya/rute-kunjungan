@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
   MapPin,
   LocateFixed,
@@ -23,6 +24,34 @@ import { useSavedAddresses } from "@/hooks/use-saved-addresses";
 import { useRouter } from "next/navigation";
 import type { LocationPoint, SavedAddress } from "@/types/domain";
 
+const LocationMarker = dynamic(
+  () =>
+    import("@/components/map/LocationMarker").then((m) => m.LocationMarker),
+  { ssr: false },
+);
+
+const DEFAULT_MAP_CENTER: [number, number] = [-6.2088, 106.8456];
+const DEFAULT_MAP_ZOOM = 14;
+
+interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
+export function shouldRequestAutomaticLocationPreview(
+  supported: boolean,
+  permissionState: PermissionState | null,
+) {
+  return supported && permissionState === "granted";
+}
+
+export function shouldConfirmExplicitGpsResult(
+  gpsActive: boolean,
+  position: Coordinates | null,
+): position is Coordinates {
+  return gpsActive && position !== null;
+}
+
 export interface StartPointStepProps {
   onBack: () => void;
   onStartPointSet: (point: LocationPoint) => void;
@@ -40,6 +69,9 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
+  const [previewPosition, setPreviewPosition] =
+    React.useState<Coordinates | null>(null);
+  const confirmedGpsPositionRef = React.useRef<string | null>(null);
   const router = useRouter();
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
@@ -48,12 +80,63 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
     position,
     loading: locationLoading,
     error: locationError,
+    supported: locationSupported,
   } = useCurrentLocation();
 
   const gpsError = gpsActive && locationError ? locationError : null;
 
   React.useEffect(() => {
-    if (!position || !gpsActive) return;
+    let active = true;
+
+    if (
+      !locationSupported ||
+      typeof navigator === "undefined" ||
+      !navigator.permissions?.query
+    ) {
+      return;
+    }
+
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((permission) => {
+        if (
+          !active ||
+          !shouldRequestAutomaticLocationPreview(
+            locationSupported,
+            permission.state,
+          )
+        ) {
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (currentPosition) => {
+            if (!active) return;
+            setPreviewPosition({
+              latitude: currentPosition.coords.latitude,
+              longitude: currentPosition.coords.longitude,
+            });
+          },
+          () => undefined,
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 300000,
+          },
+        );
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [locationSupported]);
+
+  React.useEffect(() => {
+    if (!shouldConfirmExplicitGpsResult(gpsActive, position)) return;
+    const positionKey = `${position.latitude}:${position.longitude}`;
+    if (confirmedGpsPositionRef.current === positionKey) return;
+    confirmedGpsPositionRef.current = positionKey;
     const params = new URLSearchParams();
     params.set("lat", String(position.latitude));
     params.set("lng", String(position.longitude));
@@ -83,6 +166,7 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
   }, [position, onStartPointSet, gpsActive]);
 
   const handleGps = () => {
+    confirmedGpsPositionRef.current = null;
     setGpsActive(true);
     requestLocation();
   };
@@ -116,14 +200,36 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
           currentStep={1}
           fullWidth
         >
-        <div className="relative flex-1">
+        <div className="relative flex-1 overflow-hidden">
           <MapShell
-            preview
-            previewLabel="Pilih lokasi untuk melihat peta"
-            className="min-h-[40vh] flex-1 rounded-none border-0"
+            key={
+              previewPosition
+                ? `${previewPosition.latitude}:${previewPosition.longitude}`
+                : "default"
+            }
+            center={
+              previewPosition
+                ? [previewPosition.latitude, previewPosition.longitude]
+                : DEFAULT_MAP_CENTER
+            }
+            zoom={DEFAULT_MAP_ZOOM}
+            zoomControl={false}
+            className="absolute inset-0 rounded-none border-0 [&_.leaflet-tile-pane]:opacity-60"
+          >
+            {previewPosition ? (
+              <LocationMarker
+                latitude={previewPosition.latitude}
+                longitude={previewPosition.longitude}
+                viewportOffsetY={180}
+              />
+            ) : null}
+          </MapShell>
+          <div
+            className="pointer-events-none absolute inset-0 z-[500] bg-gradient-to-b from-background/80 via-background/0 to-background/35"
+            aria-hidden
           />
 
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+          <div className="absolute inset-x-0 bottom-0 z-[600] rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
 
             <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
