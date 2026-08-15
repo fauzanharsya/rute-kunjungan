@@ -1,48 +1,47 @@
 "use client";
 
+import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { TopAppBar } from "@/components/layout/TopAppBar";
-import { CustomerForm } from "@/components/forms/CustomerForm";
-import { useGuestData } from "@/hooks/use-guest-data";
-import type { Customer, LocationPoint } from "@/types/domain";
-
-function createCustomerId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).slice(2, 10);
-  return `cust_${timestamp}${random}`;
-}
+import {
+  CustomerForm,
+  type CustomerFormValues,
+} from "@/components/forms/CustomerForm";
+import { ErrorState } from "@/components/ui/error-state";
+import { LoadingState } from "@/components/ui/loading-state";
+import { useCustomers } from "@/hooks/use-customers";
 
 export default function TambahPelangganPage() {
   const router = useRouter();
-  const { addCustomer } = useGuestData();
+  const { ready, loading, error, refresh, createCustomer } = useCustomers();
+  const [submitting, setSubmitting] = React.useState(false);
+  const submittingRef = React.useRef(false);
 
-  const handleSubmit = (values: {
-    name: string;
-    address: string;
-    phone: string;
-    notes: string;
-    location: LocationPoint | null;
-  }) => {
-    if (!values.location) return;
-    const now = new Date().toISOString();
-    const customer: Customer = {
-      id: createCustomerId(),
-      name: values.name,
-      address: values.address,
-      phone: values.phone || null,
-      notes: values.notes || null,
-      latitude: values.location.latitude,
-      longitude: values.location.longitude,
-      createdAt: now,
-      updatedAt: now,
-    };
-    addCustomer(customer);
-    router.push("/pelanggan");
+  const handleSubmit = async (values: CustomerFormValues) => {
+    if (!values.location || submittingRef.current || !ready) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await createCustomer({
+        name: values.name,
+        address: values.address,
+        phone: values.phone || null,
+        notes: values.notes || null,
+        latitude: values.location.latitude,
+        longitude: values.location.longitude,
+      });
+      router.push("/pelanggan");
+    } catch {
+      return;
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
-    router.push("/pelanggan");
+    if (!submittingRef.current) router.push("/pelanggan");
   };
 
   return (
@@ -58,11 +57,26 @@ export default function TambahPelangganPage() {
           </p>
         </div>
         <main className="flex flex-1 flex-col px-5">
-          <CustomerForm
-            mode="add"
-            onSubmit={handleSubmit}
-            onCancel={handleCancel}
-          />
+          {!ready || loading ? (
+            <LoadingState label="Menyiapkan data pelanggan..." />
+          ) : (
+            <>
+              {error ? (
+                <ErrorState
+                  title="Pelanggan belum dapat disimpan"
+                  description={error}
+                  onRetry={() => void refresh().catch(() => undefined)}
+                  className="py-4"
+                />
+              ) : null}
+              <CustomerForm
+                mode="add"
+                onSubmit={handleSubmit}
+                onCancel={handleCancel}
+                submitting={submitting}
+              />
+            </>
+          )}
         </main>
       </div>
     </div>

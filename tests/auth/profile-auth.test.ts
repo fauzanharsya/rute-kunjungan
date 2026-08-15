@@ -199,6 +199,31 @@ describe("PATCH /api/profile", () => {
 
     assert.strictEqual(response.status, 400);
   });
+
+  it("does not expose raw database errors", async () => {
+    const databaseMessage = "Prisma connection secret details";
+    const response = await handlers.handlePatchProfile(
+      new Request("http://localhost/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: "Updated Name" }),
+      }),
+      {
+        getAuthenticatedUser: async () => userA,
+        updateProfile: async () => {
+          throw new Error(databaseMessage);
+        },
+      }
+    );
+
+    assert.strictEqual(response.status, 500);
+    const body = (await response.json()) as {
+      error: { code: string; message: string };
+    };
+    assert.strictEqual(body.error.code, "INTERNAL_ERROR");
+    assert.strictEqual(body.error.message, "Gagal memperbarui profil.");
+    assert.strictEqual(body.error.message.includes(databaseMessage), false);
+  });
 });
 
 describe("logout, session cleanup, and redirect semantics", () => {

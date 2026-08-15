@@ -22,21 +22,29 @@ export async function signInWithPassword(email: string, password: string) {
   return { data, error };
 }
 
-export async function signUp(email: string, password: string) {
+export async function signUp(email: string, password: string, fullName?: string) {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
+    options: fullName
+      ? {
+          data: { full_name: fullName.trim() },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        }
+      : { emailRedirectTo: `${window.location.origin}/auth/callback` },
   });
   return { data, error };
 }
 
 export async function signOut(): Promise<void> {
-  const supabase = createSupabaseBrowserClient();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
+  return signOutLocal();
+}
 
-  // Clean up any guest-related side effects on sign out
+export async function signOutLocal(): Promise<void> {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) throw error;
   cleanupGuestAuthArtifacts();
 }
 
@@ -68,11 +76,9 @@ function cleanupGuestAuthArtifacts(): void {
       const guestKey = "rutekunjungan.mode.v1";
       const stored = localStorage.getItem(guestKey);
       if (stored === "account") {
-        // Reset to guest so next visit starts clean
         localStorage.removeItem(guestKey);
       }
     }
   } catch {
-    // Silently ignore localStorage errors during cleanup
   }
 }

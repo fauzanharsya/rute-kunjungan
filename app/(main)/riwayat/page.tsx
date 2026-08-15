@@ -5,57 +5,55 @@ import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { HistoryList } from "@/components/history/HistoryList";
-import { useGuestData } from "@/hooks/use-guest-data";
-import { readGuestEnvelope, writeGuestEnvelope } from "@/lib/guest/store";
-import type { OptimizedRouteResult } from "@/types/domain";
+import { TopAppBar } from "@/components/layout/TopAppBar";
+import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
+import { useRouteHistory } from "@/hooks/use-route-history";
+import type { RoutePlanSummary } from "@/types/domain";
 
 export default function RiwayatPage() {
   const router = useRouter();
-  const { history, loading, error, refresh } = useGuestData();
+  const {
+    mode,
+    userId,
+    history,
+    loading,
+    error,
+    deleteError,
+    deletingRoutePlanId,
+    refresh,
+    getDetail,
+    deleteHistory,
+  } = useRouteHistory();
   const [searchQuery, setSearchQuery] = React.useState("");
+  const identityKey = `${mode ?? "pending"}:${userId ?? ""}`;
+  const previews = useHistoryDetailPreviews(history, identityKey, getDetail);
 
-  const handleCardClick = (entry: OptimizedRouteResult) => {
+  const handleCardClick = (entry: RoutePlanSummary) => {
     router.push(`/riwayat/${entry.routePlanId}`);
   };
 
-  const handleDelete = (entry: OptimizedRouteResult) => {
-    try {
-      const result = readGuestEnvelope();
-      const updated = {
-        ...result.envelope,
-        history: result.envelope.history.filter(
-          (h) => h.routePlanId !== entry.routePlanId,
-        ),
-      };
-      writeGuestEnvelope(updated);
-      refresh();
-    } catch {
-    }
-  };
+  const handleDelete = (entry: RoutePlanSummary) => deleteHistory(entry.routePlanId);
 
   return (
-    <AppShell showBottomNav contentWidth="max-w-2xl">
-      <header className="flex items-center justify-between py-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-primary">
-            Riwayat
-          </h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Riwayat optimasi rute Anda
-          </p>
-        </div>
-      </header>
-
-      <HistoryList
-        history={history}
-        loading={loading}
-        error={error}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onRetry={refresh}
-        onCardClick={handleCardClick}
-        onDelete={handleDelete}
-      />
+    <AppShell showBottomNav contentWidth="max-w-5xl" fullWidth>
+      <TopAppBar title="Riwayat" onBack={() => router.push("/beranda")} className="text-primary" />
+      <div className="px-5 py-5 md:px-8 md:py-7">
+        <HistoryList
+          history={history}
+          details={previews.details}
+          detailsLoading={previews.loading}
+          detailFailedIds={previews.failedIds}
+          loading={loading}
+          error={error}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onRetry={() => void refresh().catch(() => undefined)}
+          onCardClick={handleCardClick}
+          onDelete={handleDelete}
+          deletingRoutePlanId={deletingRoutePlanId}
+          deleteError={deleteError}
+        />
+      </div>
     </AppShell>
   );
 }

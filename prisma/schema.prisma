@@ -19,6 +19,7 @@ model UserProfile {
   savedAddresses      SavedAddress[]
   vehicleFuelSettings VehicleFuelSettings?
   routePlans          RoutePlan[]
+  guestImportReceipts GuestImportReceipt[]
 
   @@map("user_profiles")
 }
@@ -93,6 +94,7 @@ model RoutePlan {
   fuelConsumptionKmPerLiterSnapshot Decimal @map("fuel_consumption_km_per_liter_snapshot") @db.Decimal(6, 2)
   fuelPricePerLiterSnapshot       Decimal  @map("fuel_price_per_liter_snapshot") @db.Decimal(12, 2)
   routeGeometry                   Json?    @map("route_geometry") @db.JsonB
+  googleMapsSegments              Json?    @map("google_maps_segments") @db.JsonB
   status                          String   @db.VarChar(50)
 
   user  UserProfile          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -119,4 +121,18 @@ model RouteStopSnapshot {
 
   @@index([routePlanId, orderIndex])
   @@map("route_stop_snapshots")
+}
+
+model GuestImportReceipt {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  guestId    String   @map("guest_id") @db.VarChar(128)
+  fingerprint String  @db.Char(64)
+  result     Json     @db.JsonB
+  importedAt DateTime @default(now()) @map("imported_at") @db.Timestamptz(6)
+
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, guestId])
+  @@map("guest_import_receipts")
 }

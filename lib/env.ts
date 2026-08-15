@@ -13,6 +13,13 @@ function requireEnv(name: string): string {
   return value;
 }
 
+function requirePublicEnv(name: string, value: string | undefined): string {
+  if (!value || value.trim().length === 0) {
+    throw new MissingEnvironmentVariableError(name);
+  }
+  return value;
+}
+
 export const env = {
   get databaseUrl(): string {
     return requireEnv("DATABASE_URL");
@@ -23,11 +30,17 @@ export const env = {
   },
 
   get supabaseUrl(): string {
-    return requireEnv("NEXT_PUBLIC_SUPABASE_URL");
+    return requirePublicEnv(
+      "NEXT_PUBLIC_SUPABASE_URL",
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+    );
   },
 
   get supabaseAnonKey(): string {
-    return requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    return requirePublicEnv(
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    );
   },
 
   get supabaseServiceRoleKey(): string | undefined {

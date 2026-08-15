@@ -5,6 +5,10 @@ import {
   validateRouteOptimizationInput,
 } from "@/lib/validation/domain";
 import { calculateRouteEstimate } from "@/lib/routes/estimates";
+import {
+  MAX_OPTIMIZE_CUSTOMERS,
+  parseAccountOptimizeRequest,
+} from "@/lib/routes/optimize-contract";
 
 const validStartPoint = {
   label: "Toko",
@@ -109,6 +113,31 @@ describe("route optimization input validation", () => {
     });
     assert.strictEqual(result.valid, false);
     assert.ok(result.errors.some((e) => e.field.startsWith("customers[0]")));
+  });
+});
+
+describe("account optimization request validation", () => {
+  it("accepts the product limit and rejects customer IDs beyond it", () => {
+    const request = {
+      mode: "account",
+      startPoint: validStartPoint,
+      customerIds: Array.from(
+        { length: MAX_OPTIMIZE_CUSTOMERS },
+        (_, index) => `customer-${index}`,
+      ),
+      endPoint: validEndPoint,
+    };
+
+    assert.equal(parseAccountOptimizeRequest(request).valid, true);
+    const overLimit = parseAccountOptimizeRequest({
+      ...request,
+      customerIds: [...request.customerIds, "customer-over-limit"],
+    });
+    assert.equal(overLimit.valid, false);
+    assert.ok(
+      !overLimit.valid &&
+        overLimit.errors.some((error) => error.field === "customerIds"),
+    );
   });
 });
 

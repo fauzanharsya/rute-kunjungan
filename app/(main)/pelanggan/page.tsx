@@ -6,12 +6,12 @@ import { Plus } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { CustomerList } from "@/components/customers/CustomerList";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useCustomers } from "@/hooks/use-customers";
 import type { Customer } from "@/types/domain";
 
 export default function PelangganPage() {
   const router = useRouter();
-  const { customers, loading, error, refresh } = useGuestData();
+  const { customers, loading, ready, error, refresh } = useCustomers();
   const [searchQuery, setSearchQuery] = React.useState("");
 
   const handleCardClick = (customer: Customer) => {
@@ -45,11 +45,11 @@ export default function PelangganPage() {
 
       <CustomerList
         customers={customers}
-        loading={loading}
+        loading={!ready || loading}
         error={error}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        onRetry={refresh}
+        onRetry={() => void refresh().catch(() => undefined)}
         onCardClick={handleCardClick}
         onMoreOptions={handleCardClick}
       />

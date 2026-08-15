@@ -7,23 +7,21 @@ import {
   Users,
   History,
   Plus,
-  MapPin,
-  Clock,
-  Route as RouteIcon,
 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { ErrorState } from "@/components/ui/error-state";
+import { HistoryCard } from "@/components/history/HistoryCard";
+import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
+import { useRouteHistory } from "@/hooks/use-route-history";
 import { useRouteDraft } from "@/hooks/use-route-draft";
-import { formatDistanceKm, formatDurationMinutes } from "@/lib/routes/estimates";
-import type { OptimizedRouteResult } from "@/types/domain";
 
 export default function BerandaPage() {
   const router = useRouter();
-  const { history, loading } = useGuestData();
+  const { mode, userId, history, loading, error, refresh, getDetail } = useRouteHistory();
   const { startNewDraft } = useRouteDraft();
 
   const handleStartRoute = () => {
@@ -32,6 +30,11 @@ export default function BerandaPage() {
   };
 
   const recentHistory = history.slice(0, 3);
+  const recentPreviews = useHistoryDetailPreviews(
+    recentHistory,
+    `${mode ?? "pending"}:${userId ?? ""}`,
+    getDetail,
+  );
 
   return (
     <AppShell showBottomNav>
@@ -126,6 +129,12 @@ export default function BerandaPage() {
                 />
               ))}
             </div>
+          ) : error ? (
+            <ErrorState
+              title="Riwayat terakhir belum tersedia"
+              description={error}
+              onRetry={() => void refresh().catch(() => undefined)}
+            />
           ) : recentHistory.length === 0 ? (
             <EmptyState
               icon={<History className="h-6 w-6" aria-hidden />}
@@ -136,46 +145,20 @@ export default function BerandaPage() {
           ) : (
             <div className="space-y-3">
               {recentHistory.map((entry) => (
-                <HistoryCard key={entry.routePlanId} entry={entry} />
+                <HistoryCard
+                  key={entry.routePlanId}
+                  entry={entry}
+                  detail={recentPreviews.details.get(entry.routePlanId)}
+                  detailLoading={recentPreviews.loading && !recentPreviews.details.has(entry.routePlanId)}
+                  detailUnavailable={recentPreviews.failedIds.has(entry.routePlanId)}
+                  compact
+                  onClick={() => router.push(`/riwayat/${entry.routePlanId}`)}
+                />
               ))}
             </div>
           )}
         </div>
       </div>
     </AppShell>
-  );
-}
-
-function HistoryCard({ entry }: { entry: OptimizedRouteResult }) {
-  const customerCount = entry.orderedStops.filter(
-    (stop) => stop.stopType === "customer",
-  ).length;
-
-  return (
-    <Link
-      href={`/riwayat/${entry.routePlanId}`}
-      className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <RouteIcon className="h-5 w-5" aria-hidden />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">
-            {customerCount} pelanggan
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3" aria-hidden />
-              {formatDistanceKm(entry.estimate.totalDistanceMeters)}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3" aria-hidden />
-              {formatDurationMinutes(entry.estimate.totalDurationSeconds)}
-            </span>
-          </div>
-        </div>
-      </div>
-    </Link>
   );
 }

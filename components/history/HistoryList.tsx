@@ -10,34 +10,31 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadingSkeleton } from "@/components/ui/loading-state";
 import { HistoryCard } from "@/components/history/HistoryCard";
 import { DeleteHistoryDialog } from "@/components/history/DeleteHistoryDialog";
-import type { OptimizedRouteResult } from "@/types/domain";
+import { formatHistoryDate, matchesHistorySearch } from "@/components/history/history-view-model";
+import type { OptimizedRouteResult, RoutePlanSummary } from "@/types/domain";
 
 export interface HistoryListProps {
-  history: OptimizedRouteResult[];
+  history: RoutePlanSummary[];
+  details: ReadonlyMap<string, OptimizedRouteResult>;
+  detailsLoading?: boolean;
+  detailFailedIds?: ReadonlySet<string>;
   loading: boolean;
   error: string | null;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onRetry?: () => void;
-  onCardClick?: (entry: OptimizedRouteResult) => void;
-  onDelete?: (entry: OptimizedRouteResult) => void;
+  onCardClick?: (entry: RoutePlanSummary) => void;
+  onDelete?: (entry: RoutePlanSummary) => Promise<void>;
+  deletingRoutePlanId?: string | null;
+  deleteError?: string | null;
   className?: string;
-}
-
-function formatDateLabel(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
 }
 
 export function HistoryList({
   history,
+  details,
+  detailsLoading = false,
+  detailFailedIds = new Set(),
   loading,
   error,
   searchQuery,
@@ -45,30 +42,30 @@ export function HistoryList({
   onRetry,
   onCardClick,
   onDelete,
+  deletingRoutePlanId,
+  deleteError,
   className,
 }: HistoryListProps) {
   const [pendingDelete, setPendingDelete] =
-    React.useState<OptimizedRouteResult | null>(null);
+    React.useState<RoutePlanSummary | null>(null);
 
   const filteredHistory = React.useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return history;
-    return history.filter((entry) => {
-      const dateMatch = formatDateLabel(entry.createdAt)
-        .toLowerCase()
-        .includes(query);
-      const nameMatch = entry.orderedStops.some((stop) =>
-        stop.nameSnapshot.toLowerCase().includes(query),
-      );
-      return dateMatch || nameMatch;
-    });
-  }, [history, searchQuery]);
+    return history.filter((entry) =>
+      matchesHistorySearch(entry, details.get(entry.routePlanId), query),
+    );
+  }, [details, history, searchQuery]);
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (pendingDelete && onDelete) {
-      onDelete(pendingDelete);
+      try {
+        await onDelete(pendingDelete);
+        setPendingDelete(null);
+      } catch {
+        return;
+      }
     }
-    setPendingDelete(null);
   };
 
   return (
@@ -105,6 +102,10 @@ export function HistoryList({
           description={error}
           onRetry={onRetry}
         />
+      ) : searchQuery && detailsLoading ? (
+        <div className="rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground">
+          Menyiapkan pencarian pelanggan...
+        </div>
       ) : filteredHistory.length === 0 ? (
         <EmptyState
           icon={<History className="h-6 w-6" aria-hidden />}
@@ -121,11 +122,14 @@ export function HistoryList({
           size="sm"
         />
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {filteredHistory.map((entry) => (
             <HistoryCard
               key={entry.routePlanId}
               entry={entry}
+              detail={details.get(entry.routePlanId)}
+              detailLoading={detailsLoading && !details.has(entry.routePlanId)}
+              detailUnavailable={detailFailedIds.has(entry.routePlanId)}
               onClick={onCardClick ? () => onCardClick(entry) : undefined}
               onDelete={
                 onDelete ? () => setPendingDelete(entry) : undefined
@@ -141,8 +145,10 @@ export function HistoryList({
           if (!open) setPendingDelete(null);
         }}
         onConfirm={handleConfirmDelete}
+        deleting={deletingRoutePlanId === pendingDelete?.routePlanId}
+        error={deleteError}
         dateLabel={
-          pendingDelete ? formatDateLabel(pendingDelete.createdAt) : undefined
+          pendingDelete ? formatHistoryDate(pendingDelete.createdAt) : undefined
         }
       />
     </div>

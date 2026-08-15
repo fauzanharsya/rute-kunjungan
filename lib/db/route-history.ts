@@ -2,11 +2,15 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import type {
   OptimizedRouteResult,
+  GoogleMapsHandoffSegment,
   RouteGeometry,
   RoutePlanSummary,
   RouteStopSnapshot,
 } from "@/types/domain";
-import { isRouteGeometry } from "@/types/domain";
+import {
+  isGoogleMapsHandoffSegment,
+  isRouteGeometry,
+} from "@/types/domain";
 
 export interface CreateRoutePlanInput {
   userId: string;
@@ -19,6 +23,27 @@ export function parseRouteGeometry(
   value: Prisma.JsonValue | null,
 ): RouteGeometry | null {
   return isRouteGeometry(value) ? value : null;
+}
+
+export function parseGoogleMapsSegments(
+  value: Prisma.JsonValue | null,
+): GoogleMapsHandoffSegment[] {
+  if (!Array.isArray(value)) return [];
+  const entries: unknown[] = value;
+  return entries.filter(isGoogleMapsHandoffSegment);
+}
+
+function serializeGoogleMapsSegments(
+  segments: GoogleMapsHandoffSegment[],
+): Prisma.InputJsonValue {
+  return segments.map((segment) => ({
+    index: segment.index,
+    label: segment.label,
+    origin: { ...segment.origin },
+    destination: { ...segment.destination },
+    waypoints: segment.waypoints.map((waypoint) => ({ ...waypoint })),
+    url: segment.url,
+  }));
 }
 
 function serializeRouteGeometry(
@@ -124,6 +149,7 @@ export async function createRoutePlan({
       fuelConsumptionKmPerLiterSnapshot: fuelConsumptionKmPerLiter,
       fuelPricePerLiterSnapshot: fuelPricePerLiter,
       routeGeometry: serializeRouteGeometry(result.routeGeometry),
+      googleMapsSegments: serializeGoogleMapsSegments(result.googleMapsSegments),
       stops: {
         create: result.orderedStops.map((stop) => ({
           orderIndex: stop.orderIndex,
@@ -153,7 +179,7 @@ export async function createRoutePlan({
       estimatedFuelCost: created.estimatedFuelCost.toNumber(),
     },
     routeGeometry: parseRouteGeometry(created.routeGeometry),
-    googleMapsSegments: [],
+    googleMapsSegments: parseGoogleMapsSegments(created.googleMapsSegments),
     createdAt: created.createdAt.toISOString(),
   };
 }
@@ -194,7 +220,7 @@ export async function getRoutePlanWithStops({
       estimatedFuelCost: plan.estimatedFuelCost.toNumber(),
     },
     routeGeometry: parseRouteGeometry(plan.routeGeometry),
-    googleMapsSegments: [],
+    googleMapsSegments: parseGoogleMapsSegments(plan.googleMapsSegments),
     createdAt: plan.createdAt.toISOString(),
   };
 }

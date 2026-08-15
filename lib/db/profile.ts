@@ -1,9 +1,12 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import type { UserProfile } from "@/types/domain";
 
 export interface ProfileInput {
   fullName: string;
 }
+
+type ProfileDatabase = Pick<Prisma.TransactionClient, "userProfile">;
 
 function mapToDomainProfile(profile: {
   id: string;
@@ -30,23 +33,33 @@ export async function getOrCreateProfile({
   email: string;
   fullName?: string;
 }): Promise<UserProfile> {
-  const existing = await prisma.userProfile.findUnique({
+  return ensureUserProfile({ userId, email, fullName });
+}
+
+export async function ensureUserProfile(
+  {
+    userId,
+    email,
+    fullName,
+  }: {
+    userId: string;
+    email: string;
+    fullName?: string;
+  },
+  database: ProfileDatabase = prisma,
+): Promise<UserProfile> {
+  const normalizedName = fullName?.trim() || email.split("@")[0] || "Pengguna";
+  const profile = await database.userProfile.upsert({
     where: { id: userId },
-  });
-
-  if (existing) {
-    return mapToDomainProfile(existing);
-  }
-
-  const created = await prisma.userProfile.create({
-    data: {
+    update: {},
+    create: {
       id: userId,
       email,
-      fullName: fullName ?? "",
+      fullName: normalizedName.slice(0, 120),
     },
   });
 
-  return mapToDomainProfile(created);
+  return mapToDomainProfile(profile);
 }
 
 export async function updateProfile({

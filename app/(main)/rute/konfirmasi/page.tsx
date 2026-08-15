@@ -2,19 +2,22 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { AlertCircle } from "lucide-react";
 
 import { useRouteDraft } from "@/hooks/use-route-draft";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useCustomers } from "@/hooks/use-customers";
+import { useVehicleFuelSettings } from "@/hooks/use-vehicle-fuel-settings";
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { RouteConfirmation } from "@/components/route/RouteConfirmation";
 import { LoadingState } from "@/components/ui/loading-state";
-import type { LocationPoint, OptimizedRouteResult } from "@/types/domain";
-
-const LAST_RESULT_KEY = "rutekunjungan.lastResult";
-
-interface OptimizeResponse {
-  data?: OptimizedRouteResult;
-  error?: { code: string; message: string };
-}
+import { ErrorState } from "@/components/ui/error-state";
+import {
+  buildOptimizeRequest,
+  parseOptimizeResponse,
+  resolveOptimizeConsumerIdentity,
+  saveRouteResultSnapshot,
+} from "@/lib/routes/optimize-consumer";
+import type { LocationPoint } from "@/types/domain";
 
 export default function KonfirmasiPage() {
   const router = useRouter();
@@ -24,11 +27,9 @@ export default function KonfirmasiPage() {
     setSelectedCustomerIds,
     goToStep,
   } = useRouteDraft();
-  const {
-    customers,
-    vehicleFuelSettings,
-    loading: guestDataLoading,
-  } = useGuestData();
+  const customerData = useCustomers();
+  const settingsData = useVehicleFuelSettings();
+  const { status, user, profile } = useAuthSession();
   const [optimizing, setOptimizing] = React.useState(false);
   const [optimizeError, setOptimizeError] = React.useState<string | null>(null);
 
@@ -45,7 +46,13 @@ export default function KonfirmasiPage() {
   }, [loading, draft, router]);
 
   const handleOptimize = async (selectedIds: string[]) => {
-    if (guestDataLoading || !draft || !draft.startPoint) return;
+    if (
+      customerData.loading ||
+      !customerData.ready ||
+      settingsData.loading ||
+      !draft ||
+      !draft.startPoint
+    ) return;
 
     setSelectedCustomerIds(selectedIds);
     goToStep("confirm");
@@ -55,15 +62,27 @@ export default function KonfirmasiPage() {
         ? draft.startPoint
         : draft.endPoint ?? draft.startPoint;
 
-    const selectedCustomers = customers
-      .filter((c) => selectedIds.includes(c.id))
-      .map((c) => ({
-        id: c.id,
-        name: c.name,
-        address: c.address,
-        latitude: c.latitude,
-        longitude: c.longitude,
-      }));
+    const identity = resolveOptimizeConsumerIdentity({
+      status,
+      userId: user?.id ?? null,
+      profileId: profile?.id ?? null,
+    });
+    if (identity.mode === "unavailable") {
+      setOptimizeError(
+        "Identitas penyimpanan belum terverifikasi. Tunggu proses akun selesai lalu coba lagi.",
+      );
+      return;
+    }
+
+    const selectedCustomers = customerData.customers.filter((customer) =>
+      selectedIds.includes(customer.id),
+    );
+    if (selectedCustomers.length !== selectedIds.length) {
+      setOptimizeError(
+        "Satu atau lebih pelanggan tidak lagi tersedia. Perbarui daftar pelanggan lalu coba lagi.",
+      );
+      return;
+    }
 
     setOptimizing(true);
     setOptimizeError(null);
@@ -72,28 +91,36 @@ export default function KonfirmasiPage() {
       const res = await fetch("/api/routes/optimize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          startPoint: draft.startPoint,
-          customers: selectedCustomers,
-          endPoint,
-          vehicleFuelSettings: vehicleFuelSettings ?? undefined,
-        }),
+        body: JSON.stringify(
+          buildOptimizeRequest({
+            identity,
+            startPoint: draft.startPoint,
+            customerIds: selectedIds,
+            customers: selectedCustomers,
+            endPoint,
+            vehicleFuelSettings: settingsData.settings,
+          }),
+        ),
       });
 
-      const data = (await res.json()) as OptimizeResponse;
+      const responseBody: unknown = await res.json().catch(() => null);
+      const parsedResponse = parseOptimizeResponse(responseBody);
 
-      if (!res.ok || data.error) {
+      if (!res.ok || !parsedResponse.valid) {
         setOptimizeError(
-          data.error?.message ?? "Optimasi gagal. Coba beberapa saat lagi.",
+          parsedResponse.valid
+            ? "Optimasi gagal. Coba beberapa saat lagi."
+            : parsedResponse.errorMessage ??
+                (res.ok
+                  ? "Server mengembalikan hasil optimasi yang tidak valid. Silakan coba lagi."
+                  : "Optimasi gagal. Coba beberapa saat lagi."),
         );
         setOptimizing(false);
         return;
       }
 
-      if (data.data) {
-        sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(data.data));
-        router.push("/rute/hasil");
-      }
+      saveRouteResultSnapshot(sessionStorage, identity, parsedResponse.data);
+      router.push("/rute/hasil");
     } catch {
       setOptimizeError("Gagal terhubung ke server. Periksa koneksi Anda.");
       setOptimizing(false);
@@ -102,7 +129,9 @@ export default function KonfirmasiPage() {
 
   if (
     loading ||
-    guestDataLoading ||
+    customerData.loading ||
+    !customerData.ready ||
+    settingsData.loading ||
     !draft ||
     !draft.startPoint ||
     draft.selectedCustomerIds.length === 0
@@ -110,6 +139,27 @@ export default function KonfirmasiPage() {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <LoadingState label="Memuat..." />
+      </div>
+    );
+  }
+
+  const consumerError = customerData.error ?? settingsData.error;
+  if (consumerError) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background px-5">
+        <ErrorState
+          icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+          title="Rencana belum dapat disiapkan"
+          description={consumerError}
+          retryLabel="Coba Lagi"
+          onRetry={() => {
+            void Promise.allSettled([
+              customerData.refresh(),
+              settingsData.refresh(),
+            ]);
+          }}
+          className="w-full max-w-md rounded-2xl border border-border bg-card"
+        />
       </div>
     );
   }
@@ -129,7 +179,7 @@ export default function KonfirmasiPage() {
       optimizing={optimizing}
       optimizeError={optimizeError}
       startPoint={draft.startPoint}
-      customers={customers}
+      customers={customerData.customers}
       selectedCustomerIds={draft.selectedCustomerIds}
       endPoint={endPoint}
       endPointMode={draft.endPointMode}

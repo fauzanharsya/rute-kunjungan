@@ -32,9 +32,10 @@ export interface CustomerFormValues {
 export interface CustomerFormProps {
   mode: "add" | "edit";
   initialValues?: Partial<CustomerFormValues>;
-  onSubmit: (values: CustomerFormValues) => void;
+  onSubmit: (values: CustomerFormValues) => void | Promise<void>;
   onCancel: () => void;
   submitLabel?: string;
+  submitting?: boolean;
 }
 
 const ADDRESS_MAX = 200;
@@ -46,6 +47,7 @@ export function CustomerForm({
   onSubmit,
   onCancel,
   submitLabel,
+  submitting = false,
 }: CustomerFormProps) {
   const [name, setName] = React.useState(initialValues?.name ?? "");
   const [address, setAddress] = React.useState(initialValues?.address ?? "");
@@ -54,12 +56,7 @@ export function CustomerForm({
   const [location, setLocation] = React.useState<LocationPoint | null>(
     initialValues?.location ?? null,
   );
-  const [hasConfirmedLocation, setHasConfirmedLocation] = React.useState(
-    mode === "edit" || Boolean(initialValues?.location),
-  );
-  const [showMapPicker, setShowMapPicker] = React.useState(
-    mode === "add" && !initialValues?.location,
-  );
+  const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const locationButtonLabel =
@@ -81,8 +78,9 @@ export function CustomerForm({
   };
 
   const handleSubmit = () => {
+    if (submitting) return;
     if (!validate()) return;
-    onSubmit({
+    void onSubmit({
       name: name.trim(),
       address: address.trim(),
       phone: phone.trim() || "",
@@ -94,7 +92,6 @@ export function CustomerForm({
   const handleMapConfirm = (point: LocationPoint) => {
     setLocation(point);
     setAddress(point.address);
-    setHasConfirmedLocation(true);
     setErrors((current) => {
       const remaining = { ...current };
       delete remaining.address;
@@ -105,11 +102,6 @@ export function CustomerForm({
   };
 
   const handleMapClose = () => {
-    if (!hasConfirmedLocation) {
-      onCancel();
-      return;
-    }
-
     setShowMapPicker(false);
   };
 
@@ -135,8 +127,6 @@ export function CustomerForm({
     />
   );
 
-  if (!hasConfirmedLocation) return locationPicker;
-
   return (
     <>
       <div className="flex flex-1 flex-col gap-6 py-4">
@@ -160,6 +150,7 @@ export function CustomerForm({
                 placeholder="Masukkan nama pelanggan"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                disabled={submitting}
                 className="h-12 rounded-lg pl-10"
               />
             </FormField>
@@ -175,6 +166,7 @@ export function CustomerForm({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 maxLength={ADDRESS_MAX}
+                disabled={submitting}
                 className="min-h-[80px] rounded-lg pl-10"
               />
               <CharCounter current={address.length} max={ADDRESS_MAX} />
@@ -189,6 +181,7 @@ export function CustomerForm({
                 placeholder="Masukkan nomor telepon"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                disabled={submitting}
                 className="h-12 rounded-lg pl-10"
               />
             </FormField>
@@ -202,6 +195,7 @@ export function CustomerForm({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={NOTES_MAX}
+                disabled={submitting}
                 className="min-h-[80px] rounded-lg pl-10"
               />
               <CharCounter current={notes.length} max={NOTES_MAX} />
@@ -290,6 +284,7 @@ export function CustomerForm({
               variant="outline"
               className="h-12 w-full rounded-lg border-primary text-sm font-semibold text-primary hover:bg-primary/5"
               onClick={() => setShowMapPicker(true)}
+              disabled={submitting}
             >
               <MapPin className="h-4 w-4" aria-hidden />
               {location ? locationButtonLabel : "Pilih Lokasi di Peta"}
@@ -305,6 +300,7 @@ export function CustomerForm({
             variant="outline"
             className="h-12 flex-1 rounded-lg border-[#6f7a6f] text-sm font-semibold"
             onClick={onCancel}
+            disabled={submitting}
           >
             Batal
           </Button>
@@ -312,9 +308,11 @@ export function CustomerForm({
             type="button"
             className="h-12 flex-1 rounded-lg bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
             onClick={handleSubmit}
+            disabled={submitting}
+            aria-busy={submitting}
           >
             <Save className="h-4 w-4" aria-hidden />
-            {submitLabel ?? defaultSubmitLabel}
+            {submitting ? "Menyimpan..." : (submitLabel ?? defaultSubmitLabel)}
           </Button>
         </div>
       </div>

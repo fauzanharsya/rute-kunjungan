@@ -74,6 +74,26 @@ export async function getCustomer({
   return customer ? mapToDomainCustomer(customer) : null;
 }
 
+export async function getOwnedCustomersByIds({
+  userId,
+  customerIds,
+}: {
+  userId: string;
+  customerIds: string[];
+}): Promise<DomainCustomer[]> {
+  const uniqueCustomerIds = [...new Set(customerIds)];
+  const customers = await prisma.customer.findMany({
+    where: { userId, id: { in: uniqueCustomerIds } },
+  });
+  const byId = new Map(
+    customers.map((customer) => [customer.id, mapToDomainCustomer(customer)]),
+  );
+  return uniqueCustomerIds.flatMap((customerId) => {
+    const customer = byId.get(customerId);
+    return customer ? [customer] : [];
+  });
+}
+
 export async function createCustomer({
   userId,
   data,

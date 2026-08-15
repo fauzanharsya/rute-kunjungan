@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CircleDot } from "lucide-react";
+import { AlertCircle, CircleDot } from "lucide-react";
 
 import { RouteResult } from "@/components/route/RouteResult";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
-import { useGuestData } from "@/hooks/use-guest-data";
+import { useVehicleFuelSettings } from "@/hooks/use-vehicle-fuel-settings";
 import { useRouteDraft } from "@/hooks/use-route-draft";
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { addGuestHistoryEntry } from "@/lib/guest/history";
-import { readGuestMode } from "@/lib/guest/store";
 import {
   clearRouteResultReturnSnapshot,
   consumeRouteResultReturnSnapshot,
@@ -19,11 +19,12 @@ import {
   saveRouteResultReturnSnapshot,
 } from "@/lib/routes/route-result-return";
 import {
-  isOptimizedRouteResult,
-  type OptimizedRouteResult,
-} from "@/types/domain";
+  consumeRouteResultSnapshot as consumeLatestRouteResultSnapshot,
+  isRouteResultOwnerVerified,
+  type RouteResultOwner,
+} from "@/lib/routes/optimize-consumer";
+import type { OptimizedRouteResult } from "@/types/domain";
 
-const LAST_RESULT_KEY = "rutekunjungan.lastResult";
 const FALLBACK_VEHICLE_FUEL_SETTINGS = {
   fuelConsumptionKmPerLiter: 45,
   fuelPricePerLiter: 10000,
@@ -32,11 +33,13 @@ const FALLBACK_VEHICLE_FUEL_SETTINGS = {
 interface StoredResultState {
   result: OptimizedRouteResult | null;
   isReturn: boolean;
+  owner: RouteResultOwner | null;
 }
 
 export default function HasilPage() {
   const router = useRouter();
-  const { vehicleFuelSettings } = useGuestData();
+  const settingsData = useVehicleFuelSettings();
+  const { status, user, profile } = useAuthSession();
   const { clearDraft } = useRouteDraft();
   const [loadedResult, setLoadedResult] = React.useState<
     StoredResultState | undefined
@@ -49,16 +52,17 @@ export default function HasilPage() {
       let initialResult: OptimizedRouteResult | null = null;
 
       try {
-        const raw = sessionStorage.getItem(LAST_RESULT_KEY);
-        const parsed: unknown = raw ? JSON.parse(raw) : null;
-        initialResult = isOptimizedRouteResult(parsed) ? parsed : null;
+        const snapshot = consumeLatestRouteResultSnapshot(sessionStorage);
+        initialResult = snapshot?.result ?? null;
+        if (initialResult) {
+          storedResultRef.current = {
+            result: initialResult,
+            isReturn: false,
+            owner: snapshot?.owner ?? null,
+          };
+        }
       } catch {
         initialResult = null;
-      } finally {
-        try {
-          sessionStorage.removeItem(LAST_RESULT_KEY);
-        } catch {
-        }
       }
 
       if (initialResult) {
@@ -66,15 +70,22 @@ export default function HasilPage() {
           clearRouteResultReturnSnapshot(sessionStorage);
         } catch {
         }
-        storedResultRef.current = { result: initialResult, isReturn: false };
       } else {
         try {
-          storedResultRef.current = {
-            result: consumeRouteResultReturnSnapshot(sessionStorage),
-            isReturn: true,
-          };
+          const returnSnapshot = consumeRouteResultReturnSnapshot(sessionStorage);
+          storedResultRef.current = returnSnapshot
+            ? {
+                result: returnSnapshot.result,
+                isReturn: true,
+                owner: returnSnapshot.owner,
+              }
+            : { result: null, isReturn: true, owner: null };
         } catch {
-          storedResultRef.current = { result: null, isReturn: true };
+          storedResultRef.current = {
+            result: null,
+            isReturn: true,
+            owner: null,
+          };
         }
       }
     }
@@ -84,11 +95,19 @@ export default function HasilPage() {
 
   const result = loadedResult?.result ?? null;
   const isReturnResult = loadedResult?.isReturn ?? false;
+  const owner = loadedResult?.owner ?? null;
+  const resultOwnerVerified = isRouteResultOwnerVerified({
+    owner,
+    status,
+    userId: user?.id ?? null,
+    profileId: profile?.id ?? null,
+  });
 
   React.useEffect(() => {
     if (
       !result ||
       isReturnResult ||
+      !resultOwnerVerified ||
       finalizedRoutePlanIdRef.current === result.routePlanId
     ) {
       return;
@@ -96,19 +115,27 @@ export default function HasilPage() {
 
     finalizedRoutePlanIdRef.current = result.routePlanId;
 
-    try {
-      const mode = readGuestMode();
-      if (mode === "guest") {
+    if (owner?.mode === "guest") {
+      try {
         addGuestHistoryEntry(result);
+      } catch {
       }
-    } catch {
     }
 
     clearDraft();
-  }, [result, isReturnResult, clearDraft]);
+  }, [
+    result,
+    isReturnResult,
+    owner,
+    status,
+    user?.id,
+    profile?.id,
+    resultOwnerVerified,
+    clearDraft,
+  ]);
 
   const displayedVehicleFuelSettings =
-    vehicleFuelSettings ?? FALLBACK_VEHICLE_FUEL_SETTINGS;
+    settingsData.settings ?? FALLBACK_VEHICLE_FUEL_SETTINGS;
 
   const displayedResult = React.useMemo(() => {
     if (!result || !isReturnResult) return result;
@@ -128,6 +155,48 @@ export default function HasilPage() {
     );
   }
 
+  if (
+    settingsData.loading ||
+    status === "loading" ||
+    status === "authenticated-initializing"
+  ) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background">
+        <LoadingState label="Menyiapkan hasil rute..." />
+      </div>
+    );
+  }
+
+  if (settingsData.error) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background px-5">
+        <ErrorState
+          icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+          title="Pengaturan biaya belum dapat dimuat"
+          description={settingsData.error}
+          retryLabel="Coba Lagi"
+          onRetry={() => void settingsData.refresh()}
+          className="w-full max-w-md rounded-2xl border border-border bg-card"
+        />
+      </div>
+    );
+  }
+
+  if (result && !resultOwnerVerified) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background px-5">
+        <ErrorState
+          icon={<CircleDot className="h-6 w-6" aria-hidden />}
+          title="Hasil tidak dapat dibuka"
+          description="Identitas penyimpanan hasil ini tidak lagi sesuai. Kembali ke konfirmasi untuk membuat hasil baru."
+          retryLabel="Kembali ke Konfirmasi"
+          onRetry={() => router.push("/rute/konfirmasi")}
+          className="w-full max-w-md rounded-2xl border border-border bg-card"
+        />
+      </div>
+    );
+  }
+
   if (!displayedResult) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
@@ -143,10 +212,10 @@ export default function HasilPage() {
   }
 
   const handleEditVehicle = () => {
-    if (!result) return;
+    if (!result || !owner || !resultOwnerVerified) return;
 
     try {
-      saveRouteResultReturnSnapshot(sessionStorage, result);
+      saveRouteResultReturnSnapshot(sessionStorage, result, owner);
       router.push(
         `/pengaturan?returnTo=${encodeURIComponent(ROUTE_RESULT_RETURN_TARGET)}`,
       );

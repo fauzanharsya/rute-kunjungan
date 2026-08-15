@@ -101,11 +101,12 @@ describe("route result return snapshot", () => {
     const result = createResult();
     const now = 100000;
 
-    saveRouteResultReturnSnapshot(storage, result, now);
+    const owner = { mode: "account", userId: "account-a" } as const;
+    saveRouteResultReturnSnapshot(storage, result, owner, now);
 
     assert.deepStrictEqual(
       consumeRouteResultReturnSnapshot(storage, now + 1000),
-      result,
+      { owner, result },
     );
     assert.strictEqual(consumeRouteResultReturnSnapshot(storage, now + 1000), null);
   });
@@ -122,7 +123,12 @@ describe("route result return snapshot", () => {
   it("deletes expired snapshots when consumed", () => {
     const storage = new MemoryStorage();
     const now = 100000;
-    saveRouteResultReturnSnapshot(storage, createResult(), now);
+    saveRouteResultReturnSnapshot(
+      storage,
+      createResult(),
+      { mode: "guest" },
+      now,
+    );
 
     assert.strictEqual(
       consumeRouteResultReturnSnapshot(
@@ -137,8 +143,9 @@ describe("route result return snapshot", () => {
   it("rejects a structurally invalid optimized result", () => {
     const storage = new MemoryStorage();
     const raw = JSON.stringify({
-      version: 1,
+      version: 2,
       savedAt: 100000,
+      owner: { mode: "account", userId: "account-a" },
       result: { routePlanId: "route-plan-1" },
     });
     storage.setItem(ROUTE_RESULT_RETURN_SNAPSHOT_KEY, raw);
@@ -149,6 +156,27 @@ describe("route result return snapshot", () => {
       null,
     );
     assert.strictEqual(storage.getItem(ROUTE_RESULT_RETURN_SNAPSHOT_KEY), null);
+  });
+
+  it("preserves exact ownership through the settings return snapshot", () => {
+    const storage = new MemoryStorage();
+    const owner = { mode: "account", userId: "account-a" } as const;
+    const result = createResult();
+    saveRouteResultReturnSnapshot(storage, result, owner, 100000);
+
+    assert.deepStrictEqual(
+      consumeRouteResultReturnSnapshot(storage, 100001),
+      { owner, result },
+    );
+  });
+
+  it("rejects legacy ownerless snapshots", () => {
+    const raw = JSON.stringify({
+      version: 1,
+      savedAt: 100000,
+      result: createResult(),
+    });
+    assert.strictEqual(parseRouteResultReturnSnapshot(raw, 100001), null);
   });
 });
 

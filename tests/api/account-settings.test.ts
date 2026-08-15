@@ -332,6 +332,34 @@ describe("PATCH /api/addresses/{addressId}", () => {
 
     assert.strictEqual(response.status, 404);
   });
+
+  it("sanitizes address update database errors", async () => {
+    const sentinel = "ADDRESS_UPDATE_PRISMA_SECRET_8d3c";
+    const response = await addressDetail.handleUpdateAddress(
+      new Request("http://localhost/api/addresses/addr-a", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: "Toko Cabang" }),
+      }),
+      addressA.id,
+      {
+        getAuthenticatedUser: async () => userA,
+        getSavedAddress: async () => addressA,
+        updateSavedAddress: async () => {
+          throw new Error(sentinel);
+        },
+        validateAddressInput: () => ({ valid: true, errors: [] }),
+      }
+    );
+
+    assert.strictEqual(response.status, 500);
+    const body = (await response.json()) as {
+      error: { code: string; message: string };
+    };
+    assert.strictEqual(body.error.code, "INTERNAL_ERROR");
+    assert.strictEqual(body.error.message, "Gagal memperbarui alamat.");
+    assert.ok(!JSON.stringify(body).includes(sentinel));
+  });
 });
 
 describe("DELETE /api/addresses/{addressId}", () => {
@@ -385,6 +413,30 @@ describe("DELETE /api/addresses/{addressId}", () => {
     );
 
     assert.strictEqual(response.status, 404);
+  });
+
+  it("sanitizes address delete database errors", async () => {
+    const sentinel = "ADDRESS_DELETE_PRISMA_SECRET_1b6f";
+    const response = await addressDetail.handleDeleteAddress(
+      new Request("http://localhost/api/addresses/addr-a", { method: "DELETE" }),
+      addressA.id,
+      {
+        getAuthenticatedUser: async () => userA,
+        getSavedAddress: async () => addressA,
+        deleteSavedAddress: async () => {
+          throw new Error(sentinel);
+        },
+        isSavedAddressInActiveServerDraft: () => false,
+      }
+    );
+
+    assert.strictEqual(response.status, 500);
+    const body = (await response.json()) as {
+      error: { code: string; message: string };
+    };
+    assert.strictEqual(body.error.code, "INTERNAL_ERROR");
+    assert.strictEqual(body.error.message, "Gagal menghapus alamat.");
+    assert.ok(!JSON.stringify(body).includes(sentinel));
   });
 });
 

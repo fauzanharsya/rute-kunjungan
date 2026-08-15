@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
+import { AuthUiCoordinator } from "@/components/auth/AuthUiCoordinator";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -29,7 +31,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className={plusJakarta.variable}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <AuthSessionProvider>
+          <AuthUiCoordinator />
+          {children}
+        </AuthSessionProvider>
+      </body>
     </html>
   );
 }

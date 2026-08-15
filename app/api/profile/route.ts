@@ -7,11 +7,13 @@ import {
   errorResponse,
 } from "@/lib/api/response";
 import type { UserProfile } from "@/types/domain";
+import { getAuthIdentity } from "@/lib/auth/identity";
 
 interface AuthUser {
   id: string;
   email?: string;
   fullName?: string;
+  user_metadata?: Record<string, unknown>;
 }
 
 export async function GET(request: Request) {
@@ -47,7 +49,15 @@ export async function handleGetProfile(
   const profile = await deps.getOrCreateProfile({
     userId: user.id,
     email: user.email ?? "",
-    fullName: user.fullName,
+    fullName:
+      user.fullName ??
+      (user.user_metadata
+        ? getAuthIdentity({
+            id: user.id,
+            email: user.email,
+            user_metadata: user.user_metadata,
+          }).fullName
+        : undefined),
   });
 
   return successResponse(profile);
@@ -96,10 +106,10 @@ export async function handlePatchProfile(
   try {
     const profile = await deps.updateProfile({ userId: user.id, fullName });
     return successResponse(profile);
-  } catch (error) {
+  } catch {
     return errorResponse(
       "INTERNAL_ERROR",
-      error instanceof Error ? error.message : "Gagal memperbarui profil.",
+      "Gagal memperbarui profil.",
       500
     );
   }
