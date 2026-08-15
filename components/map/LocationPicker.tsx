@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { MapShell } from "@/components/map/MapShell";
+import { MapZoomControls } from "@/components/map/MapZoomControls";
 import type { LocationPoint } from "@/types/domain";
 import type { NominatimSearchResult } from "@/lib/nominatim/client";
 
@@ -381,25 +382,11 @@ export function LocationPicker({
           ) : null}
         </div>
 
-        <div className="absolute bottom-48 left-3 z-[1000] flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md">
-          <button
-            type="button"
-            onClick={() => mapRef.current?.zoomIn()}
-            aria-label="Perbesar peta"
-            className="flex h-11 w-11 items-center justify-center text-xl font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            +
-          </button>
-          <div className="h-px bg-border" aria-hidden />
-          <button
-            type="button"
-            onClick={() => mapRef.current?.zoomOut()}
-            aria-label="Perkecil peta"
-            className="flex h-11 w-11 items-center justify-center text-xl font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            −
-          </button>
-        </div>
+        <MapZoomControls
+          onZoomIn={() => mapRef.current?.zoomIn()}
+          onZoomOut={() => mapRef.current?.zoomOut()}
+          className="absolute bottom-48 left-3 z-[1000]"
+        />
 
         <div className="absolute bottom-48 right-3 z-[1000] flex flex-col gap-2">
           <button
