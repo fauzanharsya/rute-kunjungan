@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import type { Map as LeafletMap } from "leaflet";
 import {
   MapPin,
   Clock,
@@ -17,9 +18,9 @@ import { cn } from "@/lib/utils";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
+import { MapZoomControls } from "@/components/map/MapZoomControls";
 import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
 import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
 import {
@@ -32,6 +33,12 @@ import type { LocationPoint, OptimizedRouteResult } from "@/types/domain";
 const RouteMarkers = dynamic(
   () =>
     import("@/components/map/RouteMarkers").then((m) => m.RouteMarkers),
+  { ssr: false },
+);
+
+const MapController = dynamic(
+  () =>
+    import("@/components/map/MapController").then((m) => m.MapController),
   { ssr: false },
 );
 
@@ -53,6 +60,10 @@ export function RouteResult({
   fuelPricePerLiter,
 }: RouteResultProps) {
   const { estimate, orderedStops } = result;
+  const mapRef = React.useRef<LeafletMap | null>(null);
+  const handleMapReady = React.useCallback((map: LeafletMap) => {
+    mapRef.current = map;
+  }, []);
 
   const mapCenter: [number, number] = React.useMemo(() => {
     if (orderedStops.length === 0) return [-6.2088, 106.8456];
@@ -89,18 +100,27 @@ export function RouteResult({
             <MapShell
               center={mapCenter}
               zoom={13}
+              zoomControl={false}
               className="h-48 w-full"
             >
+              <MapController onMapReady={handleMapReady} />
               <RouteMarkers
                 stops={orderedStops}
                 routeGeometry={result.routeGeometry}
               />
             </MapShell>
+            {/*
             <div className="absolute left-3 top-3">
               <Badge className="bg-[#2d9354] text-primary-foreground">
                 Rute Optimal
               </Badge>
             </div>
+            */}
+            <MapZoomControls
+              onZoomIn={() => mapRef.current?.zoomIn()}
+              onZoomOut={() => mapRef.current?.zoomOut()}
+              className="absolute bottom-3 left-3 z-[1000]"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
