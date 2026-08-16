@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { RouteFlowHeader } from "@/components/route/RouteFlowShell";
+import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -92,16 +94,24 @@ export function RouteResult({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-        <TopAppBar title="Hasil Rute Optimal" onBack={onBack} />
-
-        <div className="flex flex-1 flex-col gap-4 px-5 py-4">
-          <div className="relative overflow-hidden rounded-xl border border-border">
+      <RouteFlowHeader
+        title="Hasil Rute Optimal"
+        onBack={onBack}
+        width="wide"
+      />
+      <main className="flex flex-1 flex-col bg-background">
+        <div
+          className={cn(
+            "mx-auto flex w-full flex-1 flex-col gap-4 px-5 py-4 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-start md:gap-5 md:px-8 md:py-7",
+            getShellWidthClass("wide"),
+          )}
+        >
+          <div className="relative overflow-hidden rounded-xl md:sticky md:top-20 md:row-span-3">
             <MapShell
               center={mapCenter}
               zoom={13}
               zoomControl={false}
-              className="h-48 w-full"
+              className="h-48 w-full md:h-[32rem]"
             >
               <MapController onMapReady={handleMapReady} />
               <RouteMarkers
@@ -245,8 +255,11 @@ export function RouteResult({
             </div>
           </div>
         </div>
-
-        <div className="sticky bottom-0 space-y-2 border-t border-border bg-card p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+      </main>
+      <RouteFlowActionBar
+        width="wide"
+        innerClassName="space-y-2 px-4 md:px-8"
+      >
           {hasHandoff ? (
             <Button
               type="button"
@@ -266,15 +279,14 @@ export function RouteResult({
             <Home className="h-4 w-4" aria-hidden />
             Kembali Ke Halaman Utama
           </Button>
-        </div>
+      </RouteFlowActionBar>
 
-        <GoogleMapsHandoff
-          open={handoffOpen}
-          onOpenChange={setHandoffOpen}
-          segments={googleMapsSegments}
-          stops={orderedStops}
-        />
-      </div>
+      <GoogleMapsHandoff
+        open={handoffOpen}
+        onOpenChange={setHandoffOpen}
+        segments={googleMapsSegments}
+        stops={orderedStops}
+      />
     </div>
   );
 }

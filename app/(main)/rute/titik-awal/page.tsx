@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useRouteDraft } from "@/hooks/use-route-draft";
 import { StartPointStep } from "@/components/route/StartPointStep";
+import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
 import type { LocationPoint } from "@/types/domain";
 
@@ -25,9 +26,15 @@ export default function TitikAwalPage() {
 
   if (loading || !draft) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteFlowShell
+        title="Tentukan Titik Awal"
+        onBack={() => router.push("/beranda")}
+        currentStep={1}
+        width="wide"
+        className="items-center justify-center"
+      >
         <LoadingState label="Memuat rencana rute..." />
-      </div>
+      </RouteFlowShell>
     );
   }
 

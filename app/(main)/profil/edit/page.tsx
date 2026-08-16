@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, LogIn, RefreshCw, UserRound } from "lucide-react";
 
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { ProfileEditForm } from "@/components/profile/ProfileEditForm";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileSessionRecovery } from "@/components/profile/ProfileSessionRecovery";
@@ -35,8 +36,10 @@ export default function EditProfilPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <TopAppBar title="Edit Profil" backHref="/profil" />
+      <TopAppBarSurface title="Edit Profil" backHref="/profil" width="compact" />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("compact")} flex-1 flex-col`}
+      >
         <main className="flex flex-1 flex-col px-5">
           {authView === "skeleton" ? (
             <div className="flex flex-1 flex-col" aria-busy="true">

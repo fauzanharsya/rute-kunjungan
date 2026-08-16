@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { HistoryList } from "@/components/history/HistoryList";
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
 import type { RoutePlanSummary } from "@/types/domain";
@@ -35,8 +35,19 @@ export default function RiwayatPage() {
   const handleDelete = (entry: RoutePlanSummary) => deleteHistory(entry.routePlanId);
 
   return (
-    <AppShell showBottomNav contentWidth="max-w-5xl" fullWidth>
-      <TopAppBar title="Riwayat" onBack={() => router.push("/beranda")} className="text-primary" />
+    <AppShell
+      showBottomNav
+      width="wide"
+      fullWidth
+      header={
+        <TopAppBarSurface
+          title="Riwayat"
+          onBack={() => router.push("/beranda")}
+          className="text-primary"
+          width="wide"
+        />
+      }
+    >
       <div className="px-5 py-5 md:px-8 md:py-7">
         <HistoryList
           history={history}

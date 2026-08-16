@@ -8,6 +8,7 @@ import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TopAppBarProps {
+  as?: "header" | "div";
   title: string;
   onBack?: () => void;
   backHref?: string;
@@ -17,6 +18,7 @@ export interface TopAppBarProps {
 }
 
 export function TopAppBar({
+  as: Component = "header",
   title,
   onBack,
   backHref,
@@ -37,7 +39,7 @@ export function TopAppBar({
   };
 
   return (
-    <header
+    <Component
       className={cn(
         "sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-card/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-card/80",
         className,
@@ -61,7 +63,7 @@ export function TopAppBar({
       <div className="flex h-10 min-w-10 shrink-0 items-center justify-end">
         {rightAction}
       </div>
-    </header>
+    </Component>
   );
 }
 

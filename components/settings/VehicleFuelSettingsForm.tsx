@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AlertCircle, Bike, Car, Fuel, Loader2, Save, Truck } from "lucide-react";
 
+import { ActionBarSurface } from "@/components/layout/ActionBarSurface";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -60,25 +61,27 @@ export function VehicleFuelSettingsForm({
   };
 
   return (
-    <form className="flex flex-1 flex-col gap-6 pt-4" onSubmit={handleSubmit} noValidate>
-      <div className="flex flex-col items-center gap-3">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-primary shadow-sm">
-          <Fuel className="h-7 w-7" aria-hidden />
+    <form className="flex flex-1 flex-col" onSubmit={handleSubmit} noValidate>
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-5 pt-4">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-primary shadow-sm">
+            <Fuel className="h-7 w-7" aria-hidden />
+          </div>
+          <p className="max-w-sm text-center text-xs leading-relaxed text-muted-foreground">
+            Sesuaikan profil kendaraan untuk mendapatkan estimasi rute dan biaya
+            yang lebih akurat.
+          </p>
         </div>
-        <p className="max-w-sm text-center text-xs leading-5 text-muted-foreground">
-          Sesuaikan profil kendaraan untuk mendapatkan estimasi rute dan biaya
-          yang lebih akurat.
-        </p>
-      </div>
 
-      <SettingsCard
-        title="Konsumsi BBM"
-        description="Berapa kilometer jarak yang bisa ditempuh dengan 1 liter bahan bakar?"
-      >
+        <SettingsCard
+          title="Konsumsi BBM"
+          description="Berapa kilometer jarak yang bisa ditempuh dengan 1 liter bahan bakar?"
+        >
         <div className="relative">
           <Input
             id="fuel-consumption"
             name="fuelConsumptionKmPerLiter"
+            aria-label="Konsumsi BBM dalam kilometer per liter"
             type="number"
             inputMode="decimal"
             min="0"
@@ -115,12 +118,12 @@ export function VehicleFuelSettingsForm({
             );
           })}
         </PresetGroup>
-      </SettingsCard>
+        </SettingsCard>
 
-      <SettingsCard
-        title="Harga BBM"
-        description="Masukkan harga bahan bakar per liter saat ini."
-      >
+        <SettingsCard
+          title="Harga BBM"
+          description="Masukkan harga bahan bakar per liter saat ini."
+        >
         <div className="relative">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-muted-foreground">
             Rp
@@ -128,6 +131,7 @@ export function VehicleFuelSettingsForm({
           <Input
             id="fuel-price"
             name="fuelPricePerLiter"
+            aria-label="Harga BBM per liter dalam rupiah"
             type="number"
             inputMode="numeric"
             min="0"
@@ -164,9 +168,14 @@ export function VehicleFuelSettingsForm({
         {errors.fuelType ? (
           <FieldError id="fuel-type-error">{errors.fuelType}</FieldError>
         ) : null}
-      </SettingsCard>
+        </SettingsCard>
+      </div>
 
-      <div className="sticky bottom-0 z-30 -mx-5 mt-auto border-t border-border bg-card px-5 py-4 shadow-[0px_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+      <ActionBarSurface
+        width="form"
+        className="mt-auto shadow-[0px_-4px_6px_-1px_rgba(0,0,0,0.05)]"
+        innerClassName="flex flex-col items-center px-5"
+      >
         {submitError ? (
           <div
             role="alert"
@@ -180,7 +189,7 @@ export function VehicleFuelSettingsForm({
           type="submit"
           disabled={!valid || saving}
           aria-busy={saving}
-          className="mx-auto h-14 w-full max-w-md rounded-full bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+          className="mx-auto h-14 w-full max-w-md rounded-full bg-[#2d9354] text-base font-semibold hover:bg-[#2d9354]/90"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -189,7 +198,7 @@ export function VehicleFuelSettingsForm({
           )}
           {saving ? "Menyimpan..." : "Simpan Perubahan"}
         </Button>
-      </div>
+      </ActionBarSurface>
     </form>
   );
 }
@@ -210,7 +219,7 @@ function SettingsCard({
           <Fuel className="h-4 w-4 text-foreground" aria-hidden />
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
       </div>
       {children}
     </Card>
@@ -226,7 +235,7 @@ function PresetGroup({
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+      <legend className="mb-2 text-xs font-semibold tracking-[0.05em] text-muted-foreground">
         {label}
       </legend>
       <div className="flex flex-wrap gap-2">{children}</div>

@@ -90,7 +90,7 @@ export default function ProfilPage() {
 
   if (authView === "skeleton") {
     return (
-      <AppShell showBottomNav={false} contentWidth="max-w-2xl">
+      <AppShell showBottomNav={false} width="standard">
         <div className="flex flex-col gap-6 py-5" aria-busy="true">
           <Skeleton className="h-7 w-20" />
           <Card className="flex flex-col items-center border-border px-5 py-6">
@@ -106,7 +106,7 @@ export default function ProfilPage() {
 
   if (authView === "expired" || authView === "error") {
     return (
-      <AppShell showBottomNav={false} contentWidth="max-w-2xl">
+      <AppShell showBottomNav={false} width="standard">
         <div className="flex flex-col gap-6 py-5">
           <h1 className="text-xl font-bold tracking-tight text-primary">Akun</h1>
           <ProfileSessionRecovery
@@ -122,7 +122,7 @@ export default function ProfilPage() {
   }
 
   return (
-    <AppShell showBottomNav contentWidth="max-w-2xl">
+    <AppShell showBottomNav width="standard">
       <div className="flex flex-col gap-6 py-5">
         <h1 className="text-xl font-bold tracking-tight text-primary">Akun</h1>
 

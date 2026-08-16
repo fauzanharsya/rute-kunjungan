@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import {
   SavedAddressForm,
   type SavedAddressFormValues,
@@ -59,8 +60,14 @@ function TambahAlamatContent() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-        <TopAppBar title="Tambah Alamat" backHref={returnTarget} />
+      <TopAppBarSurface
+        title="Tambah Alamat"
+        backHref={returnTarget}
+        width="form"
+      />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("form")} flex-1 flex-col`}
+      >
         <main className="flex flex-1 flex-col px-5">
           {error ? <ErrorState description={error} className="py-4" /> : null}
           <SavedAddressForm

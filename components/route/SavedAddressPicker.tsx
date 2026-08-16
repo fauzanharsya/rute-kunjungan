@@ -70,7 +70,12 @@ export function SavedAddressPicker({
 
   return (
     <>
-      <RouteFlowShell title={title} onBack={onBack} currentStep={currentStep}>
+      <RouteFlowShell
+        title={title}
+        onBack={onBack}
+        currentStep={currentStep}
+        width="standard"
+      >
         <div className="flex flex-col gap-3 py-4">
           <div className="relative">
             <Search

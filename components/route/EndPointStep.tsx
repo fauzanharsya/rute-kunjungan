@@ -140,6 +140,7 @@ export function EndPointStep({
           title="Tentukan Titik Akhir"
           onBack={onBack}
           currentStep={3}
+          width="wide"
           fullWidth
         >
         <div className="relative flex-1">
@@ -150,10 +151,12 @@ export function EndPointStep({
                 ? startPoint.label
                 : currentEndPoint?.label ?? "Pilih titik akhir"
             }
-            className="min-h-[35vh] flex-1 rounded-none border-0"
+            className="absolute inset-0 rounded-none border-0"
           />
 
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+          <div className="pointer-events-none absolute inset-0">
+            <div className="relative mx-auto h-full w-full max-w-5xl">
+              <div className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
 
             <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
@@ -297,6 +300,8 @@ export function EndPointStep({
             >
               Lanjut
             </Button>
+              </div>
+            </div>
           </div>
         </div>
         </RouteFlowShell>

@@ -14,7 +14,8 @@ import {
   Users,
 } from "lucide-react";
 
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -140,13 +141,15 @@ export default function CustomerDetailPage({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-        <TopAppBar
-          title="Detail Pelanggan"
-          backHref="/pelanggan"
-          rightAction={rightAction}
-        />
-
+      <TopAppBarSurface
+        title="Detail Pelanggan"
+        backHref="/pelanggan"
+        rightAction={rightAction}
+        width="form"
+      />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("form")} flex-1 flex-col`}
+      >
         <main className="flex flex-1 flex-col px-5 py-4">
           {!customerId || !ready || loading ? (
             <LoadingState label="Memuat data pelanggan..." />

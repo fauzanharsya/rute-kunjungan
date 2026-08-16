@@ -9,6 +9,7 @@ import { useCustomers } from "@/hooks/use-customers";
 import { useVehicleFuelSettings } from "@/hooks/use-vehicle-fuel-settings";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { RouteConfirmation } from "@/components/route/RouteConfirmation";
+import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import {
@@ -137,16 +138,28 @@ export default function KonfirmasiPage() {
     draft.selectedCustomerIds.length === 0
   ) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteFlowShell
+        title="Konfirmasi Rencana"
+        onBack={() => router.push("/rute/titik-akhir")}
+        currentStep={4}
+        width="standard"
+        className="items-center justify-center"
+      >
         <LoadingState label="Memuat..." />
-      </div>
+      </RouteFlowShell>
     );
   }
 
   const consumerError = customerData.error ?? settingsData.error;
   if (consumerError) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background px-5">
+      <RouteFlowShell
+        title="Konfirmasi Rencana"
+        onBack={() => router.push("/rute/titik-akhir")}
+        currentStep={4}
+        width="standard"
+        className="items-center justify-center"
+      >
         <ErrorState
           icon={<AlertCircle className="h-6 w-6" aria-hidden />}
           title="Rencana belum dapat disiapkan"
@@ -158,9 +171,9 @@ export default function KonfirmasiPage() {
               settingsData.refresh(),
             ]);
           }}
-          className="w-full max-w-md rounded-2xl border border-border bg-card"
+          className="w-full rounded-2xl border border-border bg-card"
         />
-      </div>
+      </RouteFlowShell>
     );
   }
 

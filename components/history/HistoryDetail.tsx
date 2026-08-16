@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -115,24 +116,26 @@ export function HistoryDetail({
 
   return (
     <div className={cn("flex min-h-dvh flex-col bg-background", className)}>
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
-        <TopAppBar
-          title="Detail Rencana"
-          onBack={onBack}
-          rightAction={
-            onDelete ? (
-              <button
-                type="button"
-                onClick={onDelete}
-                aria-label="Hapus riwayat"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden />
-              </button>
-            ) : null
-          }
-        />
-
+      <TopAppBarSurface
+        title="Detail Rencana"
+        onBack={onBack}
+        width="wide"
+        rightAction={
+          onDelete ? (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label="Hapus riwayat"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+            </button>
+          ) : null
+        }
+      />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("wide")} flex-1 flex-col`}
+      >
         <div className="grid flex-1 gap-5 px-5 py-4 pb-8 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:px-8 md:py-7">
           <div className="relative overflow-hidden rounded-xl border border-border shadow-sm md:sticky md:top-20 md:self-start">
             <MapShell

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, CircleDot } from "lucide-react";
 
 import { RouteResult } from "@/components/route/RouteResult";
+import { RouteFlowHeader } from "@/components/route/RouteFlowShell";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useVehicleFuelSettings } from "@/hooks/use-vehicle-fuel-settings";
@@ -34,6 +36,31 @@ interface StoredResultState {
   result: OptimizedRouteResult | null;
   isReturn: boolean;
   owner: RouteResultOwner | null;
+}
+
+function RouteResultState({
+  children,
+  onBack,
+}: {
+  children: React.ReactNode;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <RouteFlowHeader
+        title="Hasil Rute Optimal"
+        onBack={onBack}
+        width="wide"
+      />
+      <main className="flex flex-1 bg-background">
+        <div
+          className={`mx-auto flex w-full ${getShellWidthClass("wide")} flex-1 items-center justify-center px-5 py-6`}
+        >
+          {children}
+        </div>
+      </main>
+    </div>
+  );
 }
 
 export default function HasilPage() {
@@ -149,9 +176,9 @@ export default function HasilPage() {
 
   if (loadedResult === undefined) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
         <LoadingState label="Memuat hasil rute..." />
-      </div>
+      </RouteResultState>
     );
   }
 
@@ -161,15 +188,15 @@ export default function HasilPage() {
     status === "authenticated-initializing"
   ) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
         <LoadingState label="Menyiapkan hasil rute..." />
-      </div>
+      </RouteResultState>
     );
   }
 
   if (settingsData.error) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background px-5">
+      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
         <ErrorState
           icon={<AlertCircle className="h-6 w-6" aria-hidden />}
           title="Pengaturan biaya belum dapat dimuat"
@@ -178,13 +205,13 @@ export default function HasilPage() {
           onRetry={() => void settingsData.refresh()}
           className="w-full max-w-md rounded-2xl border border-border bg-card"
         />
-      </div>
+      </RouteResultState>
     );
   }
 
   if (result && !resultOwnerVerified) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background px-5">
+      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
         <ErrorState
           icon={<CircleDot className="h-6 w-6" aria-hidden />}
           title="Hasil tidak dapat dibuka"
@@ -193,13 +220,13 @@ export default function HasilPage() {
           onRetry={() => router.push("/rute/konfirmasi")}
           className="w-full max-w-md rounded-2xl border border-border bg-card"
         />
-      </div>
+      </RouteResultState>
     );
   }
 
   if (!displayedResult) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
         <ErrorState
           icon={<CircleDot className="h-6 w-6" aria-hidden />}
           title="Hasil tidak ditemukan"
@@ -207,7 +234,7 @@ export default function HasilPage() {
           retryLabel="Kembali ke Konfirmasi"
           onRetry={() => router.push("/rute/konfirmasi")}
         />
-      </div>
+      </RouteResultState>
     );
   }
 

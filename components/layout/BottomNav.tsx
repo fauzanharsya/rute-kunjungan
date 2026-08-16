@@ -53,9 +53,15 @@ function isPathActive(pathname: string | null, prefix: string): boolean {
 export interface BottomNavProps extends React.HTMLAttributes<HTMLElement> {
   /** Hide the center Rencana FAB (used on route flow transactional screens). */
   hideFab?: boolean;
+  innerClassName?: string;
 }
 
-export function BottomNav({ hideFab, className, ...props }: BottomNavProps) {
+export function BottomNav({
+  hideFab,
+  innerClassName,
+  className,
+  ...props
+}: BottomNavProps) {
   const pathname = usePathname();
 
   const [beranda, pelanggan, rencana, riwayat, akun] = NAV_ITEMS as [
@@ -70,12 +76,17 @@ export function BottomNav({ hideFab, className, ...props }: BottomNavProps) {
     <nav
       aria-label="Navigasi utama"
       className={cn(
-        "sticky bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+        "border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/80",
         className,
       )}
       {...props}
     >
-      <div className="mx-auto flex h-[84px] max-w-2xl items-stretch justify-between px-2">
+      <div
+        className={cn(
+          "mx-auto flex h-[84px] w-full items-stretch justify-between overflow-visible px-2",
+          innerClassName,
+        )}
+      >
         <NavTab
           item={beranda}
           active={isPathActive(pathname, beranda.matchPrefix)}
@@ -147,7 +158,7 @@ function RencanaFab({ item, active }: RencanaFabProps) {
       </span>
       <span
         className={cn(
-          "-mt-1 text-[11px] font-medium leading-none",
+          "-mt-1 whitespace-nowrap text-[11px] font-medium leading-none",
           active ? "text-primary" : "text-muted-foreground",
         )}
       >

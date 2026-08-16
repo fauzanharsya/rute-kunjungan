@@ -91,7 +91,7 @@ export function CustomerList({
           size="sm"
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-3 md:grid-cols-2">
           {filteredCustomers.map((customer) => (
             <CustomerCard
               key={customer.id}

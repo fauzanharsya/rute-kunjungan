@@ -198,6 +198,7 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
           title="Tentukan Titik Awal"
           onBack={onBack}
           currentStep={1}
+          width="wide"
           fullWidth
         >
         <div className="relative flex-1 overflow-hidden">
@@ -229,7 +230,9 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
             aria-hidden
           />
 
-          <div className="absolute inset-x-0 bottom-0 z-[600] rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+          <div className="pointer-events-none absolute inset-0 z-[600]">
+            <div className="relative mx-auto h-full w-full max-w-5xl">
+              <div className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
 
             <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
@@ -317,6 +320,8 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
                 <Search className="h-4 w-4" aria-hidden />
                 Cari Lokasi di Peta
               </Button>
+            </div>
+              </div>
             </div>
           </div>
         </div>

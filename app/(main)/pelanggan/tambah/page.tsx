@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import {
   CustomerForm,
   type CustomerFormValues,
@@ -46,11 +47,14 @@ export default function TambahPelangganPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-        <TopAppBar
-          title="Tambah Pelanggan"
-          backHref="/pelanggan"
-        />
+      <TopAppBarSurface
+        title="Tambah Pelanggan"
+        backHref="/pelanggan"
+        width="form"
+      />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("form")} flex-1 flex-col`}
+      >
         <div className="px-5">
           <p className="mb-2 mt-1 text-xs text-muted-foreground">
             Lengkapi data pelanggan baru Anda

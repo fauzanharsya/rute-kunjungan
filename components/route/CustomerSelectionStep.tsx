@@ -11,8 +11,10 @@ import {
 
 import { cn } from "@/lib/utils";
 import { CustomerForm } from "@/components/forms/CustomerForm";
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -148,12 +150,40 @@ export function CustomerSelectionStep({
         title="Pilih Pelanggan"
         onBack={onBack}
         currentStep={2}
+        width="standard"
+        footer={
+          <RouteFlowActionBar width="standard">
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground">Terpilih</p>
+                <p className="text-sm font-bold text-foreground">
+                  {availableSelectedIds.length} Pelanggan
+                </p>
+              </div>
+              <Button
+                type="button"
+                className="h-12 rounded-xl bg-[#2d9354] px-8 text-sm font-semibold hover:bg-[#2d9354]/90"
+                disabled={
+                  !ready ||
+                  loading ||
+                  Boolean(error) ||
+                  availableSelectedIds.length === 0
+                }
+                onClick={() => onContinue(availableSelectedIds)}
+              >
+                Lanjutkan
+              </Button>
+            </div>
+          </RouteFlowActionBar>
+        }
       >
         <div className="flex flex-1 flex-col">
           <div className="flex flex-col gap-3 py-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
+                id="route-customer-search"
+                name="routeCustomerSearch"
                 type="text"
                 placeholder="Cari pelanggan..."
                 value={searchQuery}
@@ -199,7 +229,7 @@ export function CustomerSelectionStep({
                 size="sm"
               />
             ) : (
-              <div className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-2">
                 {filteredCustomers.map((customer) => {
                   const isSelected = selectedIds.includes(customer.id);
                   return (
@@ -246,36 +276,19 @@ export function CustomerSelectionStep({
               {selectionError}
             </p>
           ) : null}
-          <div className="sticky bottom-0 mt-auto border-t border-border bg-card p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground">Terpilih</p>
-                <p className="text-sm font-bold text-foreground">
-                  {availableSelectedIds.length} Pelanggan
-                </p>
-              </div>
-              <Button
-                type="button"
-                className="h-12 rounded-xl bg-[#2d9354] px-8 text-sm font-semibold hover:bg-[#2d9354]/90"
-                disabled={
-                  !ready ||
-                  loading ||
-                  Boolean(error) ||
-                  availableSelectedIds.length === 0
-                }
-                onClick={() => onContinue(availableSelectedIds)}
-              >
-                Lanjutkan
-              </Button>
-            </div>
-          </div>
         </div>
       </RouteFlowShell>
 
       {showAddForm ? (
         <div className="fixed inset-0 z-50 flex flex-col bg-background">
-          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-y-auto">
-            <TopAppBar title="Tambah Pelanggan" onBack={handleResetForm} />
+          <TopAppBarSurface
+            title="Tambah Pelanggan"
+            onBack={handleResetForm}
+            width="form"
+          />
+          <div
+            className={`mx-auto flex w-full ${getShellWidthClass("form")} flex-1 flex-col overflow-y-auto`}
+          >
             <div className="px-5">
               <p className="mb-2 mt-1 text-xs text-muted-foreground">
                 Lengkapi data pelanggan baru Anda
