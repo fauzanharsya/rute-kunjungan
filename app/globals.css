@@ -4,7 +4,7 @@
 @layer base {
   :root {
     /* Brand greens (Figma audit: #006a35 primary, #2d9354 route flow) */
-    --primary: 150 33% 31%;
+    --primary: 150 100% 21%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 98 30% 95%;
@@ -12,16 +12,16 @@
 
     /* Surfaces */
     --background: 150 15% 97%;
-    --foreground: 150 6% 11%;
+    --foreground: 130 12% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 150 6% 11%;
+    --card-foreground: 130 12% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 150 6% 11%;
+    --popover-foreground: 130 12% 10%;
 
     --muted: 100 19% 90%;
-    --muted-foreground: 140 5% 56%;
+    --muted-foreground: 132 2% 57%;
 
     --accent: 98 30% 95%;
     --accent-foreground: 150 33% 31%;
