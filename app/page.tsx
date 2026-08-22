@@ -175,10 +175,10 @@ export default function WelcomePage() {
           <div className="flex w-full flex-col gap-3">
             <Button variant="outline" className="h-11 rounded-xl border-primary/80 bg-white/70 text-base font-semibold leading-6 text-primary shadow-[0_8px_22px_-18px_rgba(0,106,53,.5)] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-white hover:shadow-[0_12px_26px_-16px_rgba(0,106,53,.4)] lg:h-[44px]" asChild><Link href="/login"><LogIn aria-hidden />Masuk</Link></Button>
             <Button variant="outline" className="h-11 rounded-xl border-primary/80 bg-white/70 text-base font-semibold leading-6 text-primary shadow-[0_8px_22px_-18px_rgba(0,106,53,.5)] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-white hover:shadow-[0_12px_26px_-16px_rgba(0,106,53,.4)] lg:h-[44px]" asChild><Link href="/register"><UserPlus aria-hidden />Daftar Akun Baru</Link></Button>
-            <div className="my-2 flex w-full items-center gap-4"><Separator className="flex-1 bg-[#becabd]" /><span className="shrink-0 text-xs font-semibold leading-4 tracking-[0.6px] text-[#8e938f]">atau</span><Separator className="flex-1 bg-[#becabd]" /></div>
+            <div className="my-2 flex w-full items-center gap-4"><Separator className="flex-1 bg-[#becabd]" /><span className="shrink-0 text-xs font-semibold leading-4 tracking-[0.6px] text-[#606b61]">atau</span><Separator className="flex-1 bg-[#becabd]" /></div>
             <Button className="h-11 rounded-xl bg-[linear-gradient(100deg,#006a35,#008244)] text-base font-semibold leading-6 shadow-[0_12px_26px_-14px_rgba(0,106,53,.65)] transition-all hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_16px_30px_-14px_rgba(0,106,53,.58)] lg:h-[46px]" onClick={() => setShowGuestNotice(true)}>Gunakan sebagai Tamu <ArrowRight aria-hidden /></Button>
           </div>
-          <p className="mt-6 text-center text-xs leading-4 text-[#8e938f] lg:whitespace-nowrap">Dengan melanjutkan, Anda menyetujui ketentuan penggunaan aplikasi.</p>
+          <p className="mt-6 text-center text-xs leading-4 text-[#606b61] lg:whitespace-nowrap">Dengan melanjutkan, Anda menyetujui ketentuan penggunaan aplikasi.</p>
         </section>
 
         <div className="mx-auto hidden w-full lg:block lg:h-[clamp(600px,76dvh,640px)] lg:max-w-[480px]"><RoutePreview /></div>
