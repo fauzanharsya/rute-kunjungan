@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +70,29 @@ export function RouteConfirmation({
       title="Konfirmasi Rencana"
       onBack={onBack}
       currentStep={4}
+      width="standard"
+      footer={
+        <RouteFlowActionBar width="standard">
+          <Button
+            type="button"
+            className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+            disabled={!canOptimize}
+            onClick={() => onOptimize(selectedIds)}
+          >
+            {optimizing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                Mengoptimasi rute...
+              </>
+            ) : (
+              <>
+                <CircleDot className="h-4 w-4" aria-hidden />
+                Optimasi Rute
+              </>
+            )}
+          </Button>
+        </RouteFlowActionBar>
+      }
     >
       <div className="flex flex-1 flex-col gap-4 py-4">
         <div>
@@ -205,27 +229,6 @@ export function RouteConfirmation({
             description={optimizeError}
           />
         ) : null}
-      </div>
-
-      <div className="sticky bottom-0 border-t border-border bg-card p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
-        <Button
-          type="button"
-          className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
-          disabled={!canOptimize}
-          onClick={() => onOptimize(selectedIds)}
-        >
-          {optimizing ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              Mengoptimasi rute...
-            </>
-          ) : (
-            <>
-              <CircleDot className="h-4 w-4" aria-hidden />
-              Optimasi Rute
-            </>
-          )}
-        </Button>
       </div>
     </RouteFlowShell>
   );

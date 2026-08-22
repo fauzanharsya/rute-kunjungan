@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRouteDraft } from "@/hooks/use-route-draft";
 import { useCustomers } from "@/hooks/use-customers";
 import { CustomerSelectionStep } from "@/components/route/CustomerSelectionStep";
+import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
 import type { CustomerFormValues } from "@/components/forms/CustomerForm";
 
@@ -42,9 +43,15 @@ export default function PelangganRoutePage() {
 
   if (loading || !draft || !draft.startPoint) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteFlowShell
+        title="Pilih Pelanggan"
+        onBack={() => router.push("/rute/titik-awal")}
+        currentStep={2}
+        width="standard"
+        className="items-center justify-center"
+      >
         <LoadingState label="Memuat..." />
-      </div>
+      </RouteFlowShell>
     );
   }
 

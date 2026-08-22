@@ -12,7 +12,8 @@ import {
   Check,
 } from "lucide-react";
 
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -122,13 +123,15 @@ export default function AddressDetailPage({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <TopAppBar
-          title="Detail Alamat"
-          backHref="/profil/alamat"
-          rightAction={rightAction}
-        />
-
+      <TopAppBarSurface
+        title="Detail Alamat"
+        backHref="/profil/alamat"
+        rightAction={rightAction}
+        width="form"
+      />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("form")} flex-1 flex-col`}
+      >
         <main className="flex flex-1 flex-col px-5 py-4">
           {!addressId || loading ? (
             <LoadingState label="Memuat data alamat..." />

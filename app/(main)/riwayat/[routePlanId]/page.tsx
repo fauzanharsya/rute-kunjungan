@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { History } from "lucide-react";
 
 import { HistoryDetail } from "@/components/history/HistoryDetail";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/components/ui/button";
@@ -68,52 +69,64 @@ export default function RiwayatDetailPage({
       !notFound)
   ) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
-        <LoadingState label="Memuat detail riwayat..." />
+      <div className="flex min-h-dvh bg-background">
+        <div
+          className={`mx-auto flex w-full ${getShellWidthClass("wide")} flex-1 items-center justify-center px-5`}
+        >
+          <LoadingState label="Memuat detail riwayat..." />
+        </div>
       </div>
     );
   }
 
   if (detailError && !notFound) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
-        <EmptyState
-          icon={<History className="h-6 w-6" aria-hidden />}
-          title="Gagal memuat riwayat"
-          description={detailError}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button type="button" size="sm" onClick={() => void getDetail(routePlanId).catch(() => undefined)}>
-                Coba Lagi
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => router.push("/riwayat")}>
-                Kembali ke Riwayat
-              </Button>
-            </div>
-          }
-        />
+      <div className="flex min-h-dvh bg-background">
+        <div
+          className={`mx-auto flex w-full ${getShellWidthClass("wide")} flex-1 items-center justify-center px-5`}
+        >
+          <EmptyState
+            icon={<History className="h-6 w-6" aria-hidden />}
+            title="Gagal memuat riwayat"
+            description={detailError}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" size="sm" onClick={() => void getDetail(routePlanId).catch(() => undefined)}>
+                  Coba Lagi
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => router.push("/riwayat")}>
+                  Kembali ke Riwayat
+                </Button>
+              </div>
+            }
+          />
+        </div>
       </div>
     );
   }
 
   if (notFound || !detail || detail.routePlanId !== routePlanId) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
-        <EmptyState
-          icon={<History className="h-6 w-6" aria-hidden />}
-          title="Riwayat tidak ditemukan"
-          description="Riwayat mungkin telah dihapus atau ID tidak valid."
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => router.push("/riwayat")}
-            >
-              Kembali ke Riwayat
-            </Button>
-          }
-        />
+      <div className="flex min-h-dvh bg-background">
+        <div
+          className={`mx-auto flex w-full ${getShellWidthClass("wide")} flex-1 items-center justify-center px-5`}
+        >
+          <EmptyState
+            icon={<History className="h-6 w-6" aria-hidden />}
+            title="Riwayat tidak ditemukan"
+            description="Riwayat mungkin telah dihapus atau ID tidak valid."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => router.push("/riwayat")}
+              >
+                Kembali ke Riwayat
+              </Button>
+            }
+          />
+        </div>
       </div>
     );
   }

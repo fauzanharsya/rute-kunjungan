@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useRouteDraft } from "@/hooks/use-route-draft";
 import { EndPointStep } from "@/components/route/EndPointStep";
+import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
 
 export default function TitikAkhirPage() {
@@ -36,9 +37,15 @@ export default function TitikAkhirPage() {
 
   if (loading || !draft || !draft.startPoint || draft.selectedCustomerIds.length === 0) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
+      <RouteFlowShell
+        title="Tentukan Titik Akhir"
+        onBack={() => router.push("/rute/pelanggan")}
+        currentStep={3}
+        width="wide"
+        className="items-center justify-center"
+      >
         <LoadingState label="Memuat..." />
-      </div>
+      </RouteFlowShell>
     );
   }
 

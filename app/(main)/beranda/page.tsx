@@ -37,7 +37,7 @@ export default function BerandaPage() {
   );
 
   return (
-    <AppShell showBottomNav>
+    <AppShell showBottomNav width="standard">
       <div className="flex flex-col gap-5 py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">

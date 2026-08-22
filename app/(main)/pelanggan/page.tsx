@@ -23,7 +23,7 @@ export default function PelangganPage() {
   };
 
   return (
-    <AppShell showBottomNav contentWidth="max-w-2xl">
+    <AppShell showBottomNav width="wide">
       <header className="flex items-center justify-between py-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-primary">

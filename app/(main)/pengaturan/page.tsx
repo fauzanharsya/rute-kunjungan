@@ -5,7 +5,8 @@ import { AlertCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { VehicleFuelSettingsForm } from "@/components/settings/VehicleFuelSettingsForm";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -56,48 +57,53 @@ function PengaturanContent() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <TopAppBar title="Pengaturan Kendaraan" backHref={returnTarget} />
-        <main className="flex flex-1 flex-col px-5">
-          {identityLoading || loading ? (
-            <LoadingState className="flex-1" label="Memuat pengaturan..." />
-          ) : identityUnavailable ? (
-            <ErrorState
-              className="flex-1"
-              icon={<AlertCircle className="h-6 w-6" aria-hidden />}
-              title="Pengaturan akun belum tersedia"
-              description={
-                authSession.error ??
-                "Sesi akun tidak dapat digunakan. Periksa sesi Anda lalu coba lagi."
-              }
-              onRetry={() => void authSession.refresh().catch(() => undefined)}
-            />
-          ) : error && !settings ? (
-            <ErrorState
-              className="flex-1"
-              icon={<AlertCircle className="h-6 w-6" aria-hidden />}
-              title="Gagal memuat pengaturan"
-              description={error}
-              onRetry={() => void refresh().catch(() => undefined)}
-            />
-          ) : settings ? (
-            <VehicleFuelSettingsForm
-              initialValues={settings}
-              saving={saving}
-              submitError={error}
-              onSubmit={handleSubmit}
-            />
-          ) : (
-            <ErrorState
-              className="flex-1"
-              icon={<AlertCircle className="h-6 w-6" aria-hidden />}
-              title="Pengaturan belum tersedia"
-              description="Data pengaturan kendaraan dan bensin tidak ditemukan."
-              onRetry={() => void refresh().catch(() => undefined)}
-            />
-          )}
-        </main>
-      </div>
+      <TopAppBarSurface
+        title="Pengaturan Kendaraan"
+        backHref={returnTarget}
+        width="form"
+      />
+      <main className="flex flex-1 flex-col">
+        {identityLoading || loading ? (
+          <LoadingState
+            className={`mx-auto w-full ${getShellWidthClass("form")} flex-1 px-5`}
+            label="Memuat pengaturan..."
+          />
+        ) : identityUnavailable ? (
+          <ErrorState
+            className={`mx-auto w-full ${getShellWidthClass("form")} flex-1 px-5`}
+            icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+            title="Pengaturan akun belum tersedia"
+            description={
+              authSession.error ??
+              "Sesi akun tidak dapat digunakan. Periksa sesi Anda lalu coba lagi."
+            }
+            onRetry={() => void authSession.refresh().catch(() => undefined)}
+          />
+        ) : error && !settings ? (
+          <ErrorState
+            className={`mx-auto w-full ${getShellWidthClass("form")} flex-1 px-5`}
+            icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+            title="Gagal memuat pengaturan"
+            description={error}
+            onRetry={() => void refresh().catch(() => undefined)}
+          />
+        ) : settings ? (
+          <VehicleFuelSettingsForm
+            initialValues={settings}
+            saving={saving}
+            submitError={error}
+            onSubmit={handleSubmit}
+          />
+        ) : (
+          <ErrorState
+            className={`mx-auto w-full ${getShellWidthClass("form")} flex-1 px-5`}
+            icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+            title="Pengaturan belum tersedia"
+            description="Data pengaturan kendaraan dan bensin tidak ditemukan."
+            onRetry={() => void refresh().catch(() => undefined)}
+          />
+        )}
+      </main>
     </div>
   );
 }
@@ -105,12 +111,17 @@ function PengaturanContent() {
 function PengaturanLoading() {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <TopAppBar title="Pengaturan Kendaraan" hideBackButton />
-        <main className="flex flex-1 flex-col px-5">
-          <LoadingState label="Memuat pengaturan..." />
-        </main>
-      </div>
+      <TopAppBarSurface
+        title="Pengaturan Kendaraan"
+        hideBackButton
+        width="form"
+      />
+      <main className="flex flex-1 flex-col">
+        <LoadingState
+          className={`mx-auto w-full ${getShellWidthClass("form")} flex-1 px-5`}
+          label="Memuat pengaturan..."
+        />
+      </main>
     </div>
   );
 }

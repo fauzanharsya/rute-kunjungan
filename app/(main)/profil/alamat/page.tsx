@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertCircle, MapPin, Plus, Search, X } from "lucide-react";
 
-import { TopAppBar } from "@/components/layout/TopAppBar";
+import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import { SavedAddressCard } from "@/components/profile/SavedAddressCard";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -28,21 +29,23 @@ export default function SavedAddressesPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-        <TopAppBar
-          title="Alamat Tersimpan"
-          backHref="/profil"
-          rightAction={
-            <Link
-              href="/profil/alamat/tambah"
-              className="flex flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <Plus className="h-6 w-6" aria-hidden />
-              <span className="text-xs font-semibold tracking-wide">Tambah</span>
-            </Link>
-          }
-        />
-
+      <TopAppBarSurface
+        title="Alamat Tersimpan"
+        backHref="/profil"
+        width="standard"
+        rightAction={
+          <Link
+            href="/profil/alamat/tambah"
+            className="flex flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Plus className="h-6 w-6" aria-hidden />
+            <span className="text-xs font-semibold tracking-wide">Tambah</span>
+          </Link>
+        }
+      />
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("standard")} flex-1 flex-col`}
+      >
         <main className="flex flex-1 flex-col gap-4 px-5 py-4">
           <div className="relative">
             <Search
