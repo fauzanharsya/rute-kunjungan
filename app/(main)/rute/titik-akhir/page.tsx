@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useRouteDraft } from "@/hooks/use-route-draft";
 import { EndPointStep } from "@/components/route/EndPointStep";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
+import { resolveEffectiveEndPoint } from "@/lib/routes/location-selection";
 
 export default function TitikAkhirPage() {
   const router = useRouter();
@@ -17,6 +18,8 @@ export default function TitikAkhirPage() {
     setEndPointMode,
     goToStep,
   } = useRouteDraft();
+  const [navigationPending, setNavigationPending] = useState(false);
+  const navigationPendingRef = useRef(false);
 
   useEffect(() => {
     if (!loading && !draft) {
@@ -31,6 +34,19 @@ export default function TitikAkhirPage() {
   }, [loading, draft, router]);
 
   const handleContinue = () => {
+    if (
+      navigationPendingRef.current ||
+      !resolveEffectiveEndPoint(
+        draft?.startPoint,
+        draft?.endPoint,
+        draft?.endPointMode ?? "different_location",
+      )
+    ) {
+      return;
+    }
+
+    navigationPendingRef.current = true;
+    setNavigationPending(true);
     goToStep("confirm");
     router.push("/rute/konfirmasi");
   };
@@ -58,6 +74,7 @@ export default function TitikAkhirPage() {
       currentMode={draft.endPointMode}
       onSetEndPoint={setEndPoint}
       onSetMode={setEndPointMode}
+      continuePending={navigationPending}
     />
   );
 }

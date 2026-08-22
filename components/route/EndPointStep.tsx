@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
   MapPin,
   LocateFixed,
@@ -22,6 +23,24 @@ import { useCurrentLocation } from "@/hooks/use-current-location";
 import { useSavedAddresses } from "@/hooks/use-saved-addresses";
 import { useRouter } from "next/navigation";
 import type { EndPointMode, LocationPoint, SavedAddress } from "@/types/domain";
+import { resolveEffectiveEndPoint } from "@/lib/routes/location-selection";
+import {
+  beginGpsRequest,
+  beginGpsReverseGeocode,
+  createGpsRequestGuard,
+  finishGpsRequest,
+  invalidateGpsRequest,
+  isGpsRequestCurrent,
+} from "@/lib/routes/gps-request-guard";
+
+const LocationMarker = dynamic(
+  () =>
+    import("@/components/map/LocationMarker").then((m) => m.LocationMarker),
+  { ssr: false },
+);
+
+const DEFAULT_MAP_CENTER: [number, number] = [-6.2088, 106.8456];
+const DEFAULT_MAP_ZOOM = 14;
 
 export interface EndPointStepProps {
   onBack: () => void;
@@ -31,6 +50,7 @@ export interface EndPointStepProps {
   currentMode: EndPointMode;
   onSetEndPoint: (point: LocationPoint) => void;
   onSetMode: (mode: EndPointMode) => void;
+  continuePending?: boolean;
 }
 
 type View = "main" | "savedAddresses";
@@ -43,10 +63,16 @@ export function EndPointStep({
   currentMode,
   onSetEndPoint,
   onSetMode,
+  continuePending = false,
 }: EndPointStepProps) {
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
+  const gpsGuardRef = React.useRef(createGpsRequestGuard());
+  const gpsLoadingGenerationRef = React.useRef<number | null>(null);
+  const [activeGpsGeneration, setActiveGpsGeneration] = React.useState<
+    number | null
+  >(null);
   const router = useRouter();
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
@@ -60,13 +86,54 @@ export function EndPointStep({
   const gpsError = gpsActive && locationError ? locationError : null;
 
   React.useEffect(() => {
-    if (!position || !gpsActive) return;
+    const generation = activeGpsGeneration;
+    if (generation === null) return;
+    if (!isGpsRequestCurrent(gpsGuardRef.current, generation)) return;
+
+    if (locationLoading) {
+      gpsLoadingGenerationRef.current = generation;
+      return;
+    }
+
+    if (locationError) {
+      invalidateGpsRequest(gpsGuardRef.current);
+      gpsLoadingGenerationRef.current = null;
+      return;
+    }
+
+    if (
+      gpsLoadingGenerationRef.current !== generation ||
+      !position ||
+      !gpsActive
+    ) {
+      return;
+    }
+
+    const positionKey = `${position.latitude}:${position.longitude}`;
+    const controller = beginGpsReverseGeocode(
+      gpsGuardRef.current,
+      generation,
+      positionKey,
+    );
+    if (!controller) return;
+
     const params = new URLSearchParams();
     params.set("lat", String(position.latitude));
     params.set("lng", String(position.longitude));
-    fetch(`/api/geocode/reverse?${params.toString()}`)
+    fetch(`/api/geocode/reverse?${params.toString()}`, {
+      signal: controller.signal,
+    })
       .then((res) => res.json())
       .then((data) => {
+        if (
+          !isGpsRequestCurrent(
+            gpsGuardRef.current,
+            generation,
+            controller,
+          )
+        ) {
+          return;
+        }
         const point: LocationPoint = {
           label: data.data?.label ?? "Lokasi GPS Saat Ini",
           address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
@@ -77,7 +144,22 @@ export function EndPointStep({
         onSetEndPoint(point);
         onSetMode("different_location");
       })
-      .catch(() => {
+      .catch((requestError: unknown) => {
+        if (
+          requestError instanceof DOMException &&
+          requestError.name === "AbortError"
+        ) {
+          return;
+        }
+        if (
+          !isGpsRequestCurrent(
+            gpsGuardRef.current,
+            generation,
+            controller,
+          )
+        ) {
+          return;
+        }
         const point: LocationPoint = {
           label: "Lokasi GPS Saat Ini",
           address: `${position.latitude}, ${position.longitude}`,
@@ -88,20 +170,55 @@ export function EndPointStep({
         onSetEndPoint(point);
         onSetMode("different_location");
       })
-      .finally(() => setGpsActive(false));
-  }, [position, onSetEndPoint, onSetMode, gpsActive]);
+      .finally(() => {
+        if (
+          finishGpsRequest(gpsGuardRef.current, generation, controller)
+        ) {
+          gpsLoadingGenerationRef.current = null;
+          setActiveGpsGeneration(null);
+          setGpsActive(false);
+        }
+      });
+  }, [
+    activeGpsGeneration,
+    gpsActive,
+    locationError,
+    locationLoading,
+    onSetEndPoint,
+    onSetMode,
+    position,
+  ]);
+
+  React.useEffect(
+    () => () => {
+      invalidateGpsRequest(gpsGuardRef.current);
+    },
+    [],
+  );
+
+  const invalidateExplicitGps = React.useCallback(() => {
+    invalidateGpsRequest(gpsGuardRef.current);
+    gpsLoadingGenerationRef.current = null;
+    setActiveGpsGeneration(null);
+    setGpsActive(false);
+  }, []);
 
   const handleGps = () => {
+    const generation = beginGpsRequest(gpsGuardRef.current);
+    gpsLoadingGenerationRef.current = null;
+    setActiveGpsGeneration(generation);
     setGpsActive(true);
     requestLocation();
   };
 
   const handleSameAsStart = () => {
+    invalidateExplicitGps();
     onSetMode("same_as_start");
   };
 
   const handleSelectSavedAddress = React.useCallback(
     (address: SavedAddress) => {
+      invalidateExplicitGps();
       const point: LocationPoint = {
         label: address.label,
         address: address.address,
@@ -113,22 +230,31 @@ export function EndPointStep({
       onSetMode("different_location");
       setView("main");
     },
-    [onSetEndPoint, onSetMode],
+    [invalidateExplicitGps, onSetEndPoint, onSetMode],
   );
 
   const handleMapConfirm = (point: LocationPoint) => {
+    invalidateExplicitGps();
     setShowMapPicker(false);
     onSetEndPoint(point);
     onSetMode("different_location");
   };
 
-  const canContinue =
-    currentMode === "same_as_start" || (currentMode === "different_location" && currentEndPoint !== null);
+  const effectiveEndPoint = resolveEffectiveEndPoint(
+    startPoint,
+    currentEndPoint,
+    currentMode,
+  );
+  const canContinue = effectiveEndPoint !== null && !continuePending;
 
   const selectedAddressId = React.useMemo(() => {
     if (currentMode !== "different_location" || !currentEndPoint) return undefined;
     const match = addresses.find(
-      (a) => a.latitude === currentEndPoint.latitude && a.longitude === currentEndPoint.longitude,
+      (a) =>
+        a.label === currentEndPoint.label &&
+        a.address === currentEndPoint.address &&
+        a.latitude === currentEndPoint.latitude &&
+        a.longitude === currentEndPoint.longitude,
     );
     return match?.id;
   }, [currentMode, currentEndPoint, addresses]);
@@ -143,18 +269,31 @@ export function EndPointStep({
           width="wide"
           fullWidth
         >
-        <div className="relative flex-1">
+        <div className="relative min-h-[calc(100dvh-7.625rem)] flex-1 overflow-hidden">
           <MapShell
-            preview
-            previewLabel={
-              currentMode === "same_as_start"
-                ? startPoint.label
-                : currentEndPoint?.label ?? "Pilih titik akhir"
+            key={
+              effectiveEndPoint
+                ? `${effectiveEndPoint.latitude}:${effectiveEndPoint.longitude}`
+                : "default"
             }
+            center={
+              effectiveEndPoint
+                ? [effectiveEndPoint.latitude, effectiveEndPoint.longitude]
+                : DEFAULT_MAP_CENTER
+            }
+            zoom={DEFAULT_MAP_ZOOM}
+            zoomControl={false}
             className="absolute inset-0 rounded-none border-0"
-          />
-
-          <div className="pointer-events-none absolute inset-0">
+          >
+            {effectiveEndPoint ? (
+              <LocationMarker
+                latitude={effectiveEndPoint.latitude}
+                longitude={effectiveEndPoint.longitude}
+                viewportOffsetY={180}
+              />
+            ) : null}
+          </MapShell>
+          <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
               <div className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
@@ -296,9 +435,13 @@ export function EndPointStep({
               type="button"
               className="mt-4 h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               disabled={!canContinue}
+              aria-busy={continuePending}
               onClick={onContinue}
             >
-              Lanjut
+              {continuePending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : null}
+              {continuePending ? "Melanjutkan..." : "Lanjut"}
             </Button>
               </div>
             </div>

@@ -23,6 +23,16 @@ import { useCurrentLocation } from "@/hooks/use-current-location";
 import { useSavedAddresses } from "@/hooks/use-saved-addresses";
 import { useRouter } from "next/navigation";
 import type { LocationPoint, SavedAddress } from "@/types/domain";
+import { cn } from "@/lib/utils";
+import { isValidLocationPoint } from "@/lib/routes/location-selection";
+import {
+  beginGpsRequest,
+  beginGpsReverseGeocode,
+  createGpsRequestGuard,
+  finishGpsRequest,
+  invalidateGpsRequest,
+  isGpsRequestCurrent,
+} from "@/lib/routes/gps-request-guard";
 
 const LocationMarker = dynamic(
   () =>
@@ -33,9 +43,23 @@ const LocationMarker = dynamic(
 const DEFAULT_MAP_CENTER: [number, number] = [-6.2088, 106.8456];
 const DEFAULT_MAP_ZOOM = 14;
 
-interface Coordinates {
+export interface Coordinates {
   latitude: number;
   longitude: number;
+}
+
+export function resolveStartPointMapLocation(
+  startPoint: unknown,
+  previewPosition: Coordinates | null,
+): Coordinates | null {
+  return isValidLocationPoint(startPoint) ? startPoint : previewPosition;
+}
+
+export function isStartPointContinueEnabled(
+  startPoint: unknown,
+  navigationPending: boolean,
+): boolean {
+  return !navigationPending && isValidLocationPoint(startPoint);
 }
 
 export function shouldRequestAutomaticLocationPreview(
@@ -54,7 +78,10 @@ export function shouldConfirmExplicitGpsResult(
 
 export interface StartPointStepProps {
   onBack: () => void;
+  currentStartPoint: LocationPoint | null;
   onStartPointSet: (point: LocationPoint) => void;
+  onContinue: () => void;
+  continuePending?: boolean;
 }
 
 type View = "main" | "savedAddresses";
@@ -65,13 +92,23 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
   Gudang: Warehouse,
 };
 
-export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps) {
+export function StartPointStep({
+  onBack,
+  currentStartPoint,
+  onStartPointSet,
+  onContinue,
+  continuePending = false,
+}: StartPointStepProps) {
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
   const [previewPosition, setPreviewPosition] =
     React.useState<Coordinates | null>(null);
-  const confirmedGpsPositionRef = React.useRef<string | null>(null);
+  const gpsGuardRef = React.useRef(createGpsRequestGuard());
+  const gpsLoadingGenerationRef = React.useRef<number | null>(null);
+  const [activeGpsGeneration, setActiveGpsGeneration] = React.useState<
+    number | null
+  >(null);
   const router = useRouter();
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
@@ -84,6 +121,29 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
   } = useCurrentLocation();
 
   const gpsError = gpsActive && locationError ? locationError : null;
+  const mapLocation = resolveStartPointMapLocation(
+    currentStartPoint,
+    previewPosition,
+  );
+  const canContinue = isStartPointContinueEnabled(
+    currentStartPoint,
+    continuePending,
+  );
+
+  const isSelectedSavedAddress = React.useCallback(
+    (address: SavedAddress) =>
+      currentStartPoint?.source === "saved_address" &&
+      currentStartPoint.label === address.label &&
+      currentStartPoint.address === address.address &&
+      currentStartPoint.latitude === address.latitude &&
+      currentStartPoint.longitude === address.longitude,
+    [currentStartPoint],
+  );
+
+  const selectedAddressId = React.useMemo(
+    () => addresses.find(isSelectedSavedAddress)?.id,
+    [addresses, isSelectedSavedAddress],
+  );
 
   React.useEffect(() => {
     let active = true;
@@ -133,16 +193,53 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
   }, [locationSupported]);
 
   React.useEffect(() => {
-    if (!shouldConfirmExplicitGpsResult(gpsActive, position)) return;
+    const generation = activeGpsGeneration;
+    if (generation === null) return;
+    if (!isGpsRequestCurrent(gpsGuardRef.current, generation)) return;
+
+    if (locationLoading) {
+      gpsLoadingGenerationRef.current = generation;
+      return;
+    }
+
+    if (locationError) {
+      invalidateGpsRequest(gpsGuardRef.current);
+      gpsLoadingGenerationRef.current = null;
+      return;
+    }
+
+    if (
+      gpsLoadingGenerationRef.current !== generation ||
+      !shouldConfirmExplicitGpsResult(gpsActive, position)
+    ) {
+      return;
+    }
+
     const positionKey = `${position.latitude}:${position.longitude}`;
-    if (confirmedGpsPositionRef.current === positionKey) return;
-    confirmedGpsPositionRef.current = positionKey;
+    const controller = beginGpsReverseGeocode(
+      gpsGuardRef.current,
+      generation,
+      positionKey,
+    );
+    if (!controller) return;
+
     const params = new URLSearchParams();
     params.set("lat", String(position.latitude));
     params.set("lng", String(position.longitude));
-    fetch(`/api/geocode/reverse?${params.toString()}`)
+    fetch(`/api/geocode/reverse?${params.toString()}`, {
+      signal: controller.signal,
+    })
       .then((res) => res.json())
       .then((data) => {
+        if (
+          !isGpsRequestCurrent(
+            gpsGuardRef.current,
+            generation,
+            controller,
+          )
+        ) {
+          return;
+        }
         const point: LocationPoint = {
           label: data.data?.label ?? "Lokasi GPS Saat Ini",
           address: data.data?.address ?? `${position.latitude}, ${position.longitude}`,
@@ -152,7 +249,22 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
         };
         onStartPointSet(point);
       })
-      .catch(() => {
+      .catch((requestError: unknown) => {
+        if (
+          requestError instanceof DOMException &&
+          requestError.name === "AbortError"
+        ) {
+          return;
+        }
+        if (
+          !isGpsRequestCurrent(
+            gpsGuardRef.current,
+            generation,
+            controller,
+          )
+        ) {
+          return;
+        }
         const point: LocationPoint = {
           label: "Lokasi GPS Saat Ini",
           address: `${position.latitude}, ${position.longitude}`,
@@ -162,17 +274,49 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
         };
         onStartPointSet(point);
       })
-      .finally(() => setGpsActive(false));
-  }, [position, onStartPointSet, gpsActive]);
+      .finally(() => {
+        if (
+          finishGpsRequest(gpsGuardRef.current, generation, controller)
+        ) {
+          gpsLoadingGenerationRef.current = null;
+          setActiveGpsGeneration(null);
+          setGpsActive(false);
+        }
+      });
+  }, [
+    activeGpsGeneration,
+    gpsActive,
+    locationError,
+    locationLoading,
+    onStartPointSet,
+    position,
+  ]);
+
+  React.useEffect(
+    () => () => {
+      invalidateGpsRequest(gpsGuardRef.current);
+    },
+    [],
+  );
+
+  const invalidateExplicitGps = React.useCallback(() => {
+    invalidateGpsRequest(gpsGuardRef.current);
+    gpsLoadingGenerationRef.current = null;
+    setActiveGpsGeneration(null);
+    setGpsActive(false);
+  }, []);
 
   const handleGps = () => {
-    confirmedGpsPositionRef.current = null;
+    const generation = beginGpsRequest(gpsGuardRef.current);
+    gpsLoadingGenerationRef.current = null;
+    setActiveGpsGeneration(generation);
     setGpsActive(true);
     requestLocation();
   };
 
   const handleSelectSavedAddress = React.useCallback(
     (address: SavedAddress) => {
+      invalidateExplicitGps();
       const point: LocationPoint = {
         label: address.label,
         address: address.address,
@@ -183,10 +327,11 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
       onStartPointSet(point);
       setView("main");
     },
-    [onStartPointSet],
+    [invalidateExplicitGps, onStartPointSet],
   );
 
   const handleMapConfirm = (point: LocationPoint) => {
+    invalidateExplicitGps();
     setShowMapPicker(false);
     onStartPointSet(point);
   };
@@ -201,35 +346,30 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
           width="wide"
           fullWidth
         >
-        <div className="relative flex-1 overflow-hidden">
+        <div className="relative min-h-[calc(100dvh-7.625rem)] flex-1 overflow-hidden">
           <MapShell
             key={
-              previewPosition
-                ? `${previewPosition.latitude}:${previewPosition.longitude}`
+              mapLocation
+                ? `${mapLocation.latitude}:${mapLocation.longitude}`
                 : "default"
             }
             center={
-              previewPosition
-                ? [previewPosition.latitude, previewPosition.longitude]
+              mapLocation
+                ? [mapLocation.latitude, mapLocation.longitude]
                 : DEFAULT_MAP_CENTER
             }
             zoom={DEFAULT_MAP_ZOOM}
             zoomControl={false}
-            className="absolute inset-0 rounded-none border-0 [&_.leaflet-tile-pane]:opacity-60"
+            className="absolute inset-0 rounded-none border-0"
           >
-            {previewPosition ? (
+            {mapLocation ? (
               <LocationMarker
-                latitude={previewPosition.latitude}
-                longitude={previewPosition.longitude}
+                latitude={mapLocation.latitude}
+                longitude={mapLocation.longitude}
                 viewportOffsetY={180}
               />
             ) : null}
           </MapShell>
-          <div
-            className="pointer-events-none absolute inset-0 z-[500] bg-gradient-to-b from-background/80 via-background/0 to-background/35"
-            aria-hidden
-          />
-
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
               <div className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border">
@@ -277,12 +417,19 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
               <div className="mb-3 grid grid-cols-2 gap-3">
                 {addresses.slice(0, 2).map((address) => {
                   const Icon = CATEGORY_ICONS[address.category ?? ""] ?? MapPin;
+                  const selected = isSelectedSavedAddress(address);
                   return (
                     <button
                       key={address.id}
                       type="button"
                       onClick={() => handleSelectSavedAddress(address)}
-                      className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-accent"
+                      aria-pressed={selected}
+                      className={cn(
+                        "flex flex-col items-start gap-2 rounded-xl border bg-card p-3 text-left transition-colors",
+                        selected
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-primary/40 hover:bg-accent",
+                      )}
                     >
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" aria-hidden />
@@ -305,7 +452,11 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full rounded-xl text-sm font-semibold"
+                className={cn(
+                  "h-11 w-full rounded-xl text-sm font-semibold",
+                  currentStartPoint?.source === "saved_address" &&
+                    "border-primary bg-primary/5 text-primary",
+                )}
                 onClick={() => setView("savedAddresses")}
               >
                 <MapPin className="h-4 w-4" aria-hidden />
@@ -314,13 +465,30 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full rounded-xl text-sm font-semibold"
+                className={cn(
+                  "h-11 w-full rounded-xl text-sm font-semibold",
+                  currentStartPoint?.source === "map" &&
+                    "border-primary bg-primary/5 text-primary",
+                )}
                 onClick={() => setShowMapPicker(true)}
               >
                 <Search className="h-4 w-4" aria-hidden />
                 Cari Lokasi di Peta
               </Button>
             </div>
+
+            <Button
+              type="button"
+              className="mt-4 h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+              disabled={!canContinue}
+              aria-busy={continuePending}
+              onClick={onContinue}
+            >
+              {continuePending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : null}
+              {continuePending ? "Melanjutkan..." : "Lanjut"}
+            </Button>
               </div>
             </div>
           </div>
@@ -335,6 +503,7 @@ export function StartPointStep({ onBack, onStartPointSet }: StartPointStepProps)
           loading={loading}
           error={error}
           onRetry={() => void refresh().catch(() => undefined)}
+          selectedAddressId={selectedAddressId}
           onSelect={handleSelectSavedAddress}
           onBack={() => setView("main")}
           onAddNew={() =>
