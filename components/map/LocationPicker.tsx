@@ -280,7 +280,7 @@ export function LocationPicker({
   if (!open || !canUseDom) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[700] flex flex-col bg-background">
+    <div className="fixed inset-0 z-[1100] flex flex-col bg-background">
       <div className="flex h-14 items-center gap-2 border-b border-border bg-card px-2">
         <button
           type="button"

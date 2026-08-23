@@ -26,7 +26,12 @@ import { useSavedAddresses } from "@/hooks/use-saved-addresses";
 import { useRouter } from "next/navigation";
 import type { LocationPoint, SavedAddress } from "@/types/domain";
 import { cn } from "@/lib/utils";
-import { isValidLocationPoint } from "@/lib/routes/location-selection";
+import {
+  isStartPointContinueEnabled,
+  isValidLocationPoint,
+  resolveStartPointMapLocation,
+  type Coordinates,
+} from "@/lib/routes/location-selection";
 import {
   beginGpsRequest,
   beginGpsReverseGeocode,
@@ -65,25 +70,6 @@ const START_POINT_CAMERA_ADJUSTMENTS = {
   mobile: { x: 0, y: 0 },
   desktop: { x: 0, y: 0 },
 } as const;
-
-export interface Coordinates {
-  latitude: number;
-  longitude: number;
-}
-
-export function resolveStartPointMapLocation(
-  startPoint: unknown,
-  previewPosition: Coordinates | null,
-): Coordinates | null {
-  return isValidLocationPoint(startPoint) ? startPoint : previewPosition;
-}
-
-export function isStartPointContinueEnabled(
-  startPoint: unknown,
-  navigationPending: boolean,
-): boolean {
-  return !navigationPending && isValidLocationPoint(startPoint);
-}
 
 export function shouldRequestAutomaticLocationPreview(
   supported: boolean,
@@ -131,7 +117,8 @@ export function StartPointStep({
   const [previewPosition, setPreviewPosition] =
     React.useState<Coordinates | null>(null);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
-  const selectionPanelRef = React.useRef<HTMLDivElement>(null);
+  const [selectionPanel, setSelectionPanel] =
+    React.useState<HTMLDivElement | null>(null);
   const mapRef = React.useRef<{
     zoomIn: () => void;
     zoomOut: () => void;
@@ -162,19 +149,18 @@ export function StartPointStep({
   );
 
   React.useEffect(() => {
-    const panel = selectionPanelRef.current;
-    if (!panel) return;
+    if (!selectionPanel) return;
 
     const updateZoomControlPosition = () => {
       setMobileZoomControlBottom(
         window.matchMedia("(min-width: 768px)").matches
           ? null
-          : panel.getBoundingClientRect().height + 12,
+          : selectionPanel.getBoundingClientRect().height + 12,
       );
     };
 
     const resizeObserver = new ResizeObserver(updateZoomControlPosition);
-    resizeObserver.observe(panel);
+    resizeObserver.observe(selectionPanel);
     window.addEventListener("resize", updateZoomControlPosition);
     updateZoomControlPosition();
 
@@ -182,7 +168,7 @@ export function StartPointStep({
       resizeObserver.disconnect();
       window.removeEventListener("resize", updateZoomControlPosition);
     };
-  }, []);
+  }, [selectionPanel]);
   const mapLocation = resolveStartPointMapLocation(
     currentStartPoint,
     previewPosition,
@@ -441,7 +427,7 @@ export function StartPointStep({
                   latitude={mapLocation.latitude}
                   longitude={mapLocation.longitude}
                   zoom={mapZoom}
-                  overlayRef={selectionPanelRef}
+                  overlayElement={selectionPanel}
                   cameraAdjustments={START_POINT_CAMERA_ADJUSTMENTS}
                 />
                 <LocationMarker
@@ -467,7 +453,7 @@ export function StartPointStep({
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
               <div
-                ref={selectionPanelRef}
+                ref={setSelectionPanel}
                 data-map-occlusion="start-point-selection"
                 className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border"
               >

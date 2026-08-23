@@ -7,7 +7,7 @@ export interface MapVisibleAreaFocusProps {
   latitude: number;
   longitude: number;
   zoom?: number;
-  overlayRef: React.RefObject<HTMLElement | null>;
+  overlayElement: HTMLElement | null;
   cameraAdjustments?: ResponsiveCameraAdjustments;
 }
 
@@ -70,7 +70,7 @@ export function MapVisibleAreaFocus({
   latitude,
   longitude,
   zoom,
-  overlayRef,
+  overlayElement,
   cameraAdjustments,
 }: MapVisibleAreaFocusProps) {
   const map = useMap();
@@ -83,7 +83,7 @@ export function MapVisibleAreaFocus({
       map.invalidateSize({ animate: false, pan: false });
 
       const mapRect = mapElement.getBoundingClientRect();
-      const overlayRect = overlayRef.current?.getBoundingClientRect() ?? null;
+      const overlayRect = overlayElement?.getBoundingClientRect() ?? null;
       const visibleCenter = getVisibleAreaCenter(mapRect, overlayRect);
       const adjustment = cameraAdjustments
         ? window.matchMedia("(min-width: 768px)").matches
@@ -106,8 +106,8 @@ export function MapVisibleAreaFocus({
 
     const resizeObserver = new ResizeObserver(scheduleFocus);
     resizeObserver.observe(mapElement);
-    if (overlayRef.current) {
-      resizeObserver.observe(overlayRef.current);
+    if (overlayElement) {
+      resizeObserver.observe(overlayElement);
     }
 
     window.addEventListener("resize", scheduleFocus);
@@ -118,7 +118,7 @@ export function MapVisibleAreaFocus({
       resizeObserver.disconnect();
       window.removeEventListener("resize", scheduleFocus);
     };
-  }, [cameraAdjustments, latitude, longitude, map, overlayRef, zoom]);
+  }, [cameraAdjustments, latitude, longitude, map, overlayElement, zoom]);
 
   return null;
 }

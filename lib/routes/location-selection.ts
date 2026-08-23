@@ -6,8 +6,27 @@ import type {
 } from "@/types/domain";
 import { validateLocationPoint } from "@/lib/validation/domain";
 
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
 export function isValidLocationPoint(value: unknown): value is LocationPoint {
   return validateLocationPoint(value, "locationPoint") === undefined;
+}
+
+export function resolveStartPointMapLocation(
+  startPoint: unknown,
+  previewPosition: Coordinates | null,
+): Coordinates | null {
+  return isValidLocationPoint(startPoint) ? startPoint : previewPosition;
+}
+
+export function isStartPointContinueEnabled(
+  startPoint: unknown,
+  navigationPending: boolean,
+): boolean {
+  return !navigationPending && isValidLocationPoint(startPoint);
 }
 
 export function selectStartPoint(

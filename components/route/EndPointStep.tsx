@@ -90,9 +90,9 @@ export function EndPointStep({
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
-  const [sameAsStartSelected, setSameAsStartSelected] = React.useState(false);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
-  const selectionPanelRef = React.useRef<HTMLDivElement>(null);
+  const [selectionPanel, setSelectionPanel] =
+    React.useState<HTMLDivElement | null>(null);
   const mapRef = React.useRef<{
     zoomIn: () => void;
     zoomOut: () => void;
@@ -122,19 +122,18 @@ export function EndPointStep({
   );
 
   React.useEffect(() => {
-    const panel = selectionPanelRef.current;
-    if (!panel) return;
+    if (!selectionPanel) return;
 
     const updateZoomControlPosition = () => {
       setMobileZoomControlBottom(
         window.matchMedia("(min-width: 768px)").matches
           ? null
-          : panel.getBoundingClientRect().height + 12,
+          : selectionPanel.getBoundingClientRect().height + 12,
       );
     };
 
     const resizeObserver = new ResizeObserver(updateZoomControlPosition);
-    resizeObserver.observe(panel);
+    resizeObserver.observe(selectionPanel);
     window.addEventListener("resize", updateZoomControlPosition);
     updateZoomControlPosition();
 
@@ -142,7 +141,7 @@ export function EndPointStep({
       resizeObserver.disconnect();
       window.removeEventListener("resize", updateZoomControlPosition);
     };
-  }, []);
+  }, [selectionPanel]);
 
   React.useEffect(() => {
     const generation = activeGpsGeneration;
@@ -272,14 +271,12 @@ export function EndPointStep({
 
   const handleSameAsStart = () => {
     invalidateExplicitGps();
-    setSameAsStartSelected(true);
     onSetMode("same_as_start");
   };
 
   const handleSelectSavedAddress = React.useCallback(
     (address: SavedAddress) => {
       invalidateExplicitGps();
-      setSameAsStartSelected(false);
       const point: LocationPoint = {
         label: address.label,
         address: address.address,
@@ -296,7 +293,6 @@ export function EndPointStep({
 
   const handleMapConfirm = (point: LocationPoint) => {
     invalidateExplicitGps();
-    setSameAsStartSelected(false);
     setShowMapPicker(false);
     onSetEndPoint(point);
     onSetMode("different_location");
@@ -307,10 +303,7 @@ export function EndPointStep({
     currentEndPoint,
     currentMode,
   );
-  const hasExplicitEndPoint =
-    sameAsStartSelected ||
-    (currentMode === "different_location" && currentEndPoint !== null);
-  const mapZoom = hasExplicitEndPoint
+  const mapZoom = effectiveEndPoint
     ? EXPLICIT_SELECTION_MAP_ZOOM
     : DEFAULT_MAP_ZOOM;
   const canContinue = effectiveEndPoint !== null && !continuePending;
@@ -360,7 +353,7 @@ export function EndPointStep({
                   latitude={effectiveEndPoint.latitude}
                   longitude={effectiveEndPoint.longitude}
                   zoom={mapZoom}
-                  overlayRef={selectionPanelRef}
+                  overlayElement={selectionPanel}
                   cameraAdjustments={END_POINT_CAMERA_ADJUSTMENTS}
                 />
                 <LocationMarker
@@ -386,7 +379,7 @@ export function EndPointStep({
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
               <div
-                ref={selectionPanelRef}
+                ref={setSelectionPanel}
                 data-map-occlusion="end-point-selection"
                 className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border"
               >

@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  isStartPointContinueEnabled,
-  resolveStartPointMapLocation,
-} from "@/components/route/StartPointStep";
-import {
   beginGpsRequest,
   beginGpsReverseGeocode,
   createGpsRequestGuard,
   invalidateGpsRequest,
   isGpsRequestCurrent,
 } from "@/lib/routes/gps-request-guard";
-import { resolveEffectiveEndPoint } from "@/lib/routes/location-selection";
+import {
+  isStartPointContinueEnabled,
+  resolveEffectiveEndPoint,
+  resolveStartPointMapLocation,
+} from "@/lib/routes/location-selection";
 import type { LocationPoint } from "@/types/domain";
 
 const startPoint: LocationPoint = {
