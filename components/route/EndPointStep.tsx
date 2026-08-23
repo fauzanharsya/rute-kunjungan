@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { Button } from "@/components/ui/button";
 import { MapShell } from "@/components/map/MapShell";
+import { MapZoomControls } from "@/components/map/MapZoomControls";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { SavedAddressPicker } from "@/components/route/SavedAddressPicker";
 import { useCurrentLocation } from "@/hooks/use-current-location";
@@ -43,6 +44,14 @@ const MapVisibleAreaFocus = dynamic(
   () =>
     import("@/components/map/MapVisibleAreaFocus").then(
       (module) => module.MapVisibleAreaFocus,
+    ),
+  { ssr: false },
+);
+
+const MapController = dynamic(
+  () =>
+    import("@/components/map/MapController").then(
+      (module) => module.MapController,
     ),
   { ssr: false },
 );
@@ -84,11 +93,17 @@ export function EndPointStep({
   const [sameAsStartSelected, setSameAsStartSelected] = React.useState(false);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
   const selectionPanelRef = React.useRef<HTMLDivElement>(null);
+  const mapRef = React.useRef<{
+    zoomIn: () => void;
+    zoomOut: () => void;
+  } | null>(null);
   const gpsLoadingGenerationRef = React.useRef<number | null>(null);
   const [activeGpsGeneration, setActiveGpsGeneration] = React.useState<
     number | null
   >(null);
   const router = useRouter();
+  const [mobileZoomControlBottom, setMobileZoomControlBottom] =
+    React.useState<number | null>(null);
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
   const {
@@ -99,6 +114,35 @@ export function EndPointStep({
   } = useCurrentLocation();
 
   const gpsError = gpsActive && locationError ? locationError : null;
+  const handleMapReady = React.useCallback(
+    (map: { zoomIn: () => void; zoomOut: () => void }) => {
+      mapRef.current = map;
+    },
+    [],
+  );
+
+  React.useEffect(() => {
+    const panel = selectionPanelRef.current;
+    if (!panel) return;
+
+    const updateZoomControlPosition = () => {
+      setMobileZoomControlBottom(
+        window.matchMedia("(min-width: 768px)").matches
+          ? null
+          : panel.getBoundingClientRect().height + 12,
+      );
+    };
+
+    const resizeObserver = new ResizeObserver(updateZoomControlPosition);
+    resizeObserver.observe(panel);
+    window.addEventListener("resize", updateZoomControlPosition);
+    updateZoomControlPosition();
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateZoomControlPosition);
+    };
+  }, []);
 
   React.useEffect(() => {
     const generation = activeGpsGeneration;
@@ -309,6 +353,7 @@ export function EndPointStep({
             zoomControl={false}
             className="absolute inset-0 rounded-none border-0"
           >
+            <MapController onMapReady={handleMapReady} />
             {effectiveEndPoint ? (
               <>
                 <MapVisibleAreaFocus
@@ -325,6 +370,19 @@ export function EndPointStep({
               </>
             ) : null}
           </MapShell>
+          <div
+            className="absolute bottom-48 left-3 z-[1000]"
+            style={
+              mobileZoomControlBottom === null
+                ? undefined
+                : { bottom: `${mobileZoomControlBottom}px` }
+            }
+          >
+            <MapZoomControls
+              onZoomIn={() => mapRef.current?.zoomIn()}
+              onZoomOut={() => mapRef.current?.zoomOut()}
+            />
+          </div>
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
               <div
