@@ -15,10 +15,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { LocationPicker } from "@/components/map/LocationPicker";
-import { MapShell } from "@/components/map/MapShell";
-import { FormLocationMarker } from "@/components/map/FormLocationMarker";
+import { LocationMapPreview } from "@/components/map/LocationMapPreview";
 import type { LocationPoint } from "@/types/domain";
 
 export interface CustomerFormValues {
@@ -233,46 +231,19 @@ export function CustomerForm({
             </div>
 
             {location ? (
-              <div className="relative h-44 overflow-hidden rounded-lg border border-border">
-                <MapShell
-                  center={[location.latitude, location.longitude]}
-                  zoom={17}
-                  className="h-full w-full border-0"
-                >
-                  <FormLocationMarker
-                    latitude={location.latitude}
-                    longitude={location.longitude}
-                  />
-                </MapShell>
-                <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {location.label}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                        {location.address}
-                      </p>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">
-                        {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}°
-                      </p>
-                    </div>
-                    <Badge
-                      variant="secondary"
-                      className="shrink-0 bg-primary/10 text-primary"
-                    >
-                      PIN AKURAT
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <MapShell
-                preview
-                className="h-44"
-                previewLabel="Belum ada lokasi dipilih"
+              <LocationMapPreview
+                latitude={location.latitude}
+                longitude={location.longitude}
+                label={location.label}
+                address={location.address}
+                className="h-72 sm:h-80"
               />
+            ) : (
+              <div
+                className="flex h-72 items-center justify-center rounded-lg border border-border bg-[#eaefe7] text-sm text-muted-foreground sm:h-80"
+              >
+                Belum ada lokasi dipilih
+              </div>
             )}
 
             {errors.location ? (
