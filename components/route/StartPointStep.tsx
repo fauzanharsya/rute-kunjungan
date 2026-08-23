@@ -41,8 +41,20 @@ const LocationMarker = dynamic(
   { ssr: false },
 );
 
+const MapVisibleAreaFocus = dynamic(
+  () =>
+    import("@/components/map/MapVisibleAreaFocus").then(
+      (module) => module.MapVisibleAreaFocus,
+    ),
+  { ssr: false },
+);
+
 const DEFAULT_MAP_CENTER: [number, number] = [-6.2088, 106.8456];
 const DEFAULT_MAP_ZOOM = 14;
+const START_POINT_CAMERA_ADJUSTMENTS = {
+  mobile: { x: 0, y: 0 },
+  desktop: { x: 0, y: 0 },
+} as const;
 
 export interface Coordinates {
   latitude: number;
@@ -109,6 +121,7 @@ export function StartPointStep({
   const [previewPosition, setPreviewPosition] =
     React.useState<Coordinates | null>(null);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
+  const selectionPanelRef = React.useRef<HTMLDivElement>(null);
   const gpsLoadingGenerationRef = React.useRef<number | null>(null);
   const [activeGpsGeneration, setActiveGpsGeneration] = React.useState<
     number | null
@@ -374,16 +387,27 @@ export function StartPointStep({
             className="absolute inset-0 rounded-none border-0"
           >
             {mapLocation ? (
-              <LocationMarker
-                latitude={mapLocation.latitude}
-                longitude={mapLocation.longitude}
-                viewportOffsetY={180}
-              />
+              <>
+                <MapVisibleAreaFocus
+                  latitude={mapLocation.latitude}
+                  longitude={mapLocation.longitude}
+                  overlayRef={selectionPanelRef}
+                  cameraAdjustments={START_POINT_CAMERA_ADJUSTMENTS}
+                />
+                <LocationMarker
+                  latitude={mapLocation.latitude}
+                  longitude={mapLocation.longitude}
+                />
+              </>
             ) : null}
           </MapShell>
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
-              <div className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border">
+              <div
+                ref={selectionPanelRef}
+                data-map-occlusion="start-point-selection"
+                className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border"
+              >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
 
             <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
