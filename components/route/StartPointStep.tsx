@@ -11,6 +11,7 @@ import {
   Home,
   Store,
   Warehouse,
+  ChevronRight,
 } from "lucide-react";
 
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
@@ -85,6 +86,7 @@ export interface StartPointStepProps {
 }
 
 type View = "main" | "savedAddresses";
+type SavedAddressSelectionOrigin = "quick" | "picker";
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Rumah: Home,
@@ -102,6 +104,8 @@ export function StartPointStep({
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
+  const [quickSelectedAddressId, setQuickSelectedAddressId] =
+    React.useState<string | null>(null);
   const [previewPosition, setPreviewPosition] =
     React.useState<Coordinates | null>(null);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
@@ -144,6 +148,12 @@ export function StartPointStep({
     () => addresses.find(isSelectedSavedAddress)?.id,
     [addresses, isSelectedSavedAddress],
   );
+  const quickSavedAddressSelected =
+    currentStartPoint?.source === "saved_address" &&
+    selectedAddressId !== undefined &&
+    selectedAddressId === quickSelectedAddressId;
+  const savedAddressCardSelected =
+    currentStartPoint?.source === "saved_address" && !quickSavedAddressSelected;
 
   React.useEffect(() => {
     let active = true;
@@ -315,8 +325,9 @@ export function StartPointStep({
   };
 
   const handleSelectSavedAddress = React.useCallback(
-    (address: SavedAddress) => {
+    (address: SavedAddress, origin: SavedAddressSelectionOrigin) => {
       invalidateExplicitGps();
+      setQuickSelectedAddressId(origin === "quick" ? address.id : null);
       const point: LocationPoint = {
         label: address.label,
         address: address.address,
@@ -379,24 +390,39 @@ export function StartPointStep({
               Mulai rute dari mana?
             </h2>
 
-            <Button
+            <button
               type="button"
-              className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               onClick={handleGps}
               disabled={gpsActive && locationLoading}
-            >
-              {gpsActive && locationLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  Mengambil lokasi...
-                </>
-              ) : (
-                <>
-                  <LocateFixed className="h-4 w-4" aria-hidden />
-                  Gunakan GPS Saat Ini
-                </>
+              aria-pressed={currentStartPoint?.source === "gps"}
+              className={cn(
+                "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                currentStartPoint?.source === "gps"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/40 hover:bg-accent",
+                gpsActive && "opacity-70",
               )}
-            </Button>
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                {gpsActive && locationLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                ) : (
+                  <LocateFixed className="h-5 w-5" aria-hidden />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Gunakan GPS Saat Ini
+                </p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                  {gpsActive && locationLoading
+                    ? "Mengambil lokasi..."
+                    : currentStartPoint?.source === "gps"
+                      ? currentStartPoint.address
+                      : "Gunakan lokasi perangkat Anda"}
+                </p>
+              </div>
+            </button>
 
             {gpsError ? (
               <div className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
@@ -417,24 +443,25 @@ export function StartPointStep({
               <div className="mb-3 grid grid-cols-2 gap-3">
                 {addresses.slice(0, 2).map((address) => {
                   const Icon = CATEGORY_ICONS[address.category ?? ""] ?? MapPin;
-                  const selected = isSelectedSavedAddress(address);
+                  const selected =
+                    quickSavedAddressSelected && address.id === selectedAddressId;
                   return (
                     <button
                       key={address.id}
                       type="button"
-                      onClick={() => handleSelectSavedAddress(address)}
+                      onClick={() => handleSelectSavedAddress(address, "quick")}
                       aria-pressed={selected}
                       className={cn(
-                        "flex flex-col items-start gap-2 rounded-xl border bg-card p-3 text-left transition-colors",
+                        "flex min-h-16 items-center gap-2 rounded-xl border bg-card p-3 text-left transition-colors",
                         selected
                           ? "border-primary bg-primary/5"
                           : "border-border hover:border-primary/40 hover:bg-accent",
                       )}
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" aria-hidden />
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-foreground">
                           {address.label}
                         </p>
@@ -449,32 +476,58 @@ export function StartPointStep({
             ) : null}
 
             <div className="flex flex-col gap-2">
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                className={cn(
-                  "h-11 w-full rounded-xl text-sm font-semibold",
-                  currentStartPoint?.source === "saved_address" &&
-                    "border-primary bg-primary/5 text-primary",
-                )}
                 onClick={() => setView("savedAddresses")}
-              >
-                <MapPin className="h-4 w-4" aria-hidden />
-                Pilih dari Alamat Tersimpan
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
+                aria-pressed={savedAddressCardSelected}
                 className={cn(
-                  "h-11 w-full rounded-xl text-sm font-semibold",
-                  currentStartPoint?.source === "map" &&
-                    "border-primary bg-primary/5 text-primary",
+                  "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                  savedAddressCardSelected
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40 hover:bg-accent",
                 )}
-                onClick={() => setShowMapPicker(true)}
               >
-                <Search className="h-4 w-4" aria-hidden />
-                Cari Lokasi di Peta
-              </Button>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <MapPin className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    Alamat Tersimpan
+                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                    {savedAddressCardSelected
+                      ? currentStartPoint.label
+                      : "Pilih dari alamat tersimpan"}
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowMapPicker(true)}
+                aria-pressed={currentStartPoint?.source === "map"}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
+                  currentStartPoint?.source === "map"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40 hover:bg-accent",
+                )}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Search className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    Cari Lokasi di Peta
+                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                    {currentStartPoint?.source === "map"
+                      ? currentStartPoint.label || currentStartPoint.address
+                      : "Cari alamat di peta"}
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
             </div>
 
             <Button
@@ -503,8 +556,8 @@ export function StartPointStep({
           loading={loading}
           error={error}
           onRetry={() => void refresh().catch(() => undefined)}
-          selectedAddressId={selectedAddressId}
-          onSelect={handleSelectSavedAddress}
+          selectedAddressId={savedAddressCardSelected ? selectedAddressId : undefined}
+          onSelect={(address) => handleSelectSavedAddress(address, "picker")}
           onBack={() => setView("main")}
           onAddNew={() =>
             router.push(
