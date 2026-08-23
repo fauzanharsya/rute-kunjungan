@@ -6,6 +6,7 @@ import { useMap } from "react-leaflet";
 export interface MapVisibleAreaFocusProps {
   latitude: number;
   longitude: number;
+  zoom?: number;
   overlayRef: React.RefObject<HTMLElement | null>;
   cameraAdjustments?: ResponsiveCameraAdjustments;
 }
@@ -68,6 +69,7 @@ export function getVisibleAreaCenter(
 export function MapVisibleAreaFocus({
   latitude,
   longitude,
+  zoom,
   overlayRef,
   cameraAdjustments,
 }: MapVisibleAreaFocusProps) {
@@ -91,7 +93,9 @@ export function MapVisibleAreaFocus({
       const offsetX = mapRect.width / 2 - visibleCenter.x - adjustment.x;
       const offsetY = mapRect.height / 2 - visibleCenter.y - adjustment.y;
 
-      map.setView([latitude, longitude], map.getZoom(), { animate: false });
+      map.setView([latitude, longitude], zoom ?? map.getZoom(), {
+        animate: false,
+      });
       map.panBy([offsetX, offsetY], { animate: false });
     };
 
@@ -114,7 +118,7 @@ export function MapVisibleAreaFocus({
       resizeObserver.disconnect();
       window.removeEventListener("resize", scheduleFocus);
     };
-  }, [cameraAdjustments, latitude, longitude, map, overlayRef]);
+  }, [cameraAdjustments, latitude, longitude, map, overlayRef, zoom]);
 
   return null;
 }

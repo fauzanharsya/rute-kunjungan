@@ -51,6 +51,7 @@ const MapVisibleAreaFocus = dynamic(
 
 const DEFAULT_MAP_CENTER: [number, number] = [-6.2088, 106.8456];
 const DEFAULT_MAP_ZOOM = 14;
+const EXPLICIT_SELECTION_MAP_ZOOM = 17;
 const START_POINT_CAMERA_ADJUSTMENTS = {
   mobile: { x: 0, y: 0 },
   desktop: { x: 0, y: 0 },
@@ -142,6 +143,9 @@ export function StartPointStep({
     currentStartPoint,
     previewPosition,
   );
+  const mapZoom = isValidLocationPoint(currentStartPoint)
+    ? EXPLICIT_SELECTION_MAP_ZOOM
+    : DEFAULT_MAP_ZOOM;
   const canContinue = isStartPointContinueEnabled(
     currentStartPoint,
     continuePending,
@@ -382,7 +386,7 @@ export function StartPointStep({
                 ? [mapLocation.latitude, mapLocation.longitude]
                 : DEFAULT_MAP_CENTER
             }
-            zoom={DEFAULT_MAP_ZOOM}
+            zoom={mapZoom}
             zoomControl={false}
             className="absolute inset-0 rounded-none border-0"
           >
@@ -391,6 +395,7 @@ export function StartPointStep({
                 <MapVisibleAreaFocus
                   latitude={mapLocation.latitude}
                   longitude={mapLocation.longitude}
+                  zoom={mapZoom}
                   overlayRef={selectionPanelRef}
                   cameraAdjustments={START_POINT_CAMERA_ADJUSTMENTS}
                 />

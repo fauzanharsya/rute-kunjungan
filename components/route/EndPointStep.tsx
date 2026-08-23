@@ -39,8 +39,21 @@ const LocationMarker = dynamic(
   { ssr: false },
 );
 
+const MapVisibleAreaFocus = dynamic(
+  () =>
+    import("@/components/map/MapVisibleAreaFocus").then(
+      (module) => module.MapVisibleAreaFocus,
+    ),
+  { ssr: false },
+);
+
 const DEFAULT_MAP_CENTER: [number, number] = [-6.2088, 106.8456];
 const DEFAULT_MAP_ZOOM = 14;
+const EXPLICIT_SELECTION_MAP_ZOOM = 17;
+const END_POINT_CAMERA_ADJUSTMENTS = {
+  mobile: { x: 0, y: 0 },
+  desktop: { x: 0, y: 0 },
+} as const;
 
 export interface EndPointStepProps {
   onBack: () => void;
@@ -68,7 +81,9 @@ export function EndPointStep({
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
+  const [sameAsStartSelected, setSameAsStartSelected] = React.useState(false);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
+  const selectionPanelRef = React.useRef<HTMLDivElement>(null);
   const gpsLoadingGenerationRef = React.useRef<number | null>(null);
   const [activeGpsGeneration, setActiveGpsGeneration] = React.useState<
     number | null
@@ -213,12 +228,14 @@ export function EndPointStep({
 
   const handleSameAsStart = () => {
     invalidateExplicitGps();
+    setSameAsStartSelected(true);
     onSetMode("same_as_start");
   };
 
   const handleSelectSavedAddress = React.useCallback(
     (address: SavedAddress) => {
       invalidateExplicitGps();
+      setSameAsStartSelected(false);
       const point: LocationPoint = {
         label: address.label,
         address: address.address,
@@ -235,6 +252,7 @@ export function EndPointStep({
 
   const handleMapConfirm = (point: LocationPoint) => {
     invalidateExplicitGps();
+    setSameAsStartSelected(false);
     setShowMapPicker(false);
     onSetEndPoint(point);
     onSetMode("different_location");
@@ -245,6 +263,12 @@ export function EndPointStep({
     currentEndPoint,
     currentMode,
   );
+  const hasExplicitEndPoint =
+    sameAsStartSelected ||
+    (currentMode === "different_location" && currentEndPoint !== null);
+  const mapZoom = hasExplicitEndPoint
+    ? EXPLICIT_SELECTION_MAP_ZOOM
+    : DEFAULT_MAP_ZOOM;
   const canContinue = effectiveEndPoint !== null && !continuePending;
 
   const selectedAddressId = React.useMemo(() => {
@@ -281,21 +305,33 @@ export function EndPointStep({
                 ? [effectiveEndPoint.latitude, effectiveEndPoint.longitude]
                 : DEFAULT_MAP_CENTER
             }
-            zoom={DEFAULT_MAP_ZOOM}
+            zoom={mapZoom}
             zoomControl={false}
             className="absolute inset-0 rounded-none border-0"
           >
             {effectiveEndPoint ? (
-              <LocationMarker
-                latitude={effectiveEndPoint.latitude}
-                longitude={effectiveEndPoint.longitude}
-                viewportOffsetY={180}
-              />
+              <>
+                <MapVisibleAreaFocus
+                  latitude={effectiveEndPoint.latitude}
+                  longitude={effectiveEndPoint.longitude}
+                  zoom={mapZoom}
+                  overlayRef={selectionPanelRef}
+                  cameraAdjustments={END_POINT_CAMERA_ADJUSTMENTS}
+                />
+                <LocationMarker
+                  latitude={effectiveEndPoint.latitude}
+                  longitude={effectiveEndPoint.longitude}
+                />
+              </>
             ) : null}
           </MapShell>
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
-              <div className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border">
+              <div
+                ref={selectionPanelRef}
+                data-map-occlusion="end-point-selection"
+                className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border"
+              >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
 
             <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
