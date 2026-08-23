@@ -13,6 +13,10 @@ import {
   GuestStorageError,
   type GuestEnvelopeResult,
 } from "@/lib/guest/store";
+import {
+  selectStartPoint,
+  setDraftCurrentStep,
+} from "@/lib/routes/location-selection";
 
 function createDraftId(): string {
   const timestamp = Date.now().toString(36);
@@ -42,7 +46,7 @@ export interface UseRouteDraftReturn {
   /** Whether the loaded envelope had a version mismatch. */
   versionMismatch: boolean;
 
-  /** Replace the start point and advance to the "customers" step. */
+  /** Replace the start point without changing the current step. */
   setStartPoint: (point: LocationPoint) => void;
   /** Replace selected customer IDs and advance to the "end" step. */
   setSelectedCustomerIds: (ids: string[]) => void;
@@ -131,12 +135,7 @@ export function useRouteDraft(): UseRouteDraftReturn {
   const setStartPoint = useCallback(
     (point: LocationPoint) => {
       if (!draft) return;
-      updateDraft((prev) => ({
-        ...prev,
-        startPoint: point,
-        currentStep: "customers",
-        updatedAt: new Date().toISOString(),
-      }));
+      updateDraft((prev) => selectStartPoint(prev, point, new Date().toISOString()));
     },
     [draft, updateDraft],
   );
@@ -182,11 +181,7 @@ export function useRouteDraft(): UseRouteDraftReturn {
   const goToStep = useCallback(
     (step: RoutePlanDraftStep) => {
       if (!draft) return;
-      updateDraft((prev) => ({
-        ...prev,
-        currentStep: step,
-        updatedAt: new Date().toISOString(),
-      }));
+      updateDraft((prev) => setDraftCurrentStep(prev, step, new Date().toISOString()));
     },
     [draft, updateDraft],
   );

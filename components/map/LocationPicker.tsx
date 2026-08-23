@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
 import {
   MapPin,
   Search,
@@ -28,6 +29,9 @@ const MapController = dynamic(
 
 const DEFAULT_CENTER: [number, number] = [-6.2088, 106.8456];
 const DEFAULT_ZOOM = 14;
+const subscribeToClient = () => () => undefined;
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 export interface LocationPickerProps {
   open: boolean;
@@ -53,6 +57,11 @@ export function LocationPicker({
   title = "Pilih Lokasi di Peta",
   requireResolvedAddress = false,
 }: LocationPickerProps) {
+  const canUseDom = React.useSyncExternalStore(
+    subscribeToClient,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
   const mapRef = React.useRef<{
     setView: (lat: number, lng: number, zoom?: number) => void;
     zoomIn: () => void;
@@ -268,10 +277,10 @@ export function LocationPicker({
       ? reverseError
       : selectedAddress || "Geser peta untuk memilih lokasi";
 
-  if (!open) return null;
+  if (!open || !canUseDom) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background">
+  return createPortal(
+    <div className="fixed inset-0 z-[1100] flex flex-col bg-background">
       <div className="flex h-14 items-center gap-2 border-b border-border bg-card px-2">
         <button
           type="button"
@@ -461,7 +470,8 @@ export function LocationPicker({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

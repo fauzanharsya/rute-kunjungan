@@ -8,12 +8,14 @@ export interface LocationMarkerProps {
   latitude: number;
   longitude: number;
   viewportOffsetY?: number;
+  viewportZoom?: number;
 }
 
 export function LocationMarker({
   latitude,
   longitude,
   viewportOffsetY = 0,
+  viewportZoom,
 }: LocationMarkerProps) {
   const map = useMap();
   const icon = useMemo(
@@ -28,11 +30,15 @@ export function LocationMarker({
   );
 
   useEffect(() => {
-    if (viewportOffsetY === 0) return;
+    if (viewportOffsetY === 0 && viewportZoom === undefined) return;
 
-    map.setView([latitude, longitude], map.getZoom(), { animate: false });
-    map.panBy([0, viewportOffsetY], { animate: false });
-  }, [latitude, longitude, map, viewportOffsetY]);
+    map.setView([latitude, longitude], viewportZoom ?? map.getZoom(), {
+      animate: false,
+    });
+    if (viewportOffsetY !== 0) {
+      map.panBy([0, viewportOffsetY], { animate: false });
+    }
+  }, [latitude, longitude, map, viewportOffsetY, viewportZoom]);
 
   return (
     <Marker
