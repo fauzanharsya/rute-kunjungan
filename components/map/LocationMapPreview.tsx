@@ -57,7 +57,7 @@ export function LocationMapPreview({
       <MapZoomControls
         onZoomIn={() => mapRef.current?.zoomIn()}
         onZoomOut={() => mapRef.current?.zoomOut()}
-        className="absolute left-3 top-3 z-[1000]"
+        className="absolute left-3 top-3 z-10"
       />
       <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
         <div className="flex items-start gap-2">
