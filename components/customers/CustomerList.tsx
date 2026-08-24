@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingSkeleton } from "@/components/ui/loading-state";
 import { CustomerCard } from "@/components/customers/CustomerCard";
+import { CustomerActionMenu } from "@/components/customers/CustomerActionMenu";
 import type { Customer } from "@/types/domain";
 
 export interface CustomerListProps {
@@ -18,7 +19,8 @@ export interface CustomerListProps {
   onSearchChange: (query: string) => void;
   onRetry?: () => void;
   onCardClick?: (customer: Customer) => void;
-  onMoreOptions?: (customer: Customer) => void;
+  onEdit?: (customer: Customer) => void;
+  onDelete?: (customer: Customer) => void;
   className?: string;
 }
 
@@ -30,7 +32,8 @@ export function CustomerList({
   onSearchChange,
   onRetry,
   onCardClick,
-  onMoreOptions,
+  onEdit,
+  onDelete,
   className,
 }: CustomerListProps) {
   const filteredCustomers = searchQuery.trim()
@@ -97,8 +100,14 @@ export function CustomerList({
               key={customer.id}
               customer={customer}
               onClick={onCardClick ? () => onCardClick(customer) : undefined}
-              onMoreOptions={
-                onMoreOptions ? () => onMoreOptions(customer) : undefined
+              actions={
+                onEdit && onDelete ? (
+                  <CustomerActionMenu
+                    customerName={customer.name}
+                    onEdit={() => onEdit(customer)}
+                    onDelete={() => onDelete(customer)}
+                  />
+                ) : undefined
               }
             />
           ))}
