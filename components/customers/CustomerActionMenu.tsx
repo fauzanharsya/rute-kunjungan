@@ -16,6 +16,7 @@ export function CustomerActionMenu({
 }: CustomerActionMenuProps) {
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
     if (!open) return;
@@ -45,9 +46,17 @@ export function CustomerActionMenu({
       ref={containerRef}
       className="relative shrink-0"
       onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setOpen(false);
+          triggerRef.current?.focus();
+          return;
+        }
+        event.stopPropagation();
+      }}
     >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-label={`Opsi lainnya untuk ${customerName}`}
