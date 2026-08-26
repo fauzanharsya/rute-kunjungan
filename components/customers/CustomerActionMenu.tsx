@@ -60,7 +60,6 @@ export function CustomerActionMenu({
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-label={`Opsi lainnya untuk ${customerName}`}
-        aria-haspopup="menu"
         aria-expanded={open}
         className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
@@ -68,14 +67,9 @@ export function CustomerActionMenu({
       </button>
 
       {open ? (
-        <div
-          role="menu"
-          aria-label={`Aksi untuk ${customerName}`}
-          className="absolute right-0 top-11 z-30 min-w-36 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-lg"
-        >
+        <div className="absolute right-0 top-11 z-30 min-w-36 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-lg">
           <button
             type="button"
-            role="menuitem"
             onClick={() => runAction(onEdit)}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:bg-accent"
           >
@@ -84,7 +78,6 @@ export function CustomerActionMenu({
           </button>
           <button
             type="button"
-            role="menuitem"
             onClick={() => runAction(onDelete)}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:bg-destructive/10"
           >
