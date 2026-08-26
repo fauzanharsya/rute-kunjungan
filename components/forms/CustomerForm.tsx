@@ -235,7 +235,7 @@ export function CustomerForm({
                 latitude={location.latitude}
                 longitude={location.longitude}
                 label={location.label}
-                address={location.address}
+                address={address}
                 className="h-72 sm:h-80"
               />
             ) : (
