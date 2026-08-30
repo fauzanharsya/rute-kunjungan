@@ -1,0 +1,8 @@
+ALTER TABLE public._prisma_migrations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.saved_addresses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vehicle_fuel_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.route_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.route_stop_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.guest_import_receipts ENABLE ROW LEVEL SECURITY;
