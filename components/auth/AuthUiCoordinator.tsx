@@ -66,6 +66,7 @@ export function AuthUiCoordinator() {
       return;
     }
     if (status !== "authenticated" || !user) return;
+    if (!isMainRoute(pathname)) return;
     if (promptedUserRef.current === user.id) return;
 
     promptedUserRef.current = user.id;
@@ -82,7 +83,7 @@ export function AuthUiCoordinator() {
     return () => {
       active = false;
     };
-  }, [status, user]);
+  }, [pathname, status, user]);
 
   const handleImport = async () => {
     if (
@@ -170,7 +171,7 @@ export function AuthUiCoordinator() {
   return (
     <>
       <GuestImportPrompt
-        open={importUserId !== null}
+        open={importUserId !== null && isMainRoute(pathname)}
         importing={importing}
         error={importError}
         onImport={() => void handleImport()}
