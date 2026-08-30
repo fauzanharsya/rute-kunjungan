@@ -305,7 +305,7 @@ Data OSRM hanya mencakup Jabodetabek. Route lookup untuk lokasi di luar area ter
 Pastikan versi pnpm tepat:
 
 ```bash
-node --version   # harus >= 20.9.0
+node --version   # harus 24.19.0
 pnpm --version   # harus 9.15.9
 ```
 
