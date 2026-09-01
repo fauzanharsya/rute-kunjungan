@@ -239,7 +239,9 @@ export default function CustomerDetailPage({
                   <LocationMapPreview
                     latitude={customer.latitude}
                     longitude={customer.longitude}
-                    className="h-40"
+                    label={customer.name}
+                    address={customer.address}
+                    className="h-72 sm:h-80"
                   />
 
                   <Button
