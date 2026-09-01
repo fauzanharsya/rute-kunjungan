@@ -182,7 +182,7 @@ export default function ProfilPage() {
                       <Button
                         asChild
                         variant="outline"
-                        className="h-11 rounded-lg border-primary font-semibold text-primary hover:bg-primary/5 hover:text-primary"
+                        className="h-11 rounded-lg border-primary font-semibold text-primary hover:bg-primary/10 hover:text-primary"
                       >
                         <Link href="/register">
                           <UserPlus className="h-4 w-4" aria-hidden />
@@ -205,10 +205,10 @@ export default function ProfilPage() {
           <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Profil &amp; Usaha
           </h3>
-          <Card className="border-border p-0">
+          <Card className="overflow-hidden border-border p-0">
             <Link
               href="/profil/edit"
-              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-14 items-center gap-3 px-4 py-3 text-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Pencil className="h-4 w-4" aria-hidden />
@@ -225,10 +225,10 @@ export default function ProfilPage() {
           <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Pengaturan
           </h3>
-          <Card className="border-border p-0">
+          <Card className="overflow-hidden border-border p-0">
             <Link
               href="/pengaturan"
-              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-14 items-center gap-3 px-4 py-3 text-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Car className="h-4 w-4" aria-hidden />
@@ -241,7 +241,7 @@ export default function ProfilPage() {
             <div className="mx-4 border-t border-border" />
             <Link
               href="/profil/alamat"
-              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-14 items-center gap-3 px-4 py-3 text-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <MapPin className="h-4 w-4" aria-hidden />
@@ -268,7 +268,7 @@ export default function ProfilPage() {
                 type="button"
                 variant="outline"
                 disabled={loggingOut}
-                className="h-14 w-full rounded-xl border-destructive text-base font-semibold text-destructive hover:bg-destructive/5"
+                className="h-14 w-full rounded-xl border-destructive text-base font-semibold text-destructive hover:bg-destructive/5 hover:text-destructive"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
                 {logoutLabel}
