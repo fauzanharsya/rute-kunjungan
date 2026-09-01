@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingSkeleton } from "@/components/ui/loading-state";
 import { CustomerCard } from "@/components/customers/CustomerCard";
-import { CustomerActionMenu } from "@/components/customers/CustomerActionMenu";
+import { CustomerActionMenu } from "@/components/customers/customer-action-menu";
 import type { Customer } from "@/types/domain";
 
 export interface CustomerListProps {
