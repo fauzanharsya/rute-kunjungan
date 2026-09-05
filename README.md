@@ -196,7 +196,13 @@ Dari Supabase dashboard, buka **Project Settings → API**:
 
 1. Di dashboard Supabase, buka **Authentication → Providers**.
 2. Pastikan **Email** auth sudah enabled (default).
-3. Untuk development lokal, tambahkan `http://localhost:3000/auth/callback` ke **Redirect URLs** di **Authentication → Settings**.
+3. Di **Authentication → URL Configuration → Redirect URLs**, tambahkan URL eksak berikut untuk development lokal:
+   - `http://localhost:3000/auth/callback`
+   - `http://localhost:3000/auth/callback/recovery`
+4. Untuk production, tambahkan URL eksak yang sama menggunakan origin aplikasi production, misalnya:
+   - `https://your-app.example.com/auth/callback`
+   - `https://your-app.example.com/auth/callback/recovery`
+5. Ganti hanya origin placeholder production dengan domain aplikasi yang sebenarnya. Jangan gunakan wildcard domain atau path yang luas untuk callback autentikasi.
 
 ---
 

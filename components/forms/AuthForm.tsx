@@ -6,9 +6,6 @@ import {
   User,
   Mail,
   Lock,
-  Eye,
-  EyeOff,
-  ArrowLeft,
   LogIn,
   UserPlus,
   Loader2,
@@ -17,9 +14,18 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { MapPinned } from "lucide-react";
+import {
+  AuthFormBody,
+  AuthFormField,
+  AuthFormShell,
+  AuthPasswordToggle,
+  AuthStatePanel,
+  authInputClassName,
+  authPasswordInputClassName,
+  authPrimaryButtonClassName,
+  getAuthFieldErrorId,
+} from "@/components/forms/AuthFormShell";
 
 export type AuthMode = "login" | "register";
 
@@ -92,69 +98,38 @@ export function AuthForm({
     });
   };
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else if (backHref) {
-      window.location.assign(backHref);
-    }
-  };
-
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <div className="relative flex flex-col items-center gap-2 px-5 pt-12 pb-8">
-          {isLogin ? (
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label="Kembali"
-              className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-            </button>
-          ) : null}
-
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
-            <MapPinned className="h-10 w-10" aria-hidden />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-primary">
-            RuteKunjungan
-          </h1>
-
-          <div className="mt-4 text-center">
-            <h2 className="text-xl font-bold tracking-tight text-foreground">
-              {isLogin ? "Masuk" : "Daftar Akun Baru"}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {isLogin
-                ? "Selamat datang kembali! Silakan masuk ke akun Anda."
-                : "Bergabunglah untuk merencanakan rute kunjungan yang lebih efisien."}
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col px-5 pb-8">
+    <AuthFormShell
+      title={isLogin ? "Masuk" : "Daftar Akun Baru"}
+      description={
+        isLogin
+          ? "Selamat datang kembali! Silakan masuk ke akun Anda."
+          : "Bergabunglah untuk merencanakan rute kunjungan yang lebih efisien."
+      }
+      showBack={isLogin}
+      onBack={onBack}
+      backHref={backHref}
+    >
+      <AuthFormBody onSubmit={handleSubmit}>
           {confirmationRequired ? (
-            <div
-              className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-primary/20 bg-primary/5 px-6 py-10 text-center"
-              role="status"
-              aria-live="polite"
+            <AuthStatePanel
+              icon={<MailCheck className="h-7 w-7" aria-hidden />}
+              title="Periksa Email Anda"
+              action={
+                <Button
+                  asChild
+                  variant="outline"
+                  className="mt-6 h-12 rounded-full px-6"
+                >
+                  <Link href="/login">Kembali ke Masuk</Link>
+                </Button>
+              }
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <MailCheck className="h-7 w-7" aria-hidden />
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-foreground">
-                Periksa Email Anda
-              </h3>
-              <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+              <p>
                 Tautan konfirmasi telah dikirim. Konfirmasikan email Anda untuk
                 mengaktifkan akun, lalu masuk kembali.
               </p>
-              <Button asChild variant="outline" className="mt-6 h-12 rounded-full px-6">
-                <Link href="/login">Kembali ke Masuk</Link>
-              </Button>
-            </div>
+            </AuthStatePanel>
           ) : (
             <>
               {formError ? (
@@ -168,7 +143,7 @@ export function AuthForm({
               ) : null}
               <div className="flex flex-col gap-5">
             {!isLogin ? (
-              <FormField
+              <AuthFormField
                 htmlFor="auth-full-name"
                 label="Nama Lengkap"
                 error={errors.fullName}
@@ -178,16 +153,23 @@ export function AuthForm({
                   id="auth-full-name"
                   name="fullName"
                   type="text"
+                  autoComplete="name"
                   placeholder="Masukkan nama lengkap Anda"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   disabled={submitting}
-                  className="h-14 rounded-lg pl-10"
+                  aria-invalid={Boolean(errors.fullName)}
+                  aria-describedby={
+                    errors.fullName
+                      ? getAuthFieldErrorId("auth-full-name")
+                      : undefined
+                  }
+                  className={authInputClassName}
                 />
-              </FormField>
+              </AuthFormField>
             ) : null}
 
-            <FormField
+            <AuthFormField
               htmlFor="auth-email"
               label="Email"
               error={errors.email}
@@ -197,15 +179,20 @@ export function AuthForm({
                 id="auth-email"
                 name="email"
                 type="email"
+                autoComplete="email"
                 placeholder="contoh@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={submitting}
-                className="h-14 rounded-lg pl-10"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={
+                  errors.email ? getAuthFieldErrorId("auth-email") : undefined
+                }
+                className={authInputClassName}
               />
-            </FormField>
+            </AuthFormField>
 
-            <FormField
+            <AuthFormField
               htmlFor="auth-password"
               label="Kata Sandi"
               error={errors.password}
@@ -215,29 +202,29 @@ export function AuthForm({
                 id="auth-password"
                 name="password"
                 type={showPassword ? "text" : "password"}
+                autoComplete={isLogin ? "current-password" : "new-password"}
                 placeholder={isLogin ? "Masukkan kata sandi" : "Minimal 8 karakter"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
-                className="h-14 rounded-lg pl-10 pr-10"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password
+                    ? getAuthFieldErrorId("auth-password")
+                    : undefined
+                }
+                className={authPasswordInputClassName}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((s) => !s)}
+              <AuthPasswordToggle
+                shown={showPassword}
+                onToggle={() => setShowPassword((shown) => !shown)}
                 disabled={submitting}
-                aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden />
-                )}
-              </button>
-            </FormField>
+                controls="auth-password"
+              />
+            </AuthFormField>
 
             {!isLogin ? (
-              <FormField
+              <AuthFormField
                 htmlFor="auth-confirm-password"
                 label="Konfirmasi Kata Sandi"
                 error={errors.confirmPassword}
@@ -247,36 +234,34 @@ export function AuthForm({
                   id="auth-confirm-password"
                   name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
                   placeholder="Ulangi kata sandi"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={submitting}
-                  className="h-14 rounded-lg pl-10 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((s) => !s)}
-                  disabled={submitting}
-                  aria-label={
-                    showConfirmPassword
-                      ? "Sembunyikan kata sandi"
-                      : "Tampilkan kata sandi"
+                  aria-invalid={Boolean(errors.confirmPassword)}
+                  aria-describedby={
+                    errors.confirmPassword
+                      ? getAuthFieldErrorId("auth-confirm-password")
+                      : undefined
                   }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden />
-                  )}
-                </button>
-              </FormField>
+                  className={authPasswordInputClassName}
+                />
+                <AuthPasswordToggle
+                  shown={showConfirmPassword}
+                  onToggle={() =>
+                    setShowConfirmPassword((shown) => !shown)
+                  }
+                  disabled={submitting}
+                  controls="auth-confirm-password"
+                />
+              </AuthFormField>
             ) : null}
 
             {isLogin ? (
               <div className="flex justify-end">
                 <Link
-                  href="/login"
+                  href="/forgot-password"
                   className="text-sm font-semibold text-primary hover:underline"
                 >
                   Lupa password?
@@ -287,7 +272,7 @@ export function AuthForm({
             <Button
               type="submit"
               disabled={submitting}
-              className="h-14 rounded-full text-base font-semibold shadow-[0_4px_6px_rgba(0,106,53,0.2)]"
+              className={authPrimaryButtonClassName}
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -342,41 +327,8 @@ export function AuthForm({
               </div>
             </>
           )}
-        </form>
-      </div>
-    </div>
-  );
-}
-
-interface FormFieldProps {
-  htmlFor: string;
-  label: string;
-  error?: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}
-
-function FormField({ htmlFor, label, error, icon, children }: FormFieldProps) {
-  return (
-    <div className="space-y-2">
-      <Label
-        htmlFor={htmlFor}
-        className="text-xs font-semibold uppercase tracking-wide text-foreground"
-      >
-        {label}
-      </Label>
-      <div className="relative">
-        {icon ? (
-          <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-            {icon}
-          </div>
-        ) : null}
-        {children}
-      </div>
-      {error ? (
-        <p className="text-xs text-destructive">{error}</p>
-      ) : null}
-    </div>
+      </AuthFormBody>
+    </AuthFormShell>
   );
 }
 
