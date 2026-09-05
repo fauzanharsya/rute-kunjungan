@@ -92,11 +92,6 @@ export default function EditPelangganPage({
       <div
         className={`mx-auto flex w-full ${getShellWidthClass("form")} flex-1 flex-col`}
       >
-        <div className="px-5">
-          <p className="mb-2 mt-1 text-xs text-muted-foreground">
-            Perbarui informasi pelanggan
-          </p>
-        </div>
         <main className="flex flex-1 flex-col px-5">
           {!customerId || !ready || loading ? (
             <LoadingState label="Memuat data pelanggan..." />

@@ -8,11 +8,24 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CustomerList } from "@/components/customers/CustomerList";
 import { useCustomers } from "@/hooks/use-customers";
 import type { Customer } from "@/types/domain";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function PelangganPage() {
   const router = useRouter();
-  const { customers, loading, ready, error, refresh } = useCustomers();
+  const { customers, loading, ready, error, refresh, deleteCustomer } = useCustomers();
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [customerToDelete, setCustomerToDelete] = React.useState<Customer | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
 
   const handleCardClick = (customer: Customer) => {
     router.push(`/pelanggan/${customer.id}`);
@@ -20,6 +33,24 @@ export default function PelangganPage() {
 
   const handleAdd = () => {
     router.push("/pelanggan/tambah");
+  };
+
+  const handleDelete = async () => {
+    if (!customerToDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteCustomer(customerToDelete.id);
+      setCustomerToDelete(null);
+    } catch (deleteFailure) {
+      setDeleteError(
+        deleteFailure instanceof Error
+          ? deleteFailure.message
+          : "Pelanggan belum berhasil dihapus.",
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -51,8 +82,53 @@ export default function PelangganPage() {
         onSearchChange={setSearchQuery}
         onRetry={() => void refresh().catch(() => undefined)}
         onCardClick={handleCardClick}
-        onMoreOptions={handleCardClick}
+        onEdit={(customer) => router.push(`/pelanggan/${customer.id}/edit`)}
+        onDelete={(customer) => {
+          setDeleteError(null);
+          setCustomerToDelete(customer);
+        }}
       />
+
+      <AlertDialog
+        open={customerToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setCustomerToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Pelanggan</AlertDialogTitle>
+            <AlertDialogDescription>
+              Apakah Anda yakin ingin menghapus pelanggan{" "}
+              <span className="font-semibold text-foreground">
+                {customerToDelete?.name}
+              </span>
+              ? Tindakan ini tidak dapat dibatalkan.
+              {deleteError ? (
+                <span role="alert" className="mt-3 block font-medium text-destructive">
+                  {deleteError}
+                </span>
+              ) : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDelete();
+              }}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? "Menghapus..." : "Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }
