@@ -164,7 +164,7 @@ Mengapa dipisah antara `.env` dan `.env.local`?
 | File | Dibaca oleh | Isi |
 |------|-------------|-----|
 | `.env` | Prisma CLI dan Next.js runtime | `DATABASE_URL`, `DIRECT_URL` |
-| `.env.local` | Next.js runtime (`next dev`, `next build`) | `NEXT_PUBLIC_*`, `SUPABASE_SERVICE_ROLE_KEY`, `OSRM_BASE_URL`, `NOMINATIM_BASE_URL` |
+| `.env.local` | Next.js runtime (`next dev`, `next build`) | `NEXT_PUBLIC_*`, `SUPABASE_SERVICE_ROLE_KEY`, `OSRM_BASE_URL`, `NOMINATIM_BASE_URL`, `NOMINATIM_CONTACT_EMAIL` (opsional) |
 
 Prisma CLI project ini membaca `.env`, bukan `.env.local`. Next.js membaca keduanya dan memprioritaskan `.env.local`; karena itu jangan menaruh key kosong atau duplikat yang berbeda di kedua file.
 

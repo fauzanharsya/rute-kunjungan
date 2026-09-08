@@ -54,4 +54,10 @@ export const env = {
   get nominatimBaseUrl(): string {
     return requireEnv("NOMINATIM_BASE_URL");
   },
+
+  get nominatimContactEmail(): string {
+    return (
+      process.env.NOMINATIM_CONTACT_EMAIL?.trim() || "contact@rutekunjungan.com"
+    );
+  },
 };

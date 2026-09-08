@@ -6,7 +6,7 @@ import {
 } from "@/lib/api/response";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+  const { searchParams, origin } = new URL(request.url);
   const query = searchParams.get("q");
   const limit = Number.parseInt(searchParams.get("limit") ?? "5", 10);
 
@@ -17,8 +17,15 @@ export async function GET(request: Request) {
   }
 
   try {
-    const results = await searchNominatim(query, Number.isNaN(limit) ? 5 : limit);
-    return successResponse(results);
+    const results = await searchNominatim(
+      query,
+      Number.isNaN(limit) ? 5 : limit,
+      undefined,
+      origin
+    );
+    const response = successResponse(results);
+    response.headers.set("Cache-Control", "public, max-age=3600, s-maxage=86400");
+    return response;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Gagal melakukan pencarian geocode.";

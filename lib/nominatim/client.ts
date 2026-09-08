@@ -28,11 +28,13 @@ interface NominatimReverseRaw {
   lon: string;
 }
 
-const NOMINATIM_HEADERS = {
-  Accept: "application/json",
-  "User-Agent": "RuteKunjungan/0.1 (local development; contact: developer@rutekunjungan.local)",
-  Referer: "http://localhost:3000",
-};
+function buildNominatimHeaders(referer: string): Record<string, string> {
+  return {
+    Accept: "application/json",
+    "User-Agent": `RuteKunjungan/0.1 (contact: ${env.nominatimContactEmail})`,
+    Referer: referer,
+  };
+}
 
 function buildNominatimError(message: string): Error {
   return new Error(message);
@@ -52,7 +54,8 @@ function parseLatLng(lat: string, lon: string): { latitude: number; longitude: n
 export async function searchNominatim(
   query: string,
   limit = 5,
-  baseUrl = env.nominatimBaseUrl
+  baseUrl = env.nominatimBaseUrl,
+  referer = "https://rutekunjungan.com"
 ): Promise<NominatimSearchResult[]> {
   const trimmed = query.trim();
   if (trimmed.length === 0) {
@@ -67,7 +70,7 @@ export async function searchNominatim(
 
   const response = await fetch(url.toString(), {
     method: "GET",
-    headers: NOMINATIM_HEADERS,
+    headers: buildNominatimHeaders(referer),
   });
 
   if (!response.ok) {
@@ -96,7 +99,8 @@ export async function searchNominatim(
 export async function reverseNominatim(
   latitude: number,
   longitude: number,
-  baseUrl = env.nominatimBaseUrl
+  baseUrl = env.nominatimBaseUrl,
+  referer = "https://rutekunjungan.com"
 ): Promise<NominatimReverseResult | null> {
   const url = new URL(`${baseUrl}/reverse`);
   url.searchParams.set("format", "jsonv2");
@@ -106,7 +110,7 @@ export async function reverseNominatim(
 
   const response = await fetch(url.toString(), {
     method: "GET",
-    headers: NOMINATIM_HEADERS,
+    headers: buildNominatimHeaders(referer),
   });
 
   if (!response.ok) {
