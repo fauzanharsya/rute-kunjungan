@@ -7,7 +7,7 @@ import {
 } from "@/lib/api/response";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+  const { searchParams, origin } = new URL(request.url);
   const latParam = searchParams.get("lat");
   const lngParam = searchParams.get("lng");
 
@@ -27,13 +27,15 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await reverseNominatim(latitude, longitude);
+    const result = await reverseNominatim(latitude, longitude, undefined, origin);
 
     if (!result) {
       return notFoundError("Tidak ditemukan alamat untuk koordinat tersebut.");
     }
 
-    return successResponse(result);
+    const response = successResponse(result);
+    response.headers.set("Cache-Control", "public, max-age=3600, s-maxage=86400");
+    return response;
   } catch (error) {
     const message =
       error instanceof Error
