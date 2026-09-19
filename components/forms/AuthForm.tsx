@@ -44,6 +44,8 @@ export interface AuthFormProps {
   submitting?: boolean;
   formError?: string | null;
   confirmationRequired?: boolean;
+  onGoogleSignIn?: () => void | Promise<void>;
+  googleSubmitting?: boolean;
 }
 
 export function AuthForm({
@@ -54,6 +56,8 @@ export function AuthForm({
   submitting = false,
   formError,
   confirmationRequired = false,
+  onGoogleSignIn,
+  googleSubmitting = false,
 }: AuthFormProps) {
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -89,7 +93,8 @@ export function AuthForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting || confirmationRequired || !validate()) return;
+    if (submitting || googleSubmitting || confirmationRequired || !validate())
+      return;
     await onSubmit({
       fullName: isLogin ? undefined : fullName.trim(),
       email: email.trim(),
@@ -271,7 +276,7 @@ export function AuthForm({
 
             <Button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || googleSubmitting}
               className={authPrimaryButtonClassName}
             >
               {submitting ? (
@@ -291,28 +296,34 @@ export function AuthForm({
             </Button>
           </div>
 
-          {isLogin ? (
-            <>
-              <div className="my-6 flex items-center gap-4">
-                <Separator className="flex-1" />
-                <span className="text-xs font-semibold tracking-wide text-muted-foreground">
-                  atau
-                </span>
-                <Separator className="flex-1" />
-              </div>
+          <div className="my-6 flex items-center gap-4">
+            <Separator className="flex-1" />
+            <span className="text-xs font-semibold tracking-wide text-muted-foreground">
+              atau
+            </span>
+            <Separator className="flex-1" />
+          </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                aria-label="Masuk dengan Google belum tersedia"
-                className="h-14 rounded-full border-primary text-base font-semibold text-primary hover:bg-primary/5"
-              >
-                <GoogleIcon className="h-5 w-5" aria-hidden />
-                Masuk dengan Google
-              </Button>
-            </>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting || googleSubmitting || !onGoogleSignIn}
+            aria-busy={googleSubmitting}
+            aria-label={isLogin ? "Masuk dengan Google" : "Daftar dengan Google"}
+            onClick={() => void onGoogleSignIn?.()}
+            className="h-14 rounded-full border-primary text-base font-semibold text-primary hover:bg-primary/5"
+          >
+            {googleSubmitting ? (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+            ) : (
+              <GoogleIcon className="h-5 w-5" aria-hidden />
+            )}
+            {googleSubmitting
+              ? "Menghubungkan..."
+              : isLogin
+                ? "Masuk dengan Google"
+                : "Daftar dengan Google"}
+          </Button>
 
               <div className="mt-8 border-t border-border pt-6 text-center">
             <p className="text-sm text-muted-foreground">

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { AuthForm, type AuthFormValues } from "@/components/forms/AuthForm";
 import { resolveAuthCallbackRedirect } from "@/lib/auth/callback";
-import { signInWithPassword } from "@/lib/auth/client";
+import { signInWithGoogle, signInWithPassword } from "@/lib/auth/client";
 import { refreshSessionAfterAuthentication } from "@/lib/auth/form-flow";
 
 export default function LoginPage() {
@@ -22,6 +22,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const { refresh } = useAuthSession();
   const [submitting, setSubmitting] = React.useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
   const redirectTarget = resolveAuthCallbackRedirect(searchParams.get("next"));
   const authError = searchParams.get("authError");
@@ -61,10 +62,32 @@ function LoginContent() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    if (submitting || googleSubmitting) return;
+    setGoogleSubmitting(true);
+    setFormError(null);
+
+    try {
+      const { error } = await signInWithGoogle({
+        next: searchParams.get("next"),
+      });
+      if (error) {
+        setFormError("Belum berhasil masuk dengan Google. Silakan coba lagi.");
+        return;
+      }
+    } catch {
+      setFormError("Belum berhasil masuk dengan Google. Silakan coba lagi.");
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  };
+
   return (
     <AuthForm
       mode="login"
       onSubmit={handleSubmit}
+      onGoogleSignIn={handleGoogleSignIn}
+      googleSubmitting={googleSubmitting}
       backHref="/"
       submitting={submitting}
       formError={formError ?? callbackError}
