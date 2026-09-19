@@ -1,6 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { User, Session } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
+import { resolveAuthCallbackRedirect } from "@/lib/auth/callback";
 import {
   buildPasswordRecoveryRedirectUrl,
   sanitizePasswordRecoveryError,
@@ -49,6 +50,19 @@ export type PasswordRecoveryCompletionResult =
       signedOut: false;
       error: PasswordRecoveryError;
     };
+
+export interface GoogleSignInAuthClient {
+  signInWithOAuth: (credentials: {
+    provider: "google";
+    options: { redirectTo: string };
+  }) => Promise<{ error: unknown }>;
+}
+
+export interface GoogleSignInOptions {
+  next?: string | null;
+  origin?: string;
+  authClient?: GoogleSignInAuthClient;
+}
 
 export interface PasswordResetRequestOptions {
   origin?: string;
@@ -191,6 +205,25 @@ export async function completePasswordRecovery(
       error: sanitizePasswordRecoveryError(error, "sign-out"),
     };
   }
+}
+
+export async function signInWithGoogle(
+  options: GoogleSignInOptions = {},
+): Promise<{ error: unknown }> {
+  const origin = options.origin ?? browserOrigin();
+  const callback = new URL("/auth/callback", origin);
+  const next = options.next;
+  if (next && resolveAuthCallbackRedirect(next) === next) {
+    callback.searchParams.set("next", next);
+  }
+  const redirectTo = callback.toString();
+  const authClient =
+    options.authClient ?? createSupabaseBrowserClient().auth;
+  const { error } = await authClient.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo },
+  });
+  return { error };
 }
 
 export async function signInWithPassword(email: string, password: string) {
