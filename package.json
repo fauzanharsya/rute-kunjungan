@@ -12,7 +12,9 @@
     "lint:fix": "eslint --fix .",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/**/*.test.ts",
-    "prisma": "prisma"
+    "prisma": "prisma",
+    "prepare": "husky",
+    "deployer:dev": "tsx scripts/deploy-dev.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",
@@ -35,6 +37,7 @@
     "tailwind-merge": "^3.2.0"
   },
   "devDependencies": {
+    "@clack/prompts": "^1.8.1",
     "@tailwindcss/postcss": "^4.3.2",
     "@types/leaflet": "^1.9.17",
     "@types/node": "^22.14.1",
@@ -43,6 +46,7 @@
     "autoprefixer": "^10.4.21",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.2.10",
+    "husky": "^9.1.7",
     "postcss": "^8.5.3",
     "prisma": "^6.5.0",
     "tailwindcss": "^4.1.4",
