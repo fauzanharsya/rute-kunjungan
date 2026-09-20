@@ -2067,3 +2067,82 @@ USER INBOX
 ```
 
 Dokumentasi ini mencerminkan kondisi deployment proyek **RuteKunjungan** yang benar-benar digunakan, termasuk perubahan dari akses OSRM melalui public IP menjadi **Cloudflare Tunnel**, penggunaan **Brevo sebagai SMTP Supabase**, serta pemindahan DNS domain dari **Domainesia ke Cloudflare**.
+
+---
+
+# 45. Branch Preview & Deployment Guardrails
+
+> **Ditambahkan September 2026.** Bagian ini menjelaskan alur kerja deployment berbasis branch preview menggunakan `vercel.json`, hook pre-push, dan skrip `pnpm deployer:dev`.
+
+## 45.1 `vercel.json` — `git.deploymentEnabled`
+
+Vercel membaca `vercel.json` untuk menentukan branch mana yang di-build dan di-deploy. Konfigurasi yang dipakai:
+
+```json
+{
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "dev-1": true,
+      "dev-2": true
+    }
+  }
+}
+```
+
+Artinya:
+
+- Hanya `main`, `dev-1`, dan `dev-2` yang di-build dan di-deploy.
+- Semua branch lain (pola `**`) di-skip, sehingga push ke branch fitur tidak memicu preview otomatis.
+
+Presedensi aturan bersifat **OR**: jika sebuah branch cocok dengan beberapa aturan dan minimal satu aturan bernilai `true`, maka deployment terjadi. Sebagai contoh, `dev-1` cocok dengan pola `**` (bernilai `false`) sekaligus aturan `"dev-1": true`; karena ada satu nilai `true`, `dev-1` tetap di-deploy.
+
+## 45.2 Fungsi `dev-1` dan `dev-2`
+
+`dev-1` dan `dev-2` adalah **branch preview sekali pakai (ephemeral)** yang dipakai **bergantian** oleh 2 orang (owner + 1 collaborator).
+
+Keduanya:
+
+- Boleh ditimpa bebas (di-force-push) karena sifatnya sementara.
+- Dipakai untuk melihat hasil build/deploy sebelum kode masuk `main`.
+- Tidak boleh dianggap sebagai source of truth.
+
+## 45.3 LARANGAN: Jangan Merge `dev-1`/`dev-2` ke `main`
+
+**JANGAN** merge `dev-1` atau `dev-2` balik ke `main`.
+
+Alasannya: history kedua branch tersebut menyimpang karena terus-menerus di-force-push. Merging branch yang di-force-push akan membawa history yang kacau ke `main`.
+
+Kode masuk `main` **HANYA** lewat Pull Request dari branch fitur. Alur yang benar:
+
+```text
+branch fitur → push (tanpa preview otomatis) → PR → merge ke main
+```
+
+## 45.4 Alur Kerja Baru
+
+1. Buat branch fitur (mis. `feat/...`).
+2. Push branch fitur. Karena `vercel.json` men-skip semua branch selain `main`/`dev-1`/`dev-2`, **tidak ada preview otomatis**.
+3. Jika butuh preview, jalankan `pnpm deployer:dev` lalu pilih `dev-1` atau `dev-2`. Skrip ini akan menampilkan info branch target, meminta konfirmasi, lalu melakukan push (force-push jika branch target sudah ada).
+4. Setelah preview selesai diuji, buka Pull Request dari branch fitur ke `main`.
+
+## 45.5 Hook Pre-push
+
+Saat `git push` dijalankan, hook pre-push otomatis menjalankan:
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+Jika salah satu gagal, push dibatalkan.
+
+Escape hatch untuk kondisi mendesak:
+
+```bash
+git push --no-verify
+```
+
+## 45.6 Catatan Status Check GitHub dari Vercel
+
+Status check GitHub dari Vercel tetap diposting walau deployment di-skip. Dengan demikian PR tidak akan macet menunggu status check yang tidak pernah selesai.
