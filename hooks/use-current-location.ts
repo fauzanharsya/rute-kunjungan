@@ -6,7 +6,7 @@ export interface UseCurrentLocationReturn {
   /** True while the browser is fetching the position. */
   loading: boolean;
   /** The last successfully obtained position, or null. */
-  position: { latitude: number; longitude: number } | null;
+  position: { latitude: number; longitude: number; accuracy: number | null } | null;
   /** A human-readable error message, or null. */
   error: string | null;
   /** True only when the user explicitly denied permission. */
@@ -24,6 +24,7 @@ type GeolocationState =
       status: "success";
       latitude: number;
       longitude: number;
+      accuracy: number | null;
     }
   | {
       status: "error";
@@ -97,6 +98,9 @@ export function useCurrentLocation(): UseCurrentLocationReturn {
           status: "success",
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
+          accuracy: Number.isFinite(position.coords.accuracy) && position.coords.accuracy > 0
+            ? position.coords.accuracy
+            : null,
         });
       },
       (error) => {
@@ -117,7 +121,7 @@ export function useCurrentLocation(): UseCurrentLocationReturn {
     loading: state.status === "loading",
     position:
       state.status === "success"
-        ? { latitude: state.latitude, longitude: state.longitude }
+        ? { latitude: state.latitude, longitude: state.longitude, accuracy: state.accuracy }
         : null,
     error: state.status === "error" ? state.reason : null,
     permissionDenied:

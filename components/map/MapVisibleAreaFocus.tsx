@@ -1,7 +1,28 @@
 "use client";
 
 import * as React from "react";
+import L from "leaflet";
 import { useMap } from "react-leaflet";
+
+import {
+  getFocusPanOffset,
+  getVisibleAreaCenter,
+} from "@/lib/map/visible-area";
+import {
+  markAppCameraMove,
+  shouldRecenter,
+  type CameraOwnershipStore,
+  type CameraRecenterTrigger,
+} from "@/lib/map/camera-ownership";
+import {
+  preferFocusTrigger,
+  resolveExplicitFocusTrigger,
+  resolveFocusTrigger,
+  type FocusSnapshot,
+} from "@/lib/map/focus-request";
+
+export { getVisibleAreaCenter };
+export type { VisibleAreaRectangle } from "@/lib/map/visible-area";
 
 export interface MapVisibleAreaFocusProps {
   latitude: number;
@@ -9,6 +30,17 @@ export interface MapVisibleAreaFocusProps {
   zoom?: number;
   overlayElement: HTMLElement | null;
   cameraAdjustments?: ResponsiveCameraAdjustments;
+  focusToken?: number;
+  locateToken?: number;
+  locatePosition?: { latitude: number; longitude: number } | null;
+  autoGpsPosition?: { latitude: number; longitude: number } | null;
+  autoGpsToken?: number;
+  selectionToken?: number;
+  focusPolicy?: "automatic" | "explicit";
+  initialFocusRequest?: "selection" | "app" | null;
+  onFocusComplete?: (trigger: "selection" | "locate" | "app" | "settle", token: number) => void;
+  hasFocusTarget?: boolean;
+  ownershipStore?: React.RefObject<CameraOwnershipStore>;
 }
 
 export interface CameraAdjustment {
@@ -21,50 +53,10 @@ export interface ResponsiveCameraAdjustments {
   desktop: CameraAdjustment;
 }
 
-interface Rectangle {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
-
-export function getVisibleAreaCenter(
-  mapRect: Rectangle,
-  overlayRect: Rectangle | null,
-): { x: number; y: number } {
-  const mapCenter = {
-    x: mapRect.width / 2,
-    y: mapRect.height / 2,
-  };
-
-  if (!overlayRect || mapRect.width <= 0 || mapRect.height <= 0) {
-    return mapCenter;
-  }
-
-  const left = Math.max(mapRect.left, overlayRect.left);
-  const top = Math.max(mapRect.top, overlayRect.top);
-  const right = Math.min(mapRect.right, overlayRect.right);
-  const bottom = Math.min(mapRect.bottom, overlayRect.bottom);
-  const overlapWidth = Math.max(0, right - left);
-  const overlapHeight = Math.max(0, bottom - top);
-  const overlapArea = overlapWidth * overlapHeight;
-  const mapArea = mapRect.width * mapRect.height;
-  const visibleArea = mapArea - overlapArea;
-
-  if (overlapArea === 0 || visibleArea <= 0) {
-    return mapCenter;
-  }
-
-  const overlapCenterX = left - mapRect.left + overlapWidth / 2;
-  const overlapCenterY = top - mapRect.top + overlapHeight / 2;
-
-  return {
-    x: (mapArea * mapCenter.x - overlapArea * overlapCenterX) / visibleArea,
-    y: (mapArea * mapCenter.y - overlapArea * overlapCenterY) / visibleArea,
-  };
-}
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const FOCUS_ANIMATION_DURATION = 0.25;
+const NEAR_ZERO_OFFSET_PX = 1;
+const MAX_FOCUS_RETRIES = 60;
 
 export function MapVisibleAreaFocus({
   latitude,
@@ -72,17 +64,57 @@ export function MapVisibleAreaFocus({
   zoom,
   overlayElement,
   cameraAdjustments,
+  focusToken = 0,
+  locateToken = 0,
+  locatePosition = null,
+  autoGpsPosition = null,
+  autoGpsToken = 0,
+  selectionToken = 0,
+  focusPolicy = "automatic",
+  initialFocusRequest = null,
+  onFocusComplete,
+  hasFocusTarget = true,
+  ownershipStore,
 }: MapVisibleAreaFocusProps) {
   const map = useMap();
+
+  const stateRef = React.useRef<FocusSnapshot | null>(null);
+  const moveRunRef = React.useRef(0);
+  const moveCleanupRef = React.useRef<(() => void) | null>(null);
+
+  React.useEffect(() => () => moveCleanupRef.current?.(), [map]);
 
   React.useEffect(() => {
     const mapElement = map.getContainer();
     let animationFrame = 0;
+    let focusRetries = 0;
+    let pendingTrigger: CameraRecenterTrigger | null = null;
+    const snapshot: FocusSnapshot = {
+      latitude,
+      longitude,
+      zoom: zoom ?? Number.NaN,
+      focusToken,
+      locateToken,
+      selectionToken,
+      autoGpsToken,
+      overlayElement,
+    };
 
-    const focusMarker = () => {
+    const isOverlaySettling = () =>
+      overlayElement?.dataset.sheetSettling === "true";
+
+    const focusMarker = (trigger: CameraRecenterTrigger): boolean => {
+      const store = ownershipStore?.current;
+      if ((focusPolicy === "explicit" || onFocusComplete) && store?.userOwned) return true;
+      if (store && !shouldRecenter(trigger, store)) return true;
+      if (focusPolicy === "explicit" && trigger === "settle" && !hasFocusTarget) return true;
+      if (focusPolicy === "explicit" && !overlayElement) return false;
+      if (onFocusComplete && !overlayElement) return false;
+
       map.invalidateSize({ animate: false, pan: false });
 
       const mapRect = mapElement.getBoundingClientRect();
+      if (mapRect.width <= 0 || mapRect.height <= 0) return false;
       const overlayRect = overlayElement?.getBoundingClientRect() ?? null;
       const visibleCenter = getVisibleAreaCenter(mapRect, overlayRect);
       const adjustment = cameraAdjustments
@@ -90,35 +122,153 @@ export function MapVisibleAreaFocus({
           ? cameraAdjustments.desktop
           : cameraAdjustments.mobile
         : { x: 0, y: 0 };
-      const offsetX = mapRect.width / 2 - visibleCenter.x - adjustment.x;
-      const offsetY = mapRect.height / 2 - visibleCenter.y - adjustment.y;
+      const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
-      map.setView([latitude, longitude], zoom ?? map.getZoom(), {
-        animate: false,
+      const target = trigger === "app" ? autoGpsPosition : trigger === "locate" ? locatePosition : null;
+      const targetLat = target?.latitude ?? latitude;
+      const targetLng = target?.longitude ?? longitude;
+      const currentZoom = map.getZoom();
+      const targetZoom = trigger === "locate" || trigger === "app" || (focusPolicy === "explicit" && trigger === "settle")
+        ? currentZoom
+        : zoom ?? currentZoom;
+      const token = trigger === "selection"
+        ? selectionToken
+        : trigger === "locate"
+          ? locateToken
+          : trigger === "settle"
+            ? focusToken
+            : autoGpsToken;
+
+      const finish = () => {
+        moveCleanupRef.current?.();
+        if (!store?.userOwned && trigger !== "viewport") {
+          onFocusComplete?.(trigger, token);
+        }
+      };
+
+      const begin = () => {
+        moveCleanupRef.current?.();
+        const run = ++moveRunRef.current;
+        const onEnd = () => {
+          if (run === moveRunRef.current) finish();
+        };
+        map.on("moveend", onEnd);
+        moveCleanupRef.current = () => {
+          map.off("moveend", onEnd);
+          moveCleanupRef.current = null;
+        };
+        if (store) markAppCameraMove(store);
+      };
+
+      if (targetZoom !== currentZoom) {
+        const centerPoint = map
+          .project([targetLat, targetLng], targetZoom)
+          .subtract(
+            L.point(
+              visibleCenter.x + adjustment.x - mapRect.width / 2,
+              visibleCenter.y + adjustment.y - mapRect.height / 2,
+            ),
+          );
+        const targetCenter = map.unproject(centerPoint, targetZoom);
+        begin();
+        map.setView(targetCenter, targetZoom, {
+          animate: !reducedMotion,
+          duration: FOCUS_ANIMATION_DURATION,
+        });
+        return true;
+      }
+
+      const markerPoint = map.latLngToContainerPoint([targetLat, targetLng]);
+      const offset = getFocusPanOffset(markerPoint, visibleCenter, adjustment);
+      if (
+        Math.abs(offset.x) < NEAR_ZERO_OFFSET_PX &&
+        Math.abs(offset.y) < NEAR_ZERO_OFFSET_PX
+      ) {
+        if (!store?.userOwned && trigger !== "viewport") onFocusComplete?.(trigger, token);
+        return true;
+      }
+      begin();
+      map.panBy([offset.x, offset.y], {
+        animate: !reducedMotion,
+        duration: FOCUS_ANIMATION_DURATION,
       });
-      map.panBy([offsetX, offsetY], { animate: false });
+      return true;
     };
 
-    const scheduleFocus = () => {
+    const scheduleFocus = (trigger: CameraRecenterTrigger) => {
+      pendingTrigger = preferFocusTrigger(pendingTrigger, trigger);
       cancelAnimationFrame(animationFrame);
-      animationFrame = requestAnimationFrame(focusMarker);
+      animationFrame = requestAnimationFrame(() => {
+        animationFrame = 0;
+        const currentTrigger = pendingTrigger;
+        pendingTrigger = null;
+        if (!currentTrigger) return;
+        if (isOverlaySettling() || !focusMarker(currentTrigger)) {
+          if (focusRetries >= MAX_FOCUS_RETRIES) return;
+          focusRetries += 1;
+          animationFrame = requestAnimationFrame(() => scheduleFocus(currentTrigger));
+          return;
+        }
+        focusRetries = 0;
+        stateRef.current = snapshot;
+      });
     };
 
-    const resizeObserver = new ResizeObserver(scheduleFocus);
+    const initialTrigger = focusPolicy === "explicit"
+      ? resolveExplicitFocusTrigger(stateRef.current, snapshot, initialFocusRequest)
+      : resolveFocusTrigger(stateRef.current, snapshot);
+    if (initialTrigger) {
+      scheduleFocus(initialTrigger);
+    }
+
+    let observerInitialized = false;
+    const resizeObserver = new ResizeObserver((entries) => {
+      if (focusPolicy === "explicit") return;
+      if (!observerInitialized) {
+        observerInitialized = true;
+        return;
+      }
+      const allSettlingOverlay = entries.every(
+        (entry) => entry.target === overlayElement && isOverlaySettling(),
+      );
+      if (allSettlingOverlay) return;
+      scheduleFocus("viewport");
+    });
     resizeObserver.observe(mapElement);
     if (overlayElement) {
       resizeObserver.observe(overlayElement);
     }
 
-    window.addEventListener("resize", scheduleFocus);
-    scheduleFocus();
+    const handleWindowResize = () => {
+      if (focusPolicy !== "explicit") scheduleFocus("viewport");
+    };
+    window.addEventListener("resize", handleWindowResize);
 
     return () => {
       cancelAnimationFrame(animationFrame);
+      pendingTrigger = null;
       resizeObserver.disconnect();
-      window.removeEventListener("resize", scheduleFocus);
+      window.removeEventListener("resize", handleWindowResize);
     };
-  }, [cameraAdjustments, latitude, longitude, map, overlayElement, zoom]);
+  }, [
+    cameraAdjustments,
+    autoGpsPosition,
+    autoGpsToken,
+    focusPolicy,
+    focusToken,
+    hasFocusTarget,
+    initialFocusRequest,
+    latitude,
+    locatePosition,
+    locateToken,
+    longitude,
+    map,
+    overlayElement,
+    ownershipStore,
+    onFocusComplete,
+    selectionToken,
+    zoom,
+  ]);
 
   return null;
 }

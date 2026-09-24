@@ -18,7 +18,8 @@ import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
-import { MapZoomControls } from "@/components/map/MapZoomControls";
+import { MapControlsLayer } from "@/components/map/MapControlsLayer";
+import { MobileBottomSheet } from "@/components/map/MobileBottomSheet";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { SavedAddressPicker } from "@/components/route/SavedAddressPicker";
 import { useCurrentLocation } from "@/hooks/use-current-location";
@@ -29,7 +30,6 @@ import { cn } from "@/lib/utils";
 import {
   isStartPointContinueEnabled,
   isValidLocationPoint,
-  resolveStartPointMapLocation,
   type Coordinates,
 } from "@/lib/routes/location-selection";
 import {
@@ -40,6 +40,21 @@ import {
   invalidateGpsRequest,
   isGpsRequestCurrent,
 } from "@/lib/routes/gps-request-guard";
+import {
+  createCameraOwnershipStore,
+  rearmCameraFollow,
+} from "@/lib/map/camera-ownership";
+import {
+  canApplyAutomaticGps,
+  resolveMainRecenterTarget,
+  shouldBeginAutomaticGps,
+  shouldFocusConfirmedGps,
+  resolveVisibleRoutePin,
+  transitionStartCamera,
+  type StartCameraEvent,
+  type StartCameraPhase,
+} from "@/lib/map/start-point-camera";
+import type { Map as LeafletMap } from "leaflet";
 
 const LocationMarker = dynamic(
   () =>
@@ -70,13 +85,6 @@ const START_POINT_CAMERA_ADJUSTMENTS = {
   mobile: { x: 0, y: 0 },
   desktop: { x: 0, y: 0 },
 } as const;
-
-export function shouldRequestAutomaticLocationPreview(
-  supported: boolean,
-  permissionState: PermissionState | null,
-) {
-  return supported && permissionState === "granted";
-}
 
 export function shouldConfirmExplicitGpsResult(
   gpsActive: boolean,
@@ -114,22 +122,55 @@ export function StartPointStep({
   const [gpsActive, setGpsActive] = React.useState(false);
   const [quickSelectedAddressId, setQuickSelectedAddressId] =
     React.useState<string | null>(null);
-  const [previewPosition, setPreviewPosition] =
-    React.useState<Coordinates | null>(null);
+  const [gpsPosition, setGpsPosition] = React.useState<(
+    Coordinates & { accuracy: number | null }
+  ) | null>(null);
+  const [recenterGpsLoading, setRecenterGpsLoading] = React.useState(false);
+  const recenterGpsPendingRef = React.useRef(false);
+  const [automaticGpsError, setAutomaticGpsError] = React.useState<string | null>(null);
+  const [selectionTarget, setSelectionTarget] = React.useState<LocationPoint | null>(null);
+  const [selectionToken, setSelectionToken] = React.useState(0);
+  const [autoGpsToken, setAutoGpsToken] = React.useState(0);
+  const selectionTokenRef = React.useRef(0);
+  const autoGpsTokenRef = React.useRef(0);
+  const locateTokenRef = React.useRef(0);
+  const pendingRequestRef = React.useRef<{ trigger: "selection" | "locate" | "app"; token: number } | null>(null);
+  const [pendingFocus, setPendingFocus] = React.useState<"selection" | "app" | null>(null);
+  const [cameraPhase, setCameraPhase] = React.useState<StartCameraPhase>("idle");
+  const cameraPhaseRef = React.useRef<StartCameraPhase>("idle");
+  const initialGpsRequestedRef = React.useRef(false);
+  const initialGpsCompletedRef = React.useRef(false);
+  const initialSelectionRequestedRef = React.useRef(false);
+  const mountedRef = React.useRef(false);
+  const interactionEpochRef = React.useRef(0);
+  const viewRef = React.useRef(view);
+  const showMapPickerRef = React.useRef(showMapPicker);
+  const selectionRef = React.useRef(currentStartPoint);
+  const [mapInitialView, setMapInitialView] = React.useState<{
+    center: [number, number];
+    zoom: number;
+  } | null>(null);
+  const [mapReady, setMapReady] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    viewRef.current = view;
+    showMapPickerRef.current = showMapPicker;
+    selectionRef.current = selectionTarget ?? currentStartPoint;
+  }, [view, showMapPicker, selectionTarget, currentStartPoint]);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
   const [selectionPanel, setSelectionPanel] =
     React.useState<HTMLDivElement | null>(null);
-  const mapRef = React.useRef<{
-    zoomIn: () => void;
-    zoomOut: () => void;
-  } | null>(null);
+  const mapRef = React.useRef<LeafletMap | null>(null);
   const gpsLoadingGenerationRef = React.useRef<number | null>(null);
+  const gpsSelectionEpochRef = React.useRef(0);
   const [activeGpsGeneration, setActiveGpsGeneration] = React.useState<
     number | null
   >(null);
   const router = useRouter();
-  const [mobileZoomControlBottom, setMobileZoomControlBottom] =
-    React.useState<number | null>(null);
+  const [mapArea, setMapArea] = React.useState<HTMLDivElement | null>(null);
+  const cameraOwnershipRef = React.useRef(createCameraOwnershipStore());
+  const [locateToken, setLocateToken] = React.useState(0);
+  const [settleToken, setSettleToken] = React.useState(0);
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
   const {
@@ -142,37 +183,79 @@ export function StartPointStep({
 
   const gpsError = gpsActive && locationError ? locationError : null;
   const handleMapReady = React.useCallback(
-    (map: { zoomIn: () => void; zoomOut: () => void }) => {
+    (map: LeafletMap) => {
       mapRef.current = map;
+      setMapReady(true);
     },
     [],
   );
 
-  React.useEffect(() => {
-    if (!selectionPanel) return;
+  const transitionCamera = React.useCallback((event: StartCameraEvent) => {
+    const next = transitionStartCamera(cameraPhaseRef.current, event);
+    cameraPhaseRef.current = next;
+    setCameraPhase(next);
+  }, []);
 
-    const updateZoomControlPosition = () => {
-      setMobileZoomControlBottom(
-        window.matchMedia("(min-width: 768px)").matches
-          ? null
-          : selectionPanel.getBoundingClientRect().height + 12,
-      );
-    };
+  const handleUserCameraMove = React.useCallback(() => {
+    interactionEpochRef.current += 1;
+    pendingRequestRef.current = null;
+    setPendingFocus(null);
+    transitionCamera({ type: "user-moved" });
+  }, [transitionCamera]);
 
-    const resizeObserver = new ResizeObserver(updateZoomControlPosition);
-    resizeObserver.observe(selectionPanel);
-    window.addEventListener("resize", updateZoomControlPosition);
-    updateZoomControlPosition();
+  const handleSheetSettled = React.useCallback(() => {
+    setSettleToken((token) => token + 1);
+  }, []);
 
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", updateZoomControlPosition);
-    };
-  }, [selectionPanel]);
-  const mapLocation = resolveStartPointMapLocation(
-    currentStartPoint,
-    previewPosition,
-  );
+  const requestSelectionFocus = React.useCallback((point: LocationPoint) => {
+    initialSelectionRequestedRef.current = true;
+    interactionEpochRef.current += 1;
+    selectionRef.current = point;
+    rearmCameraFollow(cameraOwnershipRef.current);
+    setSelectionTarget(point);
+    setPendingFocus("selection");
+    transitionCamera({ type: "selection-confirmed" });
+    const token = ++selectionTokenRef.current;
+    pendingRequestRef.current = { trigger: "selection", token };
+    setSelectionToken(token);
+  }, [transitionCamera]);
+
+  const commitGpsPoint = React.useCallback((point: LocationPoint) => {
+    if (shouldFocusConfirmedGps(
+      gpsSelectionEpochRef.current,
+      interactionEpochRef.current,
+      cameraOwnershipRef.current.userOwned,
+    )) {
+      requestSelectionFocus(point);
+    } else {
+      initialSelectionRequestedRef.current = true;
+      selectionRef.current = point;
+      setSelectionTarget(point);
+    }
+    onStartPointSet(point);
+  }, [onStartPointSet, requestSelectionFocus]);
+
+  const handleFocusComplete = React.useCallback((trigger: "selection" | "locate" | "app" | "settle", token: number) => {
+    if (trigger === "settle") return;
+    const pending = pendingRequestRef.current;
+    if (
+      !pending || pending.trigger !== trigger || pending.token !== token ||
+      cameraOwnershipRef.current.userOwned || cameraPhaseRef.current !== "recentering"
+    ) return;
+    if (trigger === "app") {
+      if (selectionRef.current) return;
+      transitionCamera({ type: "focus-completed", target: "gps" });
+    } else {
+      if (!selectionRef.current) return;
+      transitionCamera({ type: "focus-completed", target: "pin" });
+    }
+    pendingRequestRef.current = null;
+    setPendingFocus(null);
+  }, [transitionCamera]);
+
+  const selectedPoint = selectionTarget ?? currentStartPoint;
+  const cameraTarget = selectedPoint ?? gpsPosition ?? { latitude: DEFAULT_MAP_CENTER[0], longitude: DEFAULT_MAP_CENTER[1] };
+  const visiblePin = resolveVisibleRoutePin(selectedPoint, gpsPosition);
   const mapZoom = isValidLocationPoint(currentStartPoint)
     ? EXPLICIT_SELECTION_MAP_ZOOM
     : DEFAULT_MAP_ZOOM;
@@ -203,51 +286,77 @@ export function StartPointStep({
     currentStartPoint?.source === "saved_address" && !quickSavedAddressSelected;
 
   React.useEffect(() => {
-    let active = true;
-
-    if (
-      !locationSupported ||
-      typeof navigator === "undefined" ||
-      !navigator.permissions?.query
-    ) {
-      return;
-    }
-
-    navigator.permissions
-      .query({ name: "geolocation" })
-      .then((permission) => {
-        if (
-          !active ||
-          !shouldRequestAutomaticLocationPreview(
-            locationSupported,
-            permission.state,
-          )
-        ) {
-          return;
-        }
-
+    mountedRef.current = true;
+    if (!initialGpsRequestedRef.current) {
+      const shouldRequest = shouldBeginAutomaticGps(initialGpsRequestedRef.current, locationSupported);
+      initialGpsRequestedRef.current = true;
+      if (shouldRequest) {
+        const requestEpoch = interactionEpochRef.current;
         navigator.geolocation.getCurrentPosition(
-          (currentPosition) => {
-            if (!active) return;
-            setPreviewPosition({
-              latitude: currentPosition.coords.latitude,
-              longitude: currentPosition.coords.longitude,
-            });
+          ({ coords }) => {
+            if (!mountedRef.current || initialGpsCompletedRef.current) return;
+            initialGpsCompletedRef.current = true;
+            if (
+              !Number.isFinite(coords.latitude) || Math.abs(coords.latitude) > 90 ||
+              !Number.isFinite(coords.longitude) || Math.abs(coords.longitude) > 180
+            ) {
+              if (requestEpoch === interactionEpochRef.current && !selectionRef.current) {
+                setAutomaticGpsError("Posisi tidak tersedia. Periksa sinyal GPS atau koneksi Anda.");
+              }
+              return;
+            }
+            const point = {
+              latitude: coords.latitude,
+              longitude: coords.longitude,
+              accuracy: Number.isFinite(coords.accuracy) && coords.accuracy > 0 ? coords.accuracy : null,
+            };
+            setGpsPosition(point);
+            if (!canApplyAutomaticGps({
+              requestEpoch,
+              currentEpoch: interactionEpochRef.current,
+              hasSelection: isValidLocationPoint(selectionRef.current),
+              userOwned: cameraOwnershipRef.current.userOwned,
+              pickerOpen: viewRef.current !== "main" || showMapPickerRef.current,
+            })) return;
+            setPendingFocus("app");
+            transitionCamera({ type: "gps-focus-requested" });
+            const token = ++autoGpsTokenRef.current;
+            pendingRequestRef.current = { trigger: "app", token };
+            setAutoGpsToken(token);
           },
-          () => undefined,
-          {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 300000,
+          (error) => {
+            if (
+              !mountedRef.current ||
+              initialGpsCompletedRef.current ||
+              requestEpoch !== interactionEpochRef.current ||
+              selectionRef.current ||
+              cameraOwnershipRef.current.userOwned
+            ) return;
+            initialGpsCompletedRef.current = true;
+            transitionCamera({ type: "gps-failed" });
+            setAutomaticGpsError(error.code === 1
+              ? "Izin lokasi ditolak. Aktifkan akses lokasi di pengaturan browser Anda."
+              : error.code === 2
+                ? "Posisi tidak tersedia. Periksa sinyal GPS atau koneksi Anda."
+                : error.code === 3
+                  ? "Waktu permintaan lokasi habis. Coba lagi."
+                  : "Gagal mendapatkan lokasi. Coba lagi.");
           },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
         );
-      })
-      .catch(() => undefined);
-
+      }
+    }
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [locationSupported]);
+  }, [locationSupported, transitionCamera]);
+
+  React.useEffect(() => {
+    if (initialSelectionRequestedRef.current || !mapReady || !isValidLocationPoint(currentStartPoint)) return;
+    initialSelectionRequestedRef.current = true;
+    if (viewRef.current !== "main" || cameraOwnershipRef.current.userOwned) return;
+    requestSelectionFocus(currentStartPoint);
+  }, [currentStartPoint, mapReady, requestSelectionFocus]);
 
   React.useEffect(() => {
     const generation = activeGpsGeneration;
@@ -279,6 +388,16 @@ export function StartPointStep({
       positionKey,
     );
     if (!controller) return;
+    if (
+      cameraPhaseRef.current === "gps-centered" &&
+      gpsPosition &&
+      (gpsPosition.latitude !== position.latitude || gpsPosition.longitude !== position.longitude)
+    ) transitionCamera({ type: "device-position-changed" });
+    setGpsPosition({
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracy: position.accuracy ?? null,
+    });
 
     const params = new URLSearchParams();
     params.set("lat", String(position.latitude));
@@ -304,7 +423,7 @@ export function StartPointStep({
           longitude: position.longitude,
           source: "gps",
         };
-        onStartPointSet(point);
+        commitGpsPoint(point);
       })
       .catch((requestError: unknown) => {
         if (
@@ -329,7 +448,7 @@ export function StartPointStep({
           longitude: position.longitude,
           source: "gps",
         };
-        onStartPointSet(point);
+        commitGpsPoint(point);
       })
       .finally(() => {
         if (
@@ -342,11 +461,13 @@ export function StartPointStep({
       });
   }, [
     activeGpsGeneration,
+    commitGpsPoint,
     gpsActive,
+    gpsPosition,
     locationError,
     locationLoading,
-    onStartPointSet,
     position,
+    transitionCamera,
   ]);
 
   React.useEffect(
@@ -364,6 +485,9 @@ export function StartPointStep({
   }, []);
 
   const handleGps = () => {
+    interactionEpochRef.current += 1;
+    gpsSelectionEpochRef.current = interactionEpochRef.current;
+    setAutomaticGpsError(null);
     const generation = beginGpsRequest(gpsGuardRef.current);
     gpsLoadingGenerationRef.current = null;
     setActiveGpsGeneration(generation);
@@ -382,16 +506,118 @@ export function StartPointStep({
         longitude: address.longitude,
         source: "saved_address",
       };
+      requestSelectionFocus(point);
       onStartPointSet(point);
       setView("main");
     },
-    [invalidateExplicitGps, onStartPointSet],
+    [invalidateExplicitGps, onStartPointSet, requestSelectionFocus],
   );
 
   const handleMapConfirm = (point: LocationPoint) => {
     invalidateExplicitGps();
+    showMapPickerRef.current = false;
     setShowMapPicker(false);
+    requestSelectionFocus(point);
     onStartPointSet(point);
+  };
+
+  const handleLocateCamera = React.useCallback(() => {
+    if (recenterGpsPendingRef.current) return;
+    invalidateExplicitGps();
+    const requestEpoch = ++interactionEpochRef.current;
+    const target = resolveMainRecenterTarget(selectionRef.current, gpsPosition);
+    if (target === "pin") {
+      initialSelectionRequestedRef.current = true;
+      rearmCameraFollow(cameraOwnershipRef.current);
+      transitionCamera({ type: "recenter-requested" });
+      const token = ++locateTokenRef.current;
+      pendingRequestRef.current = { trigger: "locate", token };
+      setLocateToken(token);
+      return;
+    }
+
+    const focusGps = (point: Coordinates & { accuracy: number | null }) => {
+      setGpsPosition(point);
+      if (
+        requestEpoch !== interactionEpochRef.current ||
+        selectionRef.current ||
+        viewRef.current !== "main" ||
+        showMapPickerRef.current
+      ) return;
+      rearmCameraFollow(cameraOwnershipRef.current);
+      transitionCamera({ type: "recenter-requested" });
+      setPendingFocus("app");
+      const token = ++autoGpsTokenRef.current;
+      pendingRequestRef.current = { trigger: "app", token };
+      setAutoGpsToken(token);
+    };
+
+    if (target === "gps" && gpsPosition) {
+      focusGps(gpsPosition);
+      return;
+    }
+
+    if (!locationSupported) {
+      setAutomaticGpsError("Geolocation tidak didukung oleh browser Anda.");
+      return;
+    }
+
+    const previousPhase = cameraPhaseRef.current;
+    recenterGpsPendingRef.current = true;
+    setRecenterGpsLoading(true);
+    setAutomaticGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (!mountedRef.current) return;
+        recenterGpsPendingRef.current = false;
+        setRecenterGpsLoading(false);
+        if (
+          !Number.isFinite(coords.latitude) || Math.abs(coords.latitude) > 90 ||
+          !Number.isFinite(coords.longitude) || Math.abs(coords.longitude) > 180
+        ) {
+          setAutomaticGpsError("Posisi tidak tersedia. Periksa sinyal GPS atau koneksi Anda.");
+          transitionCamera({ type: "recenter-failed", fallback: previousPhase });
+          return;
+        }
+        focusGps({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: Number.isFinite(coords.accuracy) && coords.accuracy > 0 ? coords.accuracy : null,
+        });
+      },
+      (error) => {
+        if (!mountedRef.current) return;
+        recenterGpsPendingRef.current = false;
+        setRecenterGpsLoading(false);
+        if (requestEpoch !== interactionEpochRef.current) return;
+        transitionCamera({ type: "recenter-failed", fallback: previousPhase });
+        setAutomaticGpsError(error.code === 1
+          ? "Izin lokasi ditolak. Aktifkan akses lokasi di pengaturan browser Anda."
+          : error.code === 2
+            ? "Posisi tidak tersedia. Periksa sinyal GPS atau koneksi Anda."
+            : error.code === 3
+              ? "Waktu permintaan lokasi habis. Coba lagi."
+              : "Gagal mendapatkan lokasi. Coba lagi.");
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+    );
+  }, [gpsPosition, invalidateExplicitGps, locationSupported, transitionCamera]);
+
+  const openSavedAddresses = () => {
+    invalidateExplicitGps();
+    interactionEpochRef.current += 1;
+    viewRef.current = "savedAddresses";
+    if (pendingRequestRef.current) transitionCamera({ type: "focus-canceled" });
+    pendingRequestRef.current = null;
+    setPendingFocus(null);
+    const map = mapRef.current;
+    if (map) {
+      const center = map.getCenter();
+      setMapInitialView({ center: [center.lat, center.lng], zoom: map.getZoom() });
+    }
+    mapRef.current = null;
+    setMapReady(false);
+    setView("savedAddresses");
   };
 
   return (
@@ -404,65 +630,77 @@ export function StartPointStep({
           width="wide"
           fullWidth
         >
-        <div className="relative min-h-[calc(100dvh-7.625rem)] flex-1 overflow-hidden">
+        <div
+          ref={setMapArea}
+          className="relative min-h-[calc(100dvh-7.625rem)] flex-1 overflow-hidden"
+        >
           <MapShell
-            key={
-              mapLocation
-                ? `${mapLocation.latitude}:${mapLocation.longitude}`
-                : "default"
-            }
-            center={
-              mapLocation
-                ? [mapLocation.latitude, mapLocation.longitude]
-                : DEFAULT_MAP_CENTER
-            }
-            zoom={mapZoom}
+            center={mapInitialView?.center ?? [cameraTarget.latitude, cameraTarget.longitude]}
+            zoom={mapInitialView?.zoom ?? mapZoom}
             zoomControl={false}
             className="absolute inset-0 rounded-none border-0"
           >
-            <MapController onMapReady={handleMapReady} />
-            {mapLocation ? (
-              <>
-                <MapVisibleAreaFocus
-                  latitude={mapLocation.latitude}
-                  longitude={mapLocation.longitude}
+            <MapController
+              onMapReady={handleMapReady}
+              ownershipStore={cameraOwnershipRef}
+              onUserCameraMove={handleUserCameraMove}
+            />
+            <MapVisibleAreaFocus
+                  latitude={cameraTarget.latitude}
+                  longitude={cameraTarget.longitude}
                   zoom={mapZoom}
                   overlayElement={selectionPanel}
                   cameraAdjustments={START_POINT_CAMERA_ADJUSTMENTS}
+                  focusPolicy="explicit"
+                  focusToken={settleToken}
+                  hasFocusTarget={visiblePin !== null}
+                  selectionToken={selectionToken}
+                  autoGpsToken={autoGpsToken}
+                  autoGpsPosition={gpsPosition}
+                  initialFocusRequest={pendingFocus}
+                  onFocusComplete={handleFocusComplete}
+                  locateToken={locateToken}
+                  ownershipStore={cameraOwnershipRef}
                 />
+            {visiblePin ? (
                 <LocationMarker
-                  latitude={mapLocation.latitude}
-                  longitude={mapLocation.longitude}
+                  latitude={visiblePin.latitude}
+                  longitude={visiblePin.longitude}
                 />
-              </>
             ) : null}
           </MapShell>
-          <div
-            className="absolute bottom-48 left-3 z-[1000]"
-            style={
-              mobileZoomControlBottom === null
-                ? undefined
-                : { bottom: `${mobileZoomControlBottom}px` }
-            }
-          >
-            <MapZoomControls
-              onZoomIn={() => mapRef.current?.zoomIn()}
-              onZoomOut={() => mapRef.current?.zoomOut()}
-            />
-          </div>
+          <MapControlsLayer
+            onZoomIn={() => mapRef.current?.zoomIn()}
+            onZoomOut={() => mapRef.current?.zoomOut()}
+            onLocate={handleLocateCamera}
+            recenterLabel="Pusatkan kamera ke titik awal atau posisi saya"
+            recenterLoading={recenterGpsLoading}
+            recenterState={cameraPhase === "selection-centered" || cameraPhase === "gps-centered" ? "active" : cameraPhase === "recentering" ? "recentering" : "inactive"}
+          />
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
-              <div
-                ref={setSelectionPanel}
-                data-map-occlusion="start-point-selection"
-                className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border"
+              <MobileBottomSheet
+                title="Mulai rute dari mana?"
+                handleClassName="h-1.5 w-12"
+                occlusionId="start-point-selection"
+                panelRef={setSelectionPanel}
+                metricsHost={mapArea}
+                onSettled={handleSheetSettled}
+                footer={
+                  <Button
+                    type="button"
+                    className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+                    disabled={!canContinue}
+                    aria-busy={continuePending}
+                    onClick={onContinue}
+                  >
+                    {continuePending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : null}
+                    {continuePending ? "Melanjutkan..." : "Lanjut"}
+                  </Button>
+                }
               >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
-
-            <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
-              Mulai rute dari mana?
-            </h2>
-
             <button
               type="button"
               onClick={handleGps}
@@ -487,7 +725,14 @@ export function StartPointStep({
                 <p className="text-sm font-semibold text-foreground">
                   Gunakan GPS Saat Ini
                 </p>
-                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                <p
+                  className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                  title={
+                    currentStartPoint?.source === "gps"
+                      ? currentStartPoint.address
+                      : undefined
+                  }
+                >
                   {gpsActive && locationLoading
                     ? "Mengambil lokasi..."
                     : currentStartPoint?.source === "gps"
@@ -497,17 +742,17 @@ export function StartPointStep({
               </div>
             </button>
 
-            {gpsError ? (
+            {gpsError || automaticGpsError ? (
               <div className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
-                <p className="text-xs text-destructive">{gpsError}</p>
+                <p className="text-xs text-destructive">{gpsError ?? automaticGpsError}</p>
               </div>
             ) : null}
 
             <div className="my-4 flex items-center gap-3">
               <Separator className="flex-1" />
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Atau Pilih Cepat
+                Pilih lokasi lain
               </span>
               <Separator className="flex-1" />
             </div>
@@ -538,7 +783,10 @@ export function StartPointStep({
                         <p className="truncate text-sm font-semibold text-foreground">
                           {address.label}
                         </p>
-                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                        <p
+                          className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                          title={address.address}
+                        >
                           {address.address}
                         </p>
                       </div>
@@ -551,7 +799,7 @@ export function StartPointStep({
             <div className="flex flex-col gap-3">
               <button
                 type="button"
-                onClick={() => setView("savedAddresses")}
+                onClick={openSavedAddresses}
                 aria-pressed={savedAddressCardSelected}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
@@ -567,7 +815,12 @@ export function StartPointStep({
                   <p className="text-sm font-semibold text-foreground">
                     Alamat Tersimpan
                   </p>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                  <p
+                    className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                    title={
+                      savedAddressCardSelected ? currentStartPoint.label : undefined
+                    }
+                  >
                     {savedAddressCardSelected
                       ? currentStartPoint.label
                       : "Pilih dari alamat tersimpan"}
@@ -577,7 +830,15 @@ export function StartPointStep({
               </button>
               <button
                 type="button"
-                onClick={() => setShowMapPicker(true)}
+                onClick={() => {
+                  invalidateExplicitGps();
+                  interactionEpochRef.current += 1;
+                  showMapPickerRef.current = true;
+                  if (pendingRequestRef.current) transitionCamera({ type: "focus-canceled" });
+                  pendingRequestRef.current = null;
+                  setPendingFocus(null);
+                  setShowMapPicker(true);
+                }}
                 aria-pressed={currentStartPoint?.source === "map"}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
@@ -593,7 +854,14 @@ export function StartPointStep({
                   <p className="text-sm font-semibold text-foreground">
                     Cari Lokasi di Peta
                   </p>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                  <p
+                    className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                    title={
+                      currentStartPoint?.source === "map"
+                        ? currentStartPoint.label || currentStartPoint.address
+                        : undefined
+                    }
+                  >
                     {currentStartPoint?.source === "map"
                       ? currentStartPoint.label || currentStartPoint.address
                       : "Cari alamat di peta"}
@@ -603,19 +871,7 @@ export function StartPointStep({
               </button>
             </div>
 
-            <Button
-              type="button"
-              className="mt-4 h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
-              disabled={!canContinue}
-              aria-busy={continuePending}
-              onClick={onContinue}
-            >
-              {continuePending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
-              {continuePending ? "Melanjutkan..." : "Lanjut"}
-            </Button>
-              </div>
+              </MobileBottomSheet>
             </div>
           </div>
         </div>
@@ -631,7 +887,10 @@ export function StartPointStep({
           onRetry={() => void refresh().catch(() => undefined)}
           selectedAddressId={savedAddressCardSelected ? selectedAddressId : undefined}
           onSelect={(address) => handleSelectSavedAddress(address, "picker")}
-          onBack={() => setView("main")}
+          onBack={() => {
+            viewRef.current = "main";
+            setView("main");
+          }}
           onAddNew={() =>
             router.push(
               `/profil/alamat/tambah?returnTo=${encodeURIComponent("/rute/titik-awal")}`,
@@ -642,7 +901,10 @@ export function StartPointStep({
 
       <LocationPicker
         open={showMapPicker}
-        onClose={() => setShowMapPicker(false)}
+        onClose={() => {
+          showMapPickerRef.current = false;
+          setShowMapPicker(false);
+        }}
         onConfirm={handleMapConfirm}
         title="Pilih Lokasi Titik Awal"
       />
