@@ -50,6 +50,14 @@ export function resolveFocusTrigger(
 
 export type PinCameraState = "inactive" | "recentering" | "active";
 
+export function matchesPendingFocus(
+  pending: { trigger: CameraRecenterTrigger; token: number } | null,
+  trigger: CameraRecenterTrigger,
+  token: number,
+): boolean {
+  return pending?.trigger === trigger && pending.token === token;
+}
+
 export function transitionPinCameraState(
   event: "focus-requested" | "focus-completed" | "user-moved",
   hasPin: boolean,

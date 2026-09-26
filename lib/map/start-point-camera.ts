@@ -39,6 +39,23 @@ export function transitionStartCamera(
   return "recentering";
 }
 
+export function getSettledFocusEvent(input: {
+  trigger: "settle" | "viewport";
+  phase: StartCameraPhase;
+  userOwned: boolean;
+  hasSelection: boolean;
+  hasGpsPreview: boolean;
+}): StartCameraEvent | null {
+  if (
+    input.trigger !== "settle" ||
+    input.userOwned ||
+    input.phase === "user-moved"
+  ) return null;
+  if (input.hasSelection) return { type: "focus-completed", target: "pin" };
+  if (input.hasGpsPreview) return { type: "focus-completed", target: "gps" };
+  return null;
+}
+
 export function canApplyAutomaticGps(input: {
   requestEpoch: number;
   currentEpoch: number;
