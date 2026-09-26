@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { Button } from "@/components/ui/button";
 import { MapShell } from "@/components/map/MapShell";
-import { MapZoomControls } from "@/components/map/MapZoomControls";
+import { MapControlsLayer } from "@/components/map/MapControlsLayer";
+import { MobileBottomSheet } from "@/components/map/MobileBottomSheet";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { SavedAddressPicker } from "@/components/route/SavedAddressPicker";
 import { useCurrentLocation } from "@/hooks/use-current-location";
@@ -33,6 +34,14 @@ import {
   invalidateGpsRequest,
   isGpsRequestCurrent,
 } from "@/lib/routes/gps-request-guard";
+import {
+  createCameraOwnershipStore,
+  rearmCameraFollow,
+} from "@/lib/map/camera-ownership";
+import {
+  transitionPinCameraState,
+  type PinCameraState,
+} from "@/lib/map/focus-request";
 
 const LocationMarker = dynamic(
   () =>
@@ -87,6 +96,11 @@ export function EndPointStep({
   onSetMode,
   continuePending = false,
 }: EndPointStepProps) {
+  const effectiveEndPoint = resolveEffectiveEndPoint(
+    startPoint,
+    currentEndPoint,
+    currentMode,
+  );
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
   const [gpsActive, setGpsActive] = React.useState(false);
@@ -102,8 +116,21 @@ export function EndPointStep({
     number | null
   >(null);
   const router = useRouter();
-  const [mobileZoomControlBottom, setMobileZoomControlBottom] =
-    React.useState<number | null>(null);
+  const [mapArea, setMapArea] = React.useState<HTMLDivElement | null>(null);
+  const cameraOwnershipRef = React.useRef(createCameraOwnershipStore());
+  const [locateToken, setLocateToken] = React.useState(0);
+  const [settleToken, setSettleToken] = React.useState(0);
+  const [selectionToken, setSelectionToken] = React.useState(0);
+  const [recenterState, setRecenterState] = React.useState<PinCameraState>(
+    effectiveEndPoint ? "recentering" : "inactive",
+  );
+  const selectionTokenRef = React.useRef(0);
+  const locateTokenRef = React.useRef(0);
+  const settleTokenRef = React.useRef(0);
+  const pendingFocusRef = React.useRef<{
+    trigger: "selection" | "locate" | "settle";
+    token: number;
+  } | null>(effectiveEndPoint ? { trigger: "selection", token: 0 } : null);
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
   const {
@@ -121,27 +148,45 @@ export function EndPointStep({
     [],
   );
 
-  React.useEffect(() => {
-    if (!selectionPanel) return;
+  const handleSheetSettled = React.useCallback(() => {
+    const token = ++settleTokenRef.current;
+    if (effectiveEndPoint && !cameraOwnershipRef.current.userOwned) {
+      if (
+        pendingFocusRef.current?.trigger !== "selection" &&
+        pendingFocusRef.current?.trigger !== "locate"
+      ) {
+        pendingFocusRef.current = { trigger: "settle", token };
+        setRecenterState("recentering");
+      }
+    }
+    setSettleToken(token);
+  }, [effectiveEndPoint]);
 
-    const updateZoomControlPosition = () => {
-      setMobileZoomControlBottom(
-        window.matchMedia("(min-width: 768px)").matches
-          ? null
-          : selectionPanel.getBoundingClientRect().height + 12,
-      );
-    };
+  const requestSelectionFocus = React.useCallback(() => {
+    rearmCameraFollow(cameraOwnershipRef.current);
+    const token = ++selectionTokenRef.current;
+    pendingFocusRef.current = { trigger: "selection", token };
+    setRecenterState("recentering");
+    setSelectionToken(token);
+  }, []);
 
-    const resizeObserver = new ResizeObserver(updateZoomControlPosition);
-    resizeObserver.observe(selectionPanel);
-    window.addEventListener("resize", updateZoomControlPosition);
-    updateZoomControlPosition();
+  const handleUserCameraMove = React.useCallback(() => {
+    pendingFocusRef.current = null;
+    setRecenterState(transitionPinCameraState("user-moved", true, true));
+  }, []);
 
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", updateZoomControlPosition);
-    };
-  }, [selectionPanel]);
+  const handleFocusComplete = React.useCallback((
+    trigger: "selection" | "locate" | "app" | "settle",
+    token: number,
+  ) => {
+    const pending = pendingFocusRef.current;
+    if (
+      !pending || pending.trigger !== trigger || pending.token !== token ||
+      cameraOwnershipRef.current.userOwned || !effectiveEndPoint
+    ) return;
+    pendingFocusRef.current = null;
+    setRecenterState(transitionPinCameraState("focus-completed", true, false));
+  }, [effectiveEndPoint]);
 
   React.useEffect(() => {
     const generation = activeGpsGeneration;
@@ -199,6 +244,7 @@ export function EndPointStep({
           longitude: position.longitude,
           source: "gps",
         };
+        requestSelectionFocus();
         onSetEndPoint(point);
         onSetMode("different_location");
       })
@@ -225,6 +271,7 @@ export function EndPointStep({
           longitude: position.longitude,
           source: "gps",
         };
+        requestSelectionFocus();
         onSetEndPoint(point);
         onSetMode("different_location");
       })
@@ -245,6 +292,7 @@ export function EndPointStep({
     onSetEndPoint,
     onSetMode,
     position,
+    requestSelectionFocus,
   ]);
 
   React.useEffect(
@@ -271,12 +319,14 @@ export function EndPointStep({
 
   const handleSameAsStart = () => {
     invalidateExplicitGps();
+    requestSelectionFocus();
     onSetMode("same_as_start");
   };
 
   const handleSelectSavedAddress = React.useCallback(
     (address: SavedAddress) => {
       invalidateExplicitGps();
+      requestSelectionFocus();
       const point: LocationPoint = {
         label: address.label,
         address: address.address,
@@ -288,25 +338,30 @@ export function EndPointStep({
       onSetMode("different_location");
       setView("main");
     },
-    [invalidateExplicitGps, onSetEndPoint, onSetMode],
+    [invalidateExplicitGps, onSetEndPoint, onSetMode, requestSelectionFocus],
   );
 
   const handleMapConfirm = (point: LocationPoint) => {
     invalidateExplicitGps();
     setShowMapPicker(false);
+    requestSelectionFocus();
     onSetEndPoint(point);
     onSetMode("different_location");
   };
 
-  const effectiveEndPoint = resolveEffectiveEndPoint(
-    startPoint,
-    currentEndPoint,
-    currentMode,
-  );
   const mapZoom = effectiveEndPoint
     ? EXPLICIT_SELECTION_MAP_ZOOM
     : DEFAULT_MAP_ZOOM;
   const canContinue = effectiveEndPoint !== null && !continuePending;
+
+  const handleLocateCamera = React.useCallback(() => {
+    if (!effectiveEndPoint) return;
+    rearmCameraFollow(cameraOwnershipRef.current);
+    const token = ++locateTokenRef.current;
+    pendingFocusRef.current = { trigger: "locate", token };
+    setRecenterState("recentering");
+    setLocateToken(token);
+  }, [effectiveEndPoint]);
 
   const selectedAddressId = React.useMemo(() => {
     if (currentMode !== "different_location" || !currentEndPoint) return undefined;
@@ -330,13 +385,11 @@ export function EndPointStep({
           width="wide"
           fullWidth
         >
-        <div className="relative min-h-[calc(100dvh-7.625rem)] flex-1 overflow-hidden">
+        <div
+          ref={setMapArea}
+          className="relative min-h-[calc(100dvh-7.625rem)] flex-1 overflow-hidden"
+        >
           <MapShell
-            key={
-              effectiveEndPoint
-                ? `${effectiveEndPoint.latitude}:${effectiveEndPoint.longitude}`
-                : "default"
-            }
             center={
               effectiveEndPoint
                 ? [effectiveEndPoint.latitude, effectiveEndPoint.longitude]
@@ -346,7 +399,11 @@ export function EndPointStep({
             zoomControl={false}
             className="absolute inset-0 rounded-none border-0"
           >
-            <MapController onMapReady={handleMapReady} />
+            <MapController
+              onMapReady={handleMapReady}
+              ownershipStore={cameraOwnershipRef}
+              onUserCameraMove={handleUserCameraMove}
+            />
             {effectiveEndPoint ? (
               <>
                 <MapVisibleAreaFocus
@@ -355,6 +412,11 @@ export function EndPointStep({
                   zoom={mapZoom}
                   overlayElement={selectionPanel}
                   cameraAdjustments={END_POINT_CAMERA_ADJUSTMENTS}
+                  focusToken={settleToken}
+                  locateToken={locateToken}
+                  selectionToken={selectionToken}
+                  onFocusComplete={handleFocusComplete}
+                  ownershipStore={cameraOwnershipRef}
                 />
                 <LocationMarker
                   latitude={effectiveEndPoint.latitude}
@@ -363,32 +425,37 @@ export function EndPointStep({
               </>
             ) : null}
           </MapShell>
-          <div
-            className="absolute bottom-48 left-3 z-[1000]"
-            style={
-              mobileZoomControlBottom === null
-                ? undefined
-                : { bottom: `${mobileZoomControlBottom}px` }
-            }
-          >
-            <MapZoomControls
-              onZoomIn={() => mapRef.current?.zoomIn()}
-              onZoomOut={() => mapRef.current?.zoomOut()}
-            />
-          </div>
+          <MapControlsLayer
+            onZoomIn={() => mapRef.current?.zoomIn()}
+            onZoomOut={() => mapRef.current?.zoomOut()}
+            onLocate={handleLocateCamera}
+            locateDisabled={!effectiveEndPoint}
+            recenterState={effectiveEndPoint ? recenterState : "inactive"}
+          />
           <div className="pointer-events-none absolute inset-0 z-[600]">
             <div className="relative mx-auto h-full w-full max-w-5xl">
-              <div
-                ref={setSelectionPanel}
-                data-map-occlusion="end-point-selection"
-                className="pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-border bg-card p-5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] md:bottom-5 md:left-auto md:right-5 md:w-[28rem] md:rounded-2xl md:border"
+              <MobileBottomSheet
+                title="Rute berakhir di mana?"
+                handleClassName="h-1 w-10"
+                occlusionId="end-point-selection"
+                panelRef={setSelectionPanel}
+                metricsHost={mapArea}
+                onSettled={handleSheetSettled}
+                footer={
+                  <Button
+                    type="button"
+                    className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+                    disabled={!canContinue}
+                    aria-busy={continuePending}
+                    onClick={onContinue}
+                  >
+                    {continuePending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : null}
+                    {continuePending ? "Melanjutkan..." : "Lanjut"}
+                  </Button>
+                }
               >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden />
-
-            <h2 className="mb-3 text-base font-bold tracking-tight text-foreground">
-              Rute berakhir di mana?
-            </h2>
-
             <div className="space-y-3">
               <button
                 type="button"
@@ -448,7 +515,14 @@ export function EndPointStep({
                   <p className="text-sm font-semibold text-foreground">
                     Gunakan GPS Saat Ini
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p
+                    className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                    title={
+                      currentMode === "different_location" && currentEndPoint?.source === "gps"
+                        ? currentEndPoint.address
+                        : undefined
+                    }
+                  >
                     {gpsActive && locationLoading
                       ? "Mengambil lokasi..."
                       : currentMode === "different_location" && currentEndPoint?.source === "gps"
@@ -475,7 +549,14 @@ export function EndPointStep({
                   <p className="text-sm font-semibold text-foreground">
                     Alamat Tersimpan
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p
+                    className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                    title={
+                      currentMode === "different_location" && currentEndPoint?.source === "saved_address"
+                        ? currentEndPoint.label
+                        : undefined
+                    }
+                  >
                     {currentMode === "different_location" && currentEndPoint?.source === "saved_address"
                       ? currentEndPoint.label
                       : "Pilih dari alamat tersimpan"}
@@ -501,7 +582,14 @@ export function EndPointStep({
                   <p className="text-sm font-semibold text-foreground">
                     Cari Lokasi di Peta
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p
+                    className="mt-0.5 line-clamp-1 text-xs text-muted-foreground"
+                    title={
+                      currentMode === "different_location" && currentEndPoint?.source === "map"
+                        ? currentEndPoint.label
+                        : undefined
+                    }
+                  >
                     {currentMode === "different_location" && currentEndPoint?.source === "map"
                       ? currentEndPoint.label
                       : "Cari alamat di peta"}
@@ -518,19 +606,7 @@ export function EndPointStep({
               </div>
             ) : null}
 
-            <Button
-              type="button"
-              className="mt-4 h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
-              disabled={!canContinue}
-              aria-busy={continuePending}
-              onClick={onContinue}
-            >
-              {continuePending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
-              {continuePending ? "Melanjutkan..." : "Lanjut"}
-            </Button>
-              </div>
+              </MobileBottomSheet>
             </div>
           </div>
         </div>
