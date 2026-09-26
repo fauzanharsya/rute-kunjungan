@@ -9,6 +9,7 @@ import {
   shouldBeginAutomaticGps,
   shouldFocusConfirmedGps,
   shouldShowSelectedPin,
+  getSettledFocusEvent,
   transitionStartCamera,
 } from "@/lib/map/start-point-camera";
 import { resolveExplicitFocusTrigger, type FocusSnapshot } from "@/lib/map/focus-request";
@@ -110,6 +111,63 @@ describe("start camera phases", () => {
     assert.equal(state, "recentering");
     state = transitionStartCamera(state, { type: "focus-completed", target: "gps" });
     assert.equal(state, "gps-centered");
+  });
+
+  it("recovers selection-centered after an interrupted selection and a completed settle", () => {
+    const cancelled = transitionStartCamera("recentering", { type: "focus-canceled" });
+    assert.equal(cancelled, "idle");
+    const event = getSettledFocusEvent({
+      trigger: "settle",
+      phase: cancelled,
+      userOwned: false,
+      hasSelection: true,
+      hasGpsPreview: false,
+    });
+    assert.deepEqual(event, { type: "focus-completed", target: "pin" });
+    assert.equal(transitionStartCamera(cancelled, event!), "selection-centered");
+  });
+
+  it("marks a successfully centered GPS preview without a selected route point", () => {
+    const event = getSettledFocusEvent({
+      trigger: "settle",
+      phase: "idle",
+      userOwned: false,
+      hasSelection: false,
+      hasGpsPreview: true,
+    });
+    assert.deepEqual(event, { type: "focus-completed", target: "gps" });
+    assert.equal(transitionStartCamera("idle", event!), "gps-centered");
+  });
+
+  it("leaves the phase unchanged when neither selection nor GPS preview exists", () => {
+    const event = getSettledFocusEvent({
+      trigger: "settle",
+      phase: "idle",
+      userOwned: false,
+      hasSelection: false,
+      hasGpsPreview: false,
+    });
+    assert.equal(event, null);
+  });
+
+  it("does not reactivate a user-owned camera or override user-moved", () => {
+    const base = {
+      trigger: "settle" as const,
+      hasSelection: true,
+      hasGpsPreview: true,
+    };
+    assert.equal(getSettledFocusEvent({ ...base, phase: "idle", userOwned: true }), null);
+    assert.equal(getSettledFocusEvent({ ...base, phase: "user-moved", userOwned: false }), null);
+  });
+
+  it("never changes camera phase for viewport completion", () => {
+    assert.equal(getSettledFocusEvent({
+      trigger: "viewport",
+      phase: "idle",
+      userOwned: false,
+      hasSelection: true,
+      hasGpsPreview: true,
+    }), null);
   });
 });
 

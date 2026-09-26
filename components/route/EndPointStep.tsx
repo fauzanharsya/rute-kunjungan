@@ -40,8 +40,10 @@ import {
 } from "@/lib/map/camera-ownership";
 import {
   transitionPinCameraState,
+  matchesPendingFocus,
   type PinCameraState,
 } from "@/lib/map/focus-request";
+import type { CameraRecenterTrigger } from "@/lib/map/camera-ownership";
 
 const LocationMarker = dynamic(
   () =>
@@ -121,6 +123,7 @@ export function EndPointStep({
   const [locateToken, setLocateToken] = React.useState(0);
   const [settleToken, setSettleToken] = React.useState(0);
   const [selectionToken, setSelectionToken] = React.useState(0);
+  const [userTakeoverToken, setUserTakeoverToken] = React.useState(0);
   const [recenterState, setRecenterState] = React.useState<PinCameraState>(
     effectiveEndPoint ? "recentering" : "inactive",
   );
@@ -128,7 +131,7 @@ export function EndPointStep({
   const locateTokenRef = React.useRef(0);
   const settleTokenRef = React.useRef(0);
   const pendingFocusRef = React.useRef<{
-    trigger: "selection" | "locate" | "settle";
+    trigger: CameraRecenterTrigger;
     token: number;
   } | null>(effectiveEndPoint ? { trigger: "selection", token: 0 } : null);
 
@@ -172,21 +175,41 @@ export function EndPointStep({
 
   const handleUserCameraMove = React.useCallback(() => {
     pendingFocusRef.current = null;
+    setUserTakeoverToken((token) => token + 1);
     setRecenterState(transitionPinCameraState("user-moved", true, true));
   }, []);
 
+  const handleFocusStart = React.useCallback((trigger: CameraRecenterTrigger, token: number) => {
+    if (
+      (trigger !== "settle" && trigger !== "viewport") ||
+      !effectiveEndPoint || cameraOwnershipRef.current.userOwned
+    ) return;
+    pendingFocusRef.current = { trigger, token };
+    setRecenterState(transitionPinCameraState("focus-requested", true, false));
+  }, [effectiveEndPoint]);
+
   const handleFocusComplete = React.useCallback((
-    trigger: "selection" | "locate" | "app" | "settle",
+    trigger: CameraRecenterTrigger,
     token: number,
   ) => {
     const pending = pendingFocusRef.current;
     if (
-      !pending || pending.trigger !== trigger || pending.token !== token ||
+      !matchesPendingFocus(pending, trigger, token) ||
       cameraOwnershipRef.current.userOwned || !effectiveEndPoint
     ) return;
     pendingFocusRef.current = null;
     setRecenterState(transitionPinCameraState("focus-completed", true, false));
   }, [effectiveEndPoint]);
+
+  const handleFocusCancel = React.useCallback((
+    trigger: CameraRecenterTrigger,
+    token: number,
+  ) => {
+    const pending = pendingFocusRef.current;
+    if (!matchesPendingFocus(pending, trigger, token)) return;
+    pendingFocusRef.current = null;
+    setRecenterState("inactive");
+  }, []);
 
   React.useEffect(() => {
     const generation = activeGpsGeneration;
@@ -363,6 +386,19 @@ export function EndPointStep({
     setLocateToken(token);
   }, [effectiveEndPoint]);
 
+  const openSavedAddresses = () => {
+    pendingFocusRef.current = null;
+    setRecenterState("inactive");
+    setView("savedAddresses");
+  };
+
+  const closeSavedAddresses = () => {
+    if (effectiveEndPoint && !cameraOwnershipRef.current.userOwned) {
+      requestSelectionFocus();
+    }
+    setView("main");
+  };
+
   const selectedAddressId = React.useMemo(() => {
     if (currentMode !== "different_location" || !currentEndPoint) return undefined;
     const match = addresses.find(
@@ -416,6 +452,9 @@ export function EndPointStep({
                   locateToken={locateToken}
                   selectionToken={selectionToken}
                   onFocusComplete={handleFocusComplete}
+                  onFocusStart={handleFocusStart}
+                  onFocusCancel={handleFocusCancel}
+                  userTakeoverToken={userTakeoverToken}
                   ownershipStore={cameraOwnershipRef}
                 />
                 <LocationMarker
@@ -534,7 +573,7 @@ export function EndPointStep({
 
               <button
                 type="button"
-                onClick={() => setView("savedAddresses")}
+                onClick={openSavedAddresses}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
                   currentMode === "different_location" && currentEndPoint?.source === "saved_address"
@@ -622,7 +661,7 @@ export function EndPointStep({
           onRetry={() => void refresh().catch(() => undefined)}
           selectedAddressId={selectedAddressId}
           onSelect={handleSelectSavedAddress}
-          onBack={() => setView("main")}
+          onBack={closeSavedAddresses}
           onAddNew={() =>
             router.push(
               `/profil/alamat/tambah?returnTo=${encodeURIComponent("/rute/titik-akhir")}`,

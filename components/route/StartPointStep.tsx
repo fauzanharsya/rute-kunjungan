@@ -50,11 +50,14 @@ import {
   shouldBeginAutomaticGps,
   shouldFocusConfirmedGps,
   resolveVisibleRoutePin,
+  getSettledFocusEvent,
   transitionStartCamera,
   type StartCameraEvent,
   type StartCameraPhase,
 } from "@/lib/map/start-point-camera";
 import type { Map as LeafletMap } from "leaflet";
+import type { CameraRecenterTrigger } from "@/lib/map/camera-ownership";
+import { matchesPendingFocus } from "@/lib/map/focus-request";
 
 const LocationMarker = dynamic(
   () =>
@@ -125,6 +128,7 @@ export function StartPointStep({
   const [gpsPosition, setGpsPosition] = React.useState<(
     Coordinates & { accuracy: number | null }
   ) | null>(null);
+  const gpsPositionRef = React.useRef(gpsPosition);
   const [recenterGpsLoading, setRecenterGpsLoading] = React.useState(false);
   const recenterGpsPendingRef = React.useRef(false);
   const [automaticGpsError, setAutomaticGpsError] = React.useState<string | null>(null);
@@ -157,6 +161,9 @@ export function StartPointStep({
     showMapPickerRef.current = showMapPicker;
     selectionRef.current = selectionTarget ?? currentStartPoint;
   }, [view, showMapPicker, selectionTarget, currentStartPoint]);
+  React.useLayoutEffect(() => {
+    gpsPositionRef.current = gpsPosition;
+  }, [gpsPosition]);
   const gpsGuardRef = React.useRef(createGpsRequestGuard());
   const [selectionPanel, setSelectionPanel] =
     React.useState<HTMLDivElement | null>(null);
@@ -171,6 +178,7 @@ export function StartPointStep({
   const cameraOwnershipRef = React.useRef(createCameraOwnershipStore());
   const [locateToken, setLocateToken] = React.useState(0);
   const [settleToken, setSettleToken] = React.useState(0);
+  const [userTakeoverToken, setUserTakeoverToken] = React.useState(0);
 
   const { addresses, loading, error, refresh } = useSavedAddresses();
   const {
@@ -199,6 +207,7 @@ export function StartPointStep({
   const handleUserCameraMove = React.useCallback(() => {
     interactionEpochRef.current += 1;
     pendingRequestRef.current = null;
+    setUserTakeoverToken((token) => token + 1);
     setPendingFocus(null);
     transitionCamera({ type: "user-moved" });
   }, [transitionCamera]);
@@ -235,11 +244,21 @@ export function StartPointStep({
     onStartPointSet(point);
   }, [onStartPointSet, requestSelectionFocus]);
 
-  const handleFocusComplete = React.useCallback((trigger: "selection" | "locate" | "app" | "settle", token: number) => {
-    if (trigger === "settle") return;
+  const handleFocusComplete = React.useCallback((trigger: CameraRecenterTrigger, token: number) => {
+    if (trigger === "settle" || trigger === "viewport") {
+      const event = getSettledFocusEvent({
+        trigger,
+        phase: cameraPhaseRef.current,
+        userOwned: cameraOwnershipRef.current.userOwned,
+        hasSelection: isValidLocationPoint(selectionRef.current),
+        hasGpsPreview: gpsPositionRef.current !== null,
+      });
+      if (event) transitionCamera(event);
+      return;
+    }
     const pending = pendingRequestRef.current;
     if (
-      !pending || pending.trigger !== trigger || pending.token !== token ||
+      !matchesPendingFocus(pending, trigger, token) ||
       cameraOwnershipRef.current.userOwned || cameraPhaseRef.current !== "recentering"
     ) return;
     if (trigger === "app") {
@@ -251,6 +270,17 @@ export function StartPointStep({
     }
     pendingRequestRef.current = null;
     setPendingFocus(null);
+  }, [transitionCamera]);
+
+  const handleFocusCancel = React.useCallback((
+    trigger: CameraRecenterTrigger,
+    token: number,
+  ) => {
+    const pending = pendingRequestRef.current;
+    if (!matchesPendingFocus(pending, trigger, token)) return;
+    pendingRequestRef.current = null;
+    setPendingFocus(null);
+    transitionCamera({ type: "focus-canceled" });
   }, [transitionCamera]);
 
   const selectedPoint = selectionTarget ?? currentStartPoint;
@@ -659,6 +689,9 @@ export function StartPointStep({
                   autoGpsPosition={gpsPosition}
                   initialFocusRequest={pendingFocus}
                   onFocusComplete={handleFocusComplete}
+                  onFocusCancel={handleFocusCancel}
+                  userTakeoverToken={userTakeoverToken}
+                  hasSelectedLocation={selectedPoint !== null}
                   locateToken={locateToken}
                   ownershipStore={cameraOwnershipRef}
                 />
