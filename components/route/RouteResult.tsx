@@ -22,9 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { MapZoomControls } from "@/components/map/MapZoomControls";
 import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
 import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
+import { getHandoffIdentity, type HandoffProgression } from "@/lib/google-maps/handoff-progress";
 import {
   formatDistanceKm,
   formatDurationMinutes,
@@ -62,6 +64,11 @@ export function RouteResult({
   fuelPricePerLiter,
 }: RouteResultProps) {
   const { estimate, orderedStops } = result;
+  const { status, user } = useAuthSession();
+  const ownerIdentity = status === "authenticated" && user
+    ? `account:${user.id}`
+    : status === "anonymous" ? "guest" : "pending";
+  const identity = getHandoffIdentity(ownerIdentity, result.routePlanId);
   const mapRef = React.useRef<LeafletMap | null>(null);
   const handleMapReady = React.useCallback((map: LeafletMap) => {
     mapRef.current = map;
@@ -75,6 +82,12 @@ export function RouteResult({
   }, [orderedStops]);
 
   const [handoffOpen, setHandoffOpen] = React.useState(false);
+  const [handoffProgression, setHandoffProgression] = React.useState<HandoffProgression | null>(null);
+  const [previousIdentity, setPreviousIdentity] = React.useState(identity);
+  if (previousIdentity !== identity) {
+    setPreviousIdentity(identity);
+    setHandoffProgression(null);
+  }
 
   const googleMapsSegments = React.useMemo(() => {
     if (orderedStops.length < 2) return [];
@@ -286,6 +299,10 @@ export function RouteResult({
         onOpenChange={setHandoffOpen}
         segments={googleMapsSegments}
         stops={orderedStops}
+        routePlanId={result.routePlanId}
+        ownerIdentity={ownerIdentity}
+        progression={ownerIdentity === "pending" ? null : handoffProgression}
+        onProgressionChange={setHandoffProgression}
       />
     </div>
   );

@@ -1,250 +1,160 @@
-import assert from "node:assert";
+import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
+import {
+  buildGoogleMapsNavigationUrl,
+  buildGoogleMapsSegments,
+} from "@/lib/google-maps/handoff";
 import type { LocationPoint } from "@/types/domain";
 
-/**
- * Helper to create a LocationPoint for testing.
- */
-function makePoint(label: string, lat: number, lng: number): LocationPoint {
+function makePoint(index: number): LocationPoint {
   return {
-    label,
-    address: label,
-    latitude: lat,
-    longitude: lng,
+    label: `Point ${index}`,
+    address: `Point ${index}`,
+    latitude: index,
+    longitude: -index,
     source: "manual",
   };
 }
 
-/**
- * Helper to build a sequential array of points with predictable labels.
- */
-function makePoints(count: number, baseLat = -6.2, baseLng = 106.8): LocationPoint[] {
-  return Array.from({ length: count }, (_, i) =>
-    makePoint(`Point ${i}`, baseLat - i * 0.01, baseLng + i * 0.01),
-  );
+function makePoints(count: number): LocationPoint[] {
+  return Array.from({ length: count }, (_, index) => makePoint(index));
 }
 
-describe("buildGoogleMapsSegments — single-link routes", () => {
-  it("returns empty array for empty points", () => {
-    const result = buildGoogleMapsSegments([]);
-    assert.strictEqual(result.length, 0);
+function assertSegmentUrl(segment: ReturnType<typeof buildGoogleMapsSegments>[number]) {
+  const url = new URL(segment.url);
+  assert.equal(url.origin, "https://www.google.com");
+  assert.equal(url.pathname, "/maps/dir/");
+  assert.equal(url.searchParams.get("api"), "1");
+  assert.equal(
+    url.searchParams.get("origin"),
+    `${segment.origin.latitude},${segment.origin.longitude}`,
+  );
+  assert.equal(
+    url.searchParams.get("destination"),
+    `${segment.destination.latitude},${segment.destination.longitude}`,
+  );
+  assert.equal(
+    url.searchParams.get("waypoints"),
+    segment.waypoints.length > 0
+      ? segment.waypoints.map((point) => `${point.latitude},${point.longitude}`).join("|")
+      : null,
+  );
+  assert.equal(url.searchParams.has("travelmode"), false);
+  assert.equal(url.searchParams.has("dir_action"), false);
+}
+
+describe("buildGoogleMapsSegments", () => {
+  it("returns no segments for fewer than two points", () => {
+    assert.deepEqual(buildGoogleMapsSegments([]), []);
+    assert.deepEqual(buildGoogleMapsSegments(makePoints(1)), []);
   });
 
-  it("returns empty array for single point", () => {
-    const points = [makePoint("Only", -6.2, 106.8)];
-    const result = buildGoogleMapsSegments(points);
-    assert.strictEqual(result.length, 0);
+  it("encodes origin and destination without an empty waypoints field", () => {
+    const [segment] = buildGoogleMapsSegments([
+      { ...makePoint(0), latitude: -6.2, longitude: 106.8 },
+      { ...makePoint(1), latitude: -6.3, longitude: 106.9 },
+    ]);
+    assert.ok(segment);
+    assert.equal(segment.label, "Bagian 1 dari 1");
+    assert.deepEqual(segment.waypoints, []);
+    assert.equal(
+      segment.url,
+      "https://www.google.com/maps/dir/?api=1&origin=-6.2%2C106.8&destination=-6.3%2C106.9",
+    );
+    assertSegmentUrl(segment);
   });
 
-  it("returns single segment for start-end only (2 points)", () => {
-    const points = [makePoint("Start", -6.2, 106.8), makePoint("End", -6.3, 106.9)];
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(result[0]!.index, 1);
-    assert.strictEqual(result[0]!.label, "Bagian 1 dari 1");
-    assert.strictEqual(result[0]!.waypoints.length, 0);
-    assert.strictEqual(result[0]!.url, "https://www.google.com/maps/dir/-6.2,106.8/-6.3,106.9");
-  });
-
-  it("returns single segment for exactly 10 points", () => {
+  it("encodes eight waypoints in the exact visit order at the ten-point limit", () => {
     const points = makePoints(10);
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(result[0]!.index, 1);
-    assert.strictEqual(result[0]!.label, "Bagian 1 dari 1");
-    assert.strictEqual(result[0]!.origin.label, "Point 0");
-    assert.strictEqual(result[0]!.destination.label, "Point 9");
-    assert.strictEqual(result[0]!.waypoints.length, 8);
+    const [segment] = buildGoogleMapsSegments(points);
+    assert.ok(segment);
+    assert.deepEqual(segment.waypoints, points.slice(1, 9));
+    assert.equal(
+      segment.url,
+      "https://www.google.com/maps/dir/?api=1&origin=0%2C0&destination=9%2C-9&waypoints=1%2C-1%7C2%2C-2%7C3%2C-3%7C4%2C-4%7C5%2C-5%7C6%2C-6%7C7%2C-7%7C8%2C-8",
+    );
+    assertSegmentUrl(segment);
   });
-});
 
-describe("buildGoogleMapsSegments — split-link routes", () => {
-  it("splits into 2 segments for 11 points", () => {
+  it("splits eleven points into two segments with an overlapping boundary", () => {
     const points = makePoints(11);
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 2);
-
-    // Segment 1: points 0-9 (10 points)
-    assert.strictEqual(result[0]!.index, 1);
-    assert.strictEqual(result[0]!.label, "Bagian 1 dari 2");
-    assert.strictEqual(result[0]!.origin.label, "Point 0");
-    assert.strictEqual(result[0]!.destination.label, "Point 9");
-    assert.strictEqual(result[0]!.waypoints.length, 8);
-
-    // Segment 2: points 9-10 (2 points, overlap at index 9)
-    assert.strictEqual(result[1]!.index, 2);
-    assert.strictEqual(result[1]!.label, "Bagian 2 dari 2");
-    assert.strictEqual(result[1]!.origin.label, "Point 9");
-    assert.strictEqual(result[1]!.destination.label, "Point 10");
-    assert.strictEqual(result[1]!.waypoints.length, 0);
+    const segments = buildGoogleMapsSegments(points);
+    assert.equal(segments.length, 2);
+    assert.deepEqual(segments.map((segment) => segment.label), [
+      "Bagian 1 dari 2",
+      "Bagian 2 dari 2",
+    ]);
+    assert.deepEqual(segments.map((segment) => segment.index), [1, 2]);
+    assert.deepEqual(segments.map((segment) => segment.waypoints.length), [8, 0]);
+    assert.equal(segments[0]?.destination, points[9]);
+    assert.equal(segments[1]?.origin, points[9]);
+    assert.equal(segments[1]?.destination, points[10]);
+    for (const segment of segments) assertSegmentUrl(segment);
   });
 
-  it("splits into 2 segments for 19 points (max per segment)", () => {
+  it("fits nineteen points exactly into two overlapping ten-point segments", () => {
     const points = makePoints(19);
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 2);
-
-    // Segment 1: points 0-9
-    assert.strictEqual(result[0]!.index, 1);
-    assert.strictEqual(result[0]!.destination.label, "Point 9");
-
-    // Segment 2: points 9-18 (10 points including overlap)
-    assert.strictEqual(result[1]!.index, 2);
-    assert.strictEqual(result[1]!.origin.label, "Point 9");
-    assert.strictEqual(result[1]!.destination.label, "Point 18");
-    assert.strictEqual(result[1]!.waypoints.length, 8);
+    const segments = buildGoogleMapsSegments(points);
+    assert.equal(segments.length, 2);
+    assert.deepEqual(segments.map((segment) => segment.waypoints.length), [8, 8]);
+    assert.equal(segments[0]?.origin, points[0]);
+    assert.equal(segments[0]?.destination, points[9]);
+    assert.equal(segments[1]?.origin, points[9]);
+    assert.equal(segments[1]?.destination, points[18]);
+    for (const segment of segments) assertSegmentUrl(segment);
   });
 
-  it("splits into 3 segments for 22 points", () => {
+  it("retains every stop in order across three bounded links", () => {
     const points = makePoints(22);
-    const result = buildGoogleMapsSegments(points);
+    const segments = buildGoogleMapsSegments(points);
+    assert.equal(segments.length, 3);
+    assert.equal(segments[0]?.label, "Bagian 1 dari 3");
+    assert.equal(segments[2]?.label, "Bagian 3 dari 3");
+    assert.deepEqual(segments.map((segment) => segment.waypoints.length), [8, 8, 2]);
+    const ordered = segments.flatMap((segment, index) => [
+      ...(index === 0 ? [segment.origin] : []),
+      ...segment.waypoints,
+      segment.destination,
+    ]);
+    assert.deepEqual(ordered, points);
+    for (const segment of segments) {
+      assert.ok(segment.waypoints.length <= 8);
+      assertSegmentUrl(segment);
+    }
+    for (let index = 1; index < segments.length; index++) {
+      assert.equal(segments[index]?.origin, segments[index - 1]?.destination);
+    }
+  });
 
-    assert.strictEqual(result.length, 3);
-
-    // Segment 1: points 0-9
-    assert.strictEqual(result[0]!.index, 1);
-    assert.strictEqual(result[0]!.label, "Bagian 1 dari 3");
-    assert.strictEqual(result[0]!.origin.label, "Point 0");
-    assert.strictEqual(result[0]!.destination.label, "Point 9");
-
-    // Segment 2: points 9-18
-    assert.strictEqual(result[1]!.index, 2);
-    assert.strictEqual(result[1]!.label, "Bagian 2 dari 3");
-    assert.strictEqual(result[1]!.origin.label, "Point 9");
-    assert.strictEqual(result[1]!.destination.label, "Point 18");
-
-    // Segment 3: points 18-21
-    assert.strictEqual(result[2]!.index, 3);
-    assert.strictEqual(result[2]!.label, "Bagian 3 dari 3");
-    assert.strictEqual(result[2]!.origin.label, "Point 18");
-    assert.strictEqual(result[2]!.destination.label, "Point 21");
+  it("encodes western longitudes and coordinates on the equator", () => {
+    const points = [
+      { ...makePoint(0), latitude: 0, longitude: 0 },
+      { ...makePoint(1), latitude: 40.7128, longitude: -74.006 },
+      { ...makePoint(2), latitude: 34.0522, longitude: -118.2437 },
+    ];
+    const [segment] = buildGoogleMapsSegments(points);
+    assert.ok(segment);
+    assert.equal(
+      segment.url,
+      "https://www.google.com/maps/dir/?api=1&origin=0%2C0&destination=34.0522%2C-118.2437&waypoints=40.7128%2C-74.006",
+    );
+    assertSegmentUrl(segment);
   });
 });
 
-describe("buildGoogleMapsSegments — ordered-stop preservation", () => {
-  it("preserves stop order across two segments", () => {
-    const points = makePoints(15);
-    const result = buildGoogleMapsSegments(points);
-
-    // Collect all labels in order from all segments
-    const orderedLabels: string[] = [];
-    for (const segment of result) {
-      orderedLabels.push(segment.origin.label);
-      for (const wp of segment.waypoints) {
-        orderedLabels.push(wp.label);
-      }
-      orderedLabels.push(segment.destination.label);
-    }
-
-    // Remove duplicates at segment boundaries (overlapping points)
-    const deduplicated = orderedLabels.filter(
-      (label, idx, arr) => idx === 0 || label !== arr[idx - 1],
+describe("buildGoogleMapsNavigationUrl", () => {
+  it("requests navigation to the destination without supplying an origin or travelmode", () => {
+    const url = buildGoogleMapsNavigationUrl({ latitude: -6.25, longitude: 106.85 });
+    assert.equal(
+      url,
+      "https://www.google.com/maps/dir/?api=1&destination=-6.25%2C106.85&dir_action=navigate",
     );
-
-    // Verify all original points are preserved in order
-    assert.strictEqual(deduplicated.length, points.length);
-    deduplicated.forEach((label, idx) => {
-      assert.strictEqual(label, points[idx]!.label);
-    });
-  });
-
-  it("preserves stop order across three segments", () => {
-    const points = makePoints(25);
-    const result = buildGoogleMapsSegments(points);
-
-    const orderedLabels: string[] = [];
-    for (const segment of result) {
-      orderedLabels.push(segment.origin.label);
-      for (const wp of segment.waypoints) {
-        orderedLabels.push(wp.label);
-      }
-      orderedLabels.push(segment.destination.label);
-    }
-
-    const deduplicated = orderedLabels.filter(
-      (label, idx, arr) => idx === 0 || label !== arr[idx - 1],
-    );
-
-    assert.strictEqual(deduplicated.length, points.length);
-    deduplicated.forEach((label, idx) => {
-      assert.strictEqual(label, points[idx]!.label);
-    });
-  });
-});
-
-describe("buildGoogleMapsSegments — encoded coordinates", () => {
-  it("builds correct URL for start-waypoint-end route", () => {
-    const points = [
-      makePoint("Start", -6.2, 106.8),
-      makePoint("Middle", -6.25, 106.85),
-      makePoint("End", -6.3, 106.9),
-    ];
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(
-      result[0]!.url,
-      "https://www.google.com/maps/dir/-6.2,106.8/-6.25,106.85/-6.3,106.9",
-    );
-  });
-
-  it("handles negative longitude values (west)", () => {
-    const points = [
-      makePoint("Start", 40.7128, -74.006),
-      makePoint("End", 34.0522, -118.2437),
-    ];
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(
-      result[0]!.url,
-      "https://www.google.com/maps/dir/40.7128,-74.006/34.0522,-118.2437",
-    );
-  });
-
-  it("handles coordinates at equator and prime meridian", () => {
-    const points = [
-      makePoint("Start", 0, 0),
-      makePoint("End", 0.1, 0.1),
-    ];
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(
-      result[0]!.url,
-      "https://www.google.com/maps/dir/0,0/0.1,0.1",
-    );
-  });
-
-  it("includes all waypoints in split segment URLs", () => {
-    const points = makePoints(12);
-    const result = buildGoogleMapsSegments(points);
-
-    assert.strictEqual(result.length, 2);
-
-    // Segment 1 URL: points 0-9
-    const seg1Expected = Array.from({ length: 10 }, (_, i) => {
-      const p = points[i]!;
-      return `${p.latitude},${p.longitude}`;
-    }).join("/");
-    assert.strictEqual(
-      result[0]!.url,
-      `https://www.google.com/maps/dir/${seg1Expected}`,
-    );
-
-    // Segment 2 URL: points 9-11
-    const seg2Expected = Array.from({ length: 3 }, (_, i) => {
-      const p = points[9 + i]!;
-      return `${p.latitude},${p.longitude}`;
-    }).join("/");
-    assert.strictEqual(
-      result[1]!.url,
-      `https://www.google.com/maps/dir/${seg2Expected}`,
-    );
+    const parsed = new URL(url);
+    assert.equal(parsed.searchParams.get("api"), "1");
+    assert.equal(parsed.searchParams.get("destination"), "-6.25,106.85");
+    assert.equal(parsed.searchParams.get("dir_action"), "navigate");
+    assert.equal(parsed.searchParams.has("origin"), false);
+    assert.equal(parsed.searchParams.has("waypoints"), false);
+    assert.equal(parsed.searchParams.has("travelmode"), false);
   });
 });
