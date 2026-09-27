@@ -33,13 +33,166 @@ const subscribeToClient = () => () => undefined;
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
+export const MAP_PIN_TOP_INSET = 72;
+export const MAP_CARD_BOTTOM_OFFSET = 12;
+export const MAP_FOOTER_GAP = 12;
+export const MAP_CONTROLS_CLEARANCE = 90;
+export const DEFAULT_MAP_FOOTER_INSET = 248;
+
+export function computeMapFooterInset(cardHeight: number): number {
+  return cardHeight + MAP_CARD_BOTTOM_OFFSET + MAP_FOOTER_GAP;
+}
+
+export function computeMapPinCenterY(
+  mapHeight: number,
+  footerInset: number,
+  topInset: number = MAP_PIN_TOP_INSET,
+): number {
+  const usableHeight = Math.max(mapHeight - topInset - footerInset, 0);
+  return topInset + usableHeight / 2;
+}
+
+type PickedPoint = { lat: number; lng: number };
+
+export function createPickerCamera(
+  map: LeafletMapSurface,
+  inset: number,
+  onSelection: (point: PickedPoint) => void,
+  onReadyChange?: (ready: boolean) => void,
+) {
+  let footerInset = inset;
+  let selected: PickedPoint | null = null;
+  let programmedCenter: PickedPoint | null = null;
+  let pendingReverse = false;
+  let supersededCenters: PickedPoint[] = [];
+  let publishedReady = false;
+
+  const publishReady = () => {
+    const ready = selected !== null && !pendingReverse && programmedCenter === null;
+    if (ready === publishedReady) return;
+    publishedReady = ready;
+    onReadyChange?.(ready);
+  };
+
+  const nearCenter = (a: PickedPoint, b: PickedPoint) => {
+    const actual = map.project([a.lat, a.lng], map.getZoom());
+    const expected = map.project([b.lat, b.lng], map.getZoom());
+    return Math.hypot(actual.x - expected.x, actual.y - expected.y) <= 2;
+  };
+
+  const pinPoint = (): PickedPoint => {
+    const size = map.getSize();
+    const point = map.containerPointToLatLng([
+      size.x / 2,
+      computeMapPinCenterY(size.y, footerInset),
+    ]);
+    return { lat: point.lat, lng: point.lng };
+  };
+
+  const handleMoveEnd = (center: PickedPoint) => {
+    if (programmedCenter) {
+      if (nearCenter(center, programmedCenter)) {
+        supersededCenters = [];
+        programmedCenter = null;
+        if (pendingReverse) {
+          pendingReverse = false;
+          selected = pinPoint();
+          onSelection(selected);
+        }
+        publishReady();
+        return;
+      }
+      if (supersededCenters.some((previous) => nearCenter(center, previous))) {
+        return;
+      }
+      programmedCenter = null;
+      pendingReverse = false;
+      supersededCenters = [];
+    }
+    const point = pinPoint();
+    if (selected && point.lat === selected.lat && point.lng === selected.lng) {
+      publishReady();
+      return;
+    }
+    selected = point;
+    onSelection(point);
+    publishReady();
+  };
+
+  const focus = (point: PickedPoint, zoom = map.getZoom(), reverse = false) => {
+    const size = map.getSize();
+    const projected = map.project([point.lat, point.lng], zoom);
+    const center = map.unproject(
+      [projected.x, projected.y + size.y / 2 - computeMapPinCenterY(size.y, footerInset)],
+      zoom,
+    );
+    if (programmedCenter && !nearCenter(programmedCenter, center)) {
+      supersededCenters.push(programmedCenter);
+    }
+    programmedCenter = center;
+    pendingReverse = reverse;
+    publishReady();
+    map.setView([center.lat, center.lng], zoom, { animate: false });
+    const currentCenter = map.getCenter();
+    if (programmedCenter && map.getZoom() === zoom && nearCenter(currentCenter, programmedCenter)) {
+      handleMoveEnd(currentCenter);
+    }
+  };
+
+  return {
+    getSelected: () => selected,
+    isSettled: () => !pendingReverse && !programmedCenter,
+    getPinPoint: pinPoint,
+    initialize: (point?: PickedPoint) => {
+      if (point) {
+        selected = point;
+        focus(point, map.getZoom(), true);
+      } else {
+        selected = pinPoint();
+        onSelection(selected);
+        publishReady();
+      }
+    },
+    selectSearchResult: (point: PickedPoint) => {
+      selected = point;
+      focus(point, 16);
+    },
+    selectGps: (point: PickedPoint) => {
+      selected = point;
+      focus(point, 16, true);
+    },
+    updateFooterInset: (nextInset: number) => {
+      if (nextInset === footerInset) return;
+      footerInset = nextInset;
+      if (selected) focus(selected, map.getZoom(), pendingReverse);
+    },
+    onMoveEnd: handleMoveEnd,
+  };
+}
+
+export interface LocationPickerConfirmMeta {
+  addressResolved: boolean;
+}
+
 export interface LocationPickerProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: (point: LocationPoint) => void;
+  onConfirm: (point: LocationPoint, meta: LocationPickerConfirmMeta) => void;
   initialCenter?: { latitude: number; longitude: number };
   title?: string;
   requireResolvedAddress?: boolean;
+}
+
+export function isLocationConfirmEnabled(
+  cameraReady: boolean,
+  reverseLoading: boolean,
+  selectedAddress: string,
+  requireResolvedAddress: boolean,
+): boolean {
+  if (!cameraReady) return false;
+  return requireResolvedAddress
+    ? !reverseLoading && selectedAddress.trim().length > 0
+    : !(reverseLoading && !selectedAddress);
 }
 
 interface SearchResult {
@@ -49,26 +202,33 @@ interface SearchResult {
   longitude: number;
 }
 
-export function LocationPicker({
-  open,
+export function LocationPicker(props: LocationPickerProps) {
+  const canUseDom = React.useSyncExternalStore(
+    subscribeToClient,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
+
+  if (!props.open || !canUseDom) return null;
+  return <LocationPickerContent {...props} />;
+}
+
+function LocationPickerContent({
   onClose,
   onConfirm,
   initialCenter,
   title = "Pilih Lokasi di Peta",
   requireResolvedAddress = false,
 }: LocationPickerProps) {
-  const canUseDom = React.useSyncExternalStore(
-    subscribeToClient,
-    getClientSnapshot,
-    getServerSnapshot,
+  const cameraRef = React.useRef<ReturnType<typeof createPickerCamera> | null>(null);
+  const mapSurfaceRef = React.useRef<LeafletMapSurface | null>(null);
+  const footerCardRef = React.useRef<HTMLDivElement | null>(null);
+  const [footerInset, setFooterInset] = React.useState(
+    DEFAULT_MAP_FOOTER_INSET,
   );
-  const mapRef = React.useRef<{
-    setView: (lat: number, lng: number, zoom?: number) => void;
-    zoomIn: () => void;
-    zoomOut: () => void;
-  } | null>(null);
-
-  const [mapCenter, setMapCenter] = React.useState<{
+  const footerInsetRef = React.useRef(footerInset);
+  const settledForOpenRef = React.useRef(false);
+  const [mapCenter] = React.useState<{
     lat: number;
     lng: number;
   }>(
@@ -76,12 +236,14 @@ export function LocationPicker({
       ? { lat: initialCenter.latitude, lng: initialCenter.longitude }
       : { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] },
   );
-  const mapCenterRef = React.useRef(mapCenter);
   const reverseRequestRef = React.useRef(0);
+  const searchRequestRef = React.useRef(0);
+  const gpsRequestRef = React.useRef(0);
   const [selectedAddress, setSelectedAddress] = React.useState<string>("");
   const [selectedLabel, setSelectedLabel] = React.useState<string>("");
   const [reverseLoading, setReverseLoading] = React.useState(false);
   const [reverseError, setReverseError] = React.useState<string | null>(null);
+  const [cameraReady, setCameraReady] = React.useState(false);
 
   const [searchQuery, setSearchQuery] = React.useState("");
   const [searchResults, setSearchResults] = React.useState<SearchResult[]>([]);
@@ -92,15 +254,33 @@ export function LocationPicker({
   const [gpsLoading, setGpsLoading] = React.useState(false);
   const [gpsError, setGpsError] = React.useState<string | null>(null);
 
-  const handleMapReady = React.useCallback((map: LeafletMapLike) => {
-    mapRef.current = {
-      setView: (lat: number, lng: number, zoom?: number) => {
-        map.setView([lat, lng], zoom ?? map.getZoom());
-      },
-      zoomIn: () => map.zoomIn(),
-      zoomOut: () => map.zoomOut(),
-    };
+  const applyFooterInset = React.useCallback((height: number) => {
+    if (height <= 0) return;
+    const inset = computeMapFooterInset(height);
+    if (inset === footerInsetRef.current) return;
+    footerInsetRef.current = inset;
+    cameraRef.current?.updateFooterInset(inset);
+    setFooterInset(inset);
   }, []);
+
+  const settleFooterInset = React.useCallback(() => {
+    const element = footerCardRef.current;
+    if (!element) return;
+    applyFooterInset(element.getBoundingClientRect().height);
+  }, [applyFooterInset]);
+
+  React.useEffect(() => {
+    const element = footerCardRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      applyFooterInset(element.getBoundingClientRect().height);
+    });
+    observer.observe(element);
+    applyFooterInset(element.getBoundingClientRect().height);
+
+    return () => observer.disconnect();
+  }, [applyFooterInset]);
 
   const reverseGeocode = React.useCallback(
     (center: { lat: number; lng: number }) => {
@@ -108,10 +288,8 @@ export function LocationPicker({
       reverseRequestRef.current = requestId;
       setReverseLoading(true);
       setReverseError(null);
-      if (requireResolvedAddress) {
-        setSelectedAddress("");
-        setSelectedLabel("");
-      }
+      setSelectedAddress("");
+      setSelectedLabel("");
 
       const params = new URLSearchParams();
       params.set("lat", String(center.lat));
@@ -142,27 +320,48 @@ export function LocationPicker({
           }
         });
     },
-    [requireResolvedAddress],
+    [],
+  );
+
+  const handleMapReady = React.useCallback(
+    (map: LeafletMapSurface) => {
+      if (settledForOpenRef.current) return;
+      mapSurfaceRef.current = map;
+      settledForOpenRef.current = true;
+      setCameraReady(false);
+      setSelectedAddress("");
+      setSelectedLabel("");
+      setReverseError(null);
+      setReverseLoading(false);
+      setSearchResults([]);
+      setSearchQuery("");
+      setShowResults(false);
+      setSearchLoading(false);
+      setGpsError(null);
+      setGpsLoading(false);
+      settleFooterInset();
+      const camera = createPickerCamera(
+        map,
+        footerInsetRef.current,
+        reverseGeocode,
+        setCameraReady,
+      );
+      cameraRef.current = camera;
+      camera.initialize(
+        initialCenter
+          ? { lat: initialCenter.latitude, lng: initialCenter.longitude }
+          : undefined,
+      );
+    },
+    [initialCenter, reverseGeocode, settleFooterInset],
   );
 
   const handleMoveEnd = React.useCallback(
     (center: { lat: number; lng: number }) => {
-      mapCenterRef.current = center;
-      setMapCenter(center);
-      reverseGeocode(center);
+      cameraRef.current?.onMoveEnd(center);
     },
-    [reverseGeocode],
+    [],
   );
-
-  React.useEffect(() => {
-    if (!open || !requireResolvedAddress) return;
-
-    reverseGeocode(mapCenterRef.current);
-
-    return () => {
-      reverseRequestRef.current += 1;
-    };
-  }, [open, requireResolvedAddress, reverseGeocode]);
 
   const handleSearch = React.useCallback(() => {
     const query = searchQuery.trim();
@@ -170,6 +369,7 @@ export function LocationPicker({
 
     setSearchLoading(true);
     setSearchError(null);
+    const requestId = ++searchRequestRef.current;
 
     const params = new URLSearchParams();
     params.set("q", query);
@@ -177,6 +377,7 @@ export function LocationPicker({
     fetch(`/api/geocode/search?${params.toString()}`)
       .then((res) => res.json())
       .then((data) => {
+        if (requestId !== searchRequestRef.current) return;
         if (data.error) {
           setSearchError("Pencarian gagal. Coba lagi.");
           setSearchResults([]);
@@ -187,24 +388,23 @@ export function LocationPicker({
         setShowResults(true);
       })
       .catch(() => {
+        if (requestId !== searchRequestRef.current) return;
         setSearchError("Gagal melakukan pencarian.");
         setSearchResults([]);
       })
       .finally(() => {
-        setSearchLoading(false);
+        if (requestId === searchRequestRef.current) setSearchLoading(false);
       });
   }, [searchQuery]);
 
   const handleSelectSearchResult = (result: SearchResult) => {
-    const center = { lat: result.latitude, lng: result.longitude };
     reverseRequestRef.current += 1;
-    mapCenterRef.current = center;
-    setMapCenter(center);
+    searchRequestRef.current += 1;
     setSelectedAddress(result.address);
     setSelectedLabel(result.label);
     setReverseLoading(false);
     setReverseError(null);
-    mapRef.current?.setView(result.latitude, result.longitude, 16);
+    cameraRef.current?.selectSearchResult({ lat: result.latitude, lng: result.longitude });
     setShowResults(false);
     setSearchQuery(result.label);
   };
@@ -217,20 +417,24 @@ export function LocationPicker({
 
     setGpsLoading(true);
     setGpsError(null);
+    const requestId = ++gpsRequestRef.current;
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (requestId !== gpsRequestRef.current) return;
+        reverseRequestRef.current += 1;
+        setSelectedAddress("");
+        setSelectedLabel("");
+        setReverseLoading(true);
         const center = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         };
-        mapCenterRef.current = center;
-        setMapCenter(center);
-        mapRef.current?.setView(center.lat, center.lng, 16);
+        cameraRef.current?.selectGps(center);
         setGpsLoading(false);
-        reverseGeocode(center);
       },
       (err) => {
+        if (requestId !== gpsRequestRef.current) return;
         setGpsLoading(false);
         switch (err.code) {
           case err.PERMISSION_DENIED:
@@ -259,16 +463,23 @@ export function LocationPicker({
   };
 
   const handleConfirm = () => {
-    if (requireResolvedAddress && !selectedAddress) return;
+    if (!isLocationConfirmEnabled(cameraReady, reverseLoading, selectedAddress, requireResolvedAddress)) return;
 
+    const camera = cameraRef.current;
+    if (!camera?.isSettled()) return;
+    const target = camera.getSelected();
+    if (!target) return;
+    const addressResolved = selectedAddress.trim().length > 0;
     const point: LocationPoint = {
       label: selectedLabel || selectedAddress || "Lokasi Terpilih",
-      address: selectedAddress || `${mapCenter.lat}, ${mapCenter.lng}`,
-      latitude: mapCenter.lat,
-      longitude: mapCenter.lng,
+      address: addressResolved
+        ? selectedAddress
+        : `${target.lat}, ${target.lng}`,
+      latitude: target.lat,
+      longitude: target.lng,
       source: "map",
     };
-    onConfirm(point);
+    onConfirm(point, { addressResolved });
   };
 
   const displayAddress = reverseLoading
@@ -276,8 +487,6 @@ export function LocationPicker({
     : reverseError
       ? reverseError
       : selectedAddress || "Geser peta untuk memilih lokasi";
-
-  if (!open || !canUseDom) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[1100] flex flex-col bg-background">
@@ -309,8 +518,14 @@ export function LocationPicker({
           />
         </MapShell>
 
-        <div className="pointer-events-none absolute inset-0 z-[900] flex items-center justify-center">
-          <div className="relative flex flex-col items-center">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-[900]"
+          style={{
+            bottom: footerInset,
+            paddingTop: MAP_PIN_TOP_INSET,
+          }}
+        >
+          <div className="relative flex h-full flex-col items-center justify-center">
             <div className="absolute -top-12 h-12 w-12 animate-ping rounded-full bg-primary/20" aria-hidden />
             <MapPin className="h-10 w-10 text-primary drop-shadow-md" aria-hidden />
           </div>
@@ -391,13 +606,17 @@ export function LocationPicker({
           ) : null}
         </div>
 
-        <MapZoomControls
-          onZoomIn={() => mapRef.current?.zoomIn()}
-          onZoomOut={() => mapRef.current?.zoomOut()}
-          className="absolute bottom-48 left-3 z-[1000]"
-        />
+        <div className="absolute left-3 z-[1000]" style={{ bottom: footerInset }}>
+          <MapZoomControls
+          onZoomIn={() => mapSurfaceRef.current?.zoomIn()}
+          onZoomOut={() => mapSurfaceRef.current?.zoomOut()}
+          />
+        </div>
 
-        <div className="absolute bottom-48 right-3 z-[1000] flex flex-col gap-2">
+        <div
+          className="absolute right-3 z-[1000] flex flex-col gap-2"
+          style={{ bottom: footerInset }}
+        >
           <button
             type="button"
             onClick={handleGps}
@@ -414,7 +633,13 @@ export function LocationPicker({
         </div>
 
         {gpsError ? (
-          <div className="absolute bottom-[18.5rem] left-1/2 z-[1000] w-[calc(100%-5rem)] max-w-[600px] -translate-x-1/2 rounded-lg border border-destructive/30 bg-card p-3 shadow-md">
+          <div
+            className="absolute left-1/2 z-[1000] w-[calc(100%-5rem)] max-w-[600px] -translate-x-1/2 rounded-lg border border-destructive/30 bg-card p-3 shadow-md"
+            style={{
+              bottom:
+                footerInset + MAP_CONTROLS_CLEARANCE + MAP_FOOTER_GAP,
+            }}
+          >
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
               <span className="text-xs text-destructive">{gpsError}</span>
@@ -422,7 +647,10 @@ export function LocationPicker({
           </div>
         ) : null}
 
-        <div className="absolute bottom-3 left-1/2 z-[1000] w-[calc(100%-1.5rem)] max-w-[672px] -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur-sm">
+        <div
+          ref={footerCardRef}
+          className="absolute bottom-3 left-1/2 z-[1000] w-[calc(100%-1.5rem)] max-w-[672px] -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur-sm"
+        >
           <div className="mb-3 flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             <div className="min-w-0 flex-1">
@@ -459,11 +687,7 @@ export function LocationPicker({
               type="button"
               className="h-12 flex-1 rounded-xl bg-[#2d9354] hover:bg-[#2d9354]/90"
               onClick={handleConfirm}
-              disabled={
-                requireResolvedAddress
-                  ? reverseLoading || !selectedAddress
-                  : reverseLoading && !selectedAddress
-              }
+              disabled={!isLocationConfirmEnabled(cameraReady, reverseLoading, selectedAddress, requireResolvedAddress)}
             >
               Konfirmasi Lokasi
             </Button>
@@ -475,9 +699,20 @@ export function LocationPicker({
   );
 }
 
-interface LeafletMapLike {
-  setView: (center: [number, number], zoom?: number) => void;
+interface LeafletMapSurface {
+  setView: (center: [number, number], zoom?: number, options?: { animate: boolean }) => void;
+  getCenter: () => { lat: number; lng: number };
   getZoom: () => number;
   zoomIn: () => void;
   zoomOut: () => void;
+  getSize: () => { x: number; y: number };
+  project: (latlng: [number, number], zoom?: number) => { x: number; y: number };
+  unproject: (point: [number, number], zoom?: number) => {
+    lat: number;
+    lng: number;
+  };
+  containerPointToLatLng: (point: [number, number]) => {
+    lat: number;
+    lng: number;
+  };
 }
