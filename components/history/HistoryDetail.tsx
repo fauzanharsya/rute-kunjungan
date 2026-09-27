@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { MapShell } from "@/components/map/MapShell";
 import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
 import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
+import type { HandoffProgression } from "@/lib/google-maps/handoff-progress";
 import { isGhostCustomer } from "@/components/history/history-view-model";
 import {
   formatDistanceKm,
@@ -39,6 +40,9 @@ export interface HistoryDetailProps {
   result: OptimizedRouteResult;
   onBack: () => void;
   onDelete?: () => void;
+  ownerIdentity: string;
+  handoffProgression: HandoffProgression | null;
+  onHandoffProgressionChange: (progression: HandoffProgression) => void;
   className?: string;
 }
 
@@ -83,6 +87,9 @@ export function HistoryDetail({
   result,
   onBack,
   onDelete,
+  ownerIdentity,
+  handoffProgression,
+  onHandoffProgressionChange,
   className,
 }: HistoryDetailProps) {
   const { estimate, orderedStops } = result;
@@ -97,8 +104,23 @@ export function HistoryDetail({
   const [handoffOpen, setHandoffOpen] = React.useState(false);
 
   const googleMapsSegments = React.useMemo(() => {
-    if (result.googleMapsSegments.length > 0) return result.googleMapsSegments;
-    if (orderedStops.length < 2) return [];
+    const hasUsableStops =
+      orderedStops.length >= 2 &&
+      orderedStops[0]?.stopType === "start" &&
+      orderedStops[orderedStops.length - 1]?.stopType === "end" &&
+      orderedStops.every(
+        (stop, index) =>
+          (index === 0 ||
+            index === orderedStops.length - 1 ||
+            stop.stopType === "customer") &&
+          Number.isFinite(stop.latitude) &&
+          stop.latitude >= -90 &&
+          stop.latitude <= 90 &&
+          Number.isFinite(stop.longitude) &&
+          stop.longitude >= -180 &&
+          stop.longitude <= 180,
+      );
+    if (!hasUsableStops) return result.googleMapsSegments;
     const points: LocationPoint[] = orderedStops.map((stop) => ({
       label: stop.nameSnapshot,
       address: stop.addressSnapshot,
@@ -295,6 +317,10 @@ export function HistoryDetail({
           onOpenChange={setHandoffOpen}
           segments={googleMapsSegments}
           stops={orderedStops}
+          routePlanId={result.routePlanId}
+          ownerIdentity={ownerIdentity}
+          progression={handoffProgression}
+          onProgressionChange={onHandoffProgressionChange}
         />
       </div>
     </div>

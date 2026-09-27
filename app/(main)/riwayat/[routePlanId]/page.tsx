@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/button";
 import { DeleteHistoryDialog } from "@/components/history/DeleteHistoryDialog";
 import { useRouteHistory } from "@/hooks/use-route-history";
 import { RouteHistoryClientError } from "@/lib/route-history/errors";
+import {
+  getHandoffIdentity,
+  type HandoffProgression,
+} from "@/lib/google-maps/handoff-progress";
 
 export default function RiwayatDetailPage({
   params,
@@ -21,6 +25,7 @@ export default function RiwayatDetailPage({
   const router = useRouter();
   const {
     mode,
+    userId,
     detail,
     detailLoading,
     detailError,
@@ -32,6 +37,18 @@ export default function RiwayatDetailPage({
   const [routePlanId, setRoutePlanId] = React.useState<string>("");
   const [notFoundRoutePlanId, setNotFoundRoutePlanId] = React.useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [handoffProgression, setHandoffProgression] = React.useState<HandoffProgression | null>(null);
+  const ownerIdentity = mode === "account" && userId
+    ? `account:${userId}`
+    : mode === "guest" ? "guest" : null;
+  const identity = ownerIdentity && routePlanId
+    ? getHandoffIdentity(ownerIdentity, routePlanId)
+    : null;
+  const [previousIdentity, setPreviousIdentity] = React.useState(identity);
+  if (previousIdentity !== identity) {
+    setPreviousIdentity(identity);
+    setHandoffProgression(null);
+  }
 
   React.useEffect(() => {
     params.then((p) => setRoutePlanId(p.routePlanId));
@@ -61,7 +78,7 @@ export default function RiwayatDetailPage({
   const notFound = notFoundRoutePlanId === routePlanId;
 
   if (
-    mode === null ||
+    !ownerIdentity ||
     detailLoading ||
     !routePlanId ||
     ((!detail || detail.routePlanId !== routePlanId) &&
@@ -141,10 +158,21 @@ export default function RiwayatDetailPage({
     router.replace("/riwayat");
   };
 
+  const progressionIdentity = getHandoffIdentity(ownerIdentity, detail.routePlanId);
+  const currentProgression = handoffProgression?.identity === progressionIdentity
+    ? handoffProgression
+    : null;
+  const handleProgressionChange = (next: HandoffProgression) => {
+    if (next.identity === progressionIdentity) setHandoffProgression(next);
+  };
+
   return (
     <>
       <HistoryDetail
         result={detail}
+        ownerIdentity={ownerIdentity}
+        handoffProgression={currentProgression}
+        onHandoffProgressionChange={handleProgressionChange}
         onBack={() => router.push("/riwayat")}
         onDelete={() => setDeleteOpen(true)}
       />
