@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { CheckSquare, X } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { HistoryList } from "@/components/history/HistoryList";
+import { DeleteHistoriesDialog } from "@/components/history/DeleteHistoriesDialog";
 import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
@@ -25,6 +27,11 @@ export default function RiwayatPage() {
     deleteHistory,
   } = useRouteHistory();
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [selectionMode, setSelectionMode] = React.useState(false);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = React.useState(false);
+  const [bulkDeleting, setBulkDeleting] = React.useState(false);
+  const [bulkDeleteError, setBulkDeleteError] = React.useState<string | null>(null);
   const identityKey = `${mode ?? "pending"}:${userId ?? ""}`;
   const previews = useHistoryDetailPreviews(history, identityKey, getDetail);
 
@@ -33,6 +40,76 @@ export default function RiwayatPage() {
   };
 
   const handleDelete = (entry: RoutePlanSummary) => deleteHistory(entry.routePlanId);
+
+  const cancelSelection = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setBulkDeleteOpen(false);
+    setBulkDeleteError(null);
+  };
+
+  const startSelection = (entry: RoutePlanSummary) => {
+    setSelectionMode(true);
+    setSelectedIds(new Set([entry.routePlanId]));
+  };
+
+  const enterSelectionMode = () => {
+    setSelectionMode(true);
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelection = (entry: RoutePlanSummary) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(entry.routePlanId)) next.delete(entry.routePlanId);
+      else next.add(entry.routePlanId);
+      return next;
+    });
+  };
+
+  const handleSelectAll = (visibleEntries: RoutePlanSummary[]) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      const allVisibleSelected = visibleEntries.every((entry) =>
+        next.has(entry.routePlanId),
+      );
+      visibleEntries.forEach((entry) => {
+        if (allVisibleSelected) next.delete(entry.routePlanId);
+        else next.add(entry.routePlanId);
+      });
+      return next;
+    });
+  };
+
+  const selectedEntries = history.filter((entry) =>
+    selectedIds.has(entry.routePlanId),
+  );
+
+  const handleBulkDelete = async () => {
+    if (selectedEntries.length === 0 || bulkDeleting) return;
+    setBulkDeleting(true);
+    setBulkDeleteError(null);
+    const failedIds = new Set<string>();
+
+    for (const entry of selectedEntries) {
+      try {
+        await deleteHistory(entry.routePlanId);
+      } catch {
+        failedIds.add(entry.routePlanId);
+      }
+    }
+
+    setBulkDeleting(false);
+    if (failedIds.size === 0) {
+      cancelSelection();
+      return;
+    }
+
+    setSelectedIds(failedIds);
+    setBulkDeleteError(
+      `${failedIds.size} riwayat belum berhasil dihapus. Silakan coba lagi.`,
+    );
+  };
 
   return (
     <AppShell
@@ -45,6 +122,27 @@ export default function RiwayatPage() {
           onBack={() => router.push("/beranda")}
           className="text-primary"
           width="wide"
+          rightAction={
+            selectionMode ? (
+              <button
+                type="button"
+                onClick={cancelSelection}
+                className="flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <X className="h-4 w-4" aria-hidden />
+                Selesai
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={enterSelectionMode}
+                className="hidden h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex"
+              >
+                <CheckSquare className="h-4 w-4" aria-hidden />
+                Pilih
+              </button>
+            )
+          }
         />
       }
     >
@@ -63,8 +161,31 @@ export default function RiwayatPage() {
           onDelete={handleDelete}
           deletingRoutePlanId={deletingRoutePlanId}
           deleteError={deleteError}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onStartSelection={startSelection}
+          onToggleSelection={toggleSelection}
+          onSelectAll={handleSelectAll}
+          onDeleteSelected={() => {
+            setBulkDeleteError(null);
+            setBulkDeleteOpen(true);
+          }}
         />
       </div>
+
+      <DeleteHistoriesDialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => {
+          if (!bulkDeleting) {
+            setBulkDeleteOpen(open);
+            if (!open) setBulkDeleteError(null);
+          }
+        }}
+        entries={selectedEntries}
+        onConfirm={() => void handleBulkDelete()}
+        deleting={bulkDeleting}
+        error={bulkDeleteError}
+      />
     </AppShell>
   );
 }

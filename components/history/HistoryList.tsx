@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Search, History, X } from "lucide-react";
+import { Search, History, Trash2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -27,6 +29,12 @@ export interface HistoryListProps {
   onDelete?: (entry: RoutePlanSummary) => Promise<void>;
   deletingRoutePlanId?: string | null;
   deleteError?: string | null;
+  selectionMode?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onStartSelection?: (entry: RoutePlanSummary) => void;
+  onToggleSelection?: (entry: RoutePlanSummary) => void;
+  onSelectAll?: (entries: RoutePlanSummary[]) => void;
+  onDeleteSelected?: () => void;
   className?: string;
 }
 
@@ -44,6 +52,12 @@ export function HistoryList({
   onDelete,
   deletingRoutePlanId,
   deleteError,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onStartSelection,
+  onToggleSelection,
+  onSelectAll,
+  onDeleteSelected,
   className,
 }: HistoryListProps) {
   const [pendingDelete, setPendingDelete] =
@@ -56,6 +70,10 @@ export function HistoryList({
       matchesHistorySearch(entry, details.get(entry.routePlanId), query),
     );
   }, [details, history, searchQuery]);
+
+  const allVisibleSelected =
+    filteredHistory.length > 0 &&
+    filteredHistory.every((entry) => selectedIds.has(entry.routePlanId));
 
   const handleConfirmDelete = async () => {
     if (pendingDelete && onDelete) {
@@ -94,6 +112,39 @@ export function HistoryList({
         ) : null}
       </div>
 
+      {selectionMode ? (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              {selectedIds.size} riwayat dipilih
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Ketuk kartu lain untuk menambah pilihan.
+            </p>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onSelectAll?.(filteredHistory)}
+              className="h-11 border-primary/40 text-primary hover:bg-secondary/70 sm:h-10"
+            >
+              {allVisibleSelected ? "Batalkan semua" : "Pilih semua"}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onDeleteSelected}
+              disabled={selectedIds.size === 0}
+              className="h-11 sm:h-10"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              Hapus
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {loading ? (
         <LoadingSkeleton rows={4} />
       ) : error ? (
@@ -130,9 +181,39 @@ export function HistoryList({
               detail={details.get(entry.routePlanId)}
               detailLoading={detailsLoading && !details.has(entry.routePlanId)}
               detailUnavailable={detailFailedIds.has(entry.routePlanId)}
-              onClick={onCardClick ? () => onCardClick(entry) : undefined}
+              selected={selectedIds.has(entry.routePlanId)}
+              selectionMode={selectionMode}
+              onLongPress={
+                !selectionMode && onStartSelection
+                  ? () => onStartSelection(entry)
+                  : undefined
+              }
+              onClick={
+                selectionMode && onToggleSelection
+                  ? () => onToggleSelection(entry)
+                  : onCardClick
+                    ? () => onCardClick(entry)
+                    : undefined
+              }
               onDelete={
-                onDelete ? () => setPendingDelete(entry) : undefined
+                selectionMode || !onDelete
+                  ? undefined
+                  : () => setPendingDelete(entry)
+              }
+              actions={
+                selectionMode && onToggleSelection ? (
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <Checkbox
+                      checked={selectedIds.has(entry.routePlanId)}
+                      onCheckedChange={() => onToggleSelection(entry)}
+                      aria-label={`Pilih riwayat ${formatHistoryDate(entry.createdAt)}`}
+                      className="relative h-6 w-6 rounded-md after:absolute after:-inset-2 after:content-['']"
+                    />
+                  </div>
+                ) : undefined
               }
             />
           ))}
