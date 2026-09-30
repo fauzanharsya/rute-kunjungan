@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
 import { AuthUiCoordinator } from "@/components/auth/AuthUiCoordinator";
+import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
+import { PwaServiceWorkerRegistration } from "@/components/pwa/PwaServiceWorkerRegistration";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -12,9 +14,18 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "RuteKunjungan — Optimasi Rute Kunjungan UMKM",
+  title: "Rute Kunjungan — Optimasi Rute Kunjungan UMKM",
   description:
     "Aplikasi optimasi rute kunjungan untuk UMKM Home Service menggunakan algoritma Ant Colony Optimization.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Rute Kunjungan",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
@@ -35,6 +46,8 @@ export default function RootLayout({
         <AuthSessionProvider>
           <AuthUiCoordinator />
           {children}
+          <PwaServiceWorkerRegistration />
+          <PwaInstallPrompt />
         </AuthSessionProvider>
       </body>
     </html>
