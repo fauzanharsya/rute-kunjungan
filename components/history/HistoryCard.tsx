@@ -1,5 +1,7 @@
 "use client";
 
+import * as React from "react";
+import type { ReactNode } from "react";
 import { Users, MapPin, Clock, Trash2, Route, ChevronRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -13,6 +15,10 @@ export interface HistoryCardProps {
   detailUnavailable?: boolean;
   onClick?: () => void;
   onDelete?: () => void;
+  selected?: boolean;
+  selectionMode?: boolean;
+  onLongPress?: () => void;
+  actions?: ReactNode;
   className?: string;
   compact?: boolean;
 }
@@ -32,29 +38,86 @@ export function HistoryCard({
   detailUnavailable = false,
   onClick,
   onDelete,
+  selected = false,
+  selectionMode = false,
+  onLongPress,
+  actions,
   className,
   compact = false,
 }: HistoryCardProps) {
+  const longPressTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerStartRef = React.useRef<{ x: number; y: number } | null>(null);
+  const longPressTriggeredRef = React.useRef(false);
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = null;
+    pointerStartRef.current = null;
+  };
+
+  React.useEffect(
+    () => () => {
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    },
+    [],
+  );
+
+  const interactive = Boolean(onClick);
   const customerCount = getHistoryCustomerStops(detail).length;
   const dateLabel = formatHistoryDate(entry.createdAt);
 
   return (
     <div
       className={cn(
-        "relative flex w-full items-start gap-4 rounded-xl border border-border bg-card p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] transition-[background-color,box-shadow,transform]",
-        onClick && "cursor-pointer hover:bg-accent",
-        onClick && !compact && "hover:-translate-y-0.5 hover:shadow-md",
+        "relative flex w-full items-start gap-4 rounded-xl border bg-card p-4 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] transition-[background-color,border-color,box-shadow,transform] duration-150",
+        selected ? "border-primary bg-secondary/60" : "border-border",
+        interactive && "cursor-pointer hover:bg-accent",
+        interactive && !compact && "hover:-translate-y-0.5 hover:shadow-md",
         className,
       )}
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={(e) => {
-        if (onClick && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onClick();
+      aria-pressed={selectionMode ? selected : undefined}
+      onClick={(event) => {
+        if (!interactive) return;
+        event.stopPropagation();
+        if (longPressTriggeredRef.current) {
+          longPressTriggeredRef.current = false;
+          return;
+        }
+        onClick?.();
+      }}
+      onPointerDown={(event) => {
+        longPressTriggeredRef.current = false;
+        if (
+          !interactive ||
+          !onLongPress ||
+          !event.isPrimary ||
+          (event.pointerType === "mouse" && event.button !== 0)
+        ) return;
+        pointerStartRef.current = { x: event.clientX, y: event.clientY };
+        longPressTimerRef.current = setTimeout(() => {
+          longPressTriggeredRef.current = true;
+          longPressTimerRef.current = null;
+          onLongPress();
+        }, 500);
+      }}
+      onPointerMove={(event) => {
+        const start = pointerStartRef.current;
+        if (!start) return;
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) {
+          cancelLongPress();
         }
       }}
+      onPointerUp={cancelLongPress}
+      onPointerCancel={cancelLongPress}
+      onPointerLeave={cancelLongPress}
+      onKeyDown={(e) => {
+        if (interactive && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
     >
       <div
         className={cn(
@@ -103,13 +166,19 @@ export function HistoryCard({
             e.stopPropagation();
             onDelete();
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           aria-label="Hapus riwayat"
           className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-card text-muted-foreground shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
         </button>
       ) : null}
-      {onClick && compact ? (
+      {actions ? (
+        <div className="relative flex shrink-0 items-center self-stretch">
+          {actions}
+        </div>
+      ) : null}
+      {interactive && compact ? (
         <ChevronRight className="mt-3 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       ) : null}
     </div>
