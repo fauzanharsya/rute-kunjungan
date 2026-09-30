@@ -18,6 +18,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { MapShell } from "@/components/map/MapShell";
 import { LocationPicker } from "@/components/map/LocationPicker";
+import type { LocationPickerConfirmMeta } from "@/components/map/LocationPicker";
+import { resolveConfirmedAddress } from "@/components/forms/CustomerForm";
 import { FormLocationMarker } from "@/components/map/FormLocationMarker";
 import type { LocationPoint } from "@/types/domain";
 
@@ -66,6 +68,17 @@ export function SavedAddressForm({
     mode === "add" && !initialValues?.location,
   );
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [addressNotice, setAddressNotice] = React.useState<string | null>(null);
+  const lastAutoFilledAddressRef = React.useRef("");
+
+  const clearFieldError = (field: string) => {
+    setErrors((current) => {
+      if (!(field in current)) return current;
+      const remaining = { ...current };
+      delete remaining[field];
+      return remaining;
+    });
+  };
 
   const validate = (): boolean => {
     const next: Record<string, string> = {};
@@ -92,9 +105,23 @@ export function SavedAddressForm({
     });
   };
 
-  const handleMapConfirm = (point: LocationPoint) => {
-    setLocation(point);
-    setAddress(point.address);
+  const handleMapConfirm = (
+    point: LocationPoint,
+    meta: LocationPickerConfirmMeta,
+  ) => {
+    const outcome = resolveConfirmedAddress(
+      address,
+      lastAutoFilledAddressRef.current,
+      point,
+      meta.addressResolved,
+    );
+    lastAutoFilledAddressRef.current = outcome.autoFilledAddress;
+    setAddress(outcome.address);
+    setAddressNotice(outcome.notice);
+    setLocation({
+      ...point,
+      address: meta.addressResolved ? point.address : "",
+    });
     setHasConfirmedLocation(true);
     setErrors((current) => {
       const remaining = { ...current };
@@ -133,7 +160,6 @@ export function SavedAddressForm({
           : undefined
       }
       title="Pilih Lokasi Alamat"
-      requireResolvedAddress
     />
   );
 
@@ -160,7 +186,10 @@ export function SavedAddressForm({
                 type="text"
                 placeholder="Gudang Utama, rumah, dll"
                 value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                  clearFieldError("label");
+                }}
                 className="h-12 rounded-lg pl-10"
               />
             </FormField>
@@ -173,10 +202,26 @@ export function SavedAddressForm({
               <Textarea
                 placeholder="Jl. Industri Raya No. 1, Jakarta Utara"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  clearFieldError("address");
+                }}
                 className="min-h-[80px] rounded-lg pl-10"
               />
             </FormField>
+
+            {addressNotice && address.trim().length === 0 ? (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-lg border border-[#dfe4dc] bg-[#f0f5ed] p-3"
+              >
+                <Info
+                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <p className="text-xs text-muted-foreground">{addressNotice}</p>
+              </div>
+            ) : null}
           </div>
         </Card>
 
@@ -266,7 +311,7 @@ export function SavedAddressForm({
                         {location.label}
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                        {location.address}
+                        {address}
                       </p>
                       <p className="mt-1 font-mono text-xs text-muted-foreground">
                         {location.latitude.toFixed(4)}°,{" "}

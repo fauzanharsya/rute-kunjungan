@@ -25,10 +25,6 @@ export function MapController({
 }: MapControllerProps) {
   const map = useMap();
 
-  useEffect(() => {
-    onMapReady?.(map);
-  }, [map, onMapReady]);
-
   useMapEvents({
     dragstart: () => {
       const store = ownershipStore?.current;
@@ -51,6 +47,10 @@ export function MapController({
       onMoveEnd?.({ lat: center.lat, lng: center.lng });
     },
   });
+
+  useEffect(() => {
+    onMapReady?.(map);
+  }, [map, onMapReady]);
 
   return null;
 }

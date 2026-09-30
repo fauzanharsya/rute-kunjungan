@@ -307,7 +307,7 @@ export function CustomerSelectionStep({
                 mode="add"
                 onSubmit={(values) => void handleAddCustomer(values)}
                 onCancel={handleResetForm}
-                submitLabel={creating ? "Menyimpan..." : "Simpan Pelanggan"}
+                submitting={creating}
               />
             </main>
           </div>
