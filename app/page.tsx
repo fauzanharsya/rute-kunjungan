@@ -29,7 +29,7 @@ export default function WelcomePage() {
               <MapPinned className="h-10 w-10" aria-hidden />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-primary">
-              RuteKunjungan
+              Rute Kunjungan
             </h1>
             <p className="text-center text-sm text-muted-foreground">
               Optimasi rute kunjungan untuk UMKM Home Service

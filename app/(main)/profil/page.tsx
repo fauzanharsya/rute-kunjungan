@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileSessionRecovery } from "@/components/profile/ProfileSessionRecovery";
+import { AccountInstallAction } from "@/components/pwa/AccountInstallAction";
 import { resolveProfileAuthView } from "@/components/profile/profile-auth-view";
 import { useProfileData } from "@/hooks/use-profile-data";
 import { writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
@@ -251,6 +252,15 @@ export default function ProfilPage() {
               </span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Aplikasi
+          </h3>
+          <Card className="overflow-hidden border-border p-0">
+            <AccountInstallAction />
           </Card>
         </div>
 

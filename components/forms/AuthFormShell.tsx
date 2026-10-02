@@ -55,7 +55,7 @@ export function AuthFormShell({
             <MapPinned className="h-10 w-10" aria-hidden />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-primary">
-            RuteKunjungan
+            Rute Kunjungan
           </h1>
 
           <div className="mt-4 text-center">
