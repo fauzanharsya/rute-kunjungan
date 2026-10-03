@@ -311,7 +311,7 @@ export function ProfileEditForm({
         </div>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-5 mt-6 border-t border-border bg-card/95 px-5 py-4 shadow-[0px_-4px_6px_-1px_rgba(0,0,0,0.05)] backdrop-blur">
+      <div className="sticky bottom-0 z-30 -mx-5 mt-6 border-t border-border bg-card/95 px-5 py-4 shadow-[0px_-4px_6px_-1px_rgba(0,0,0,0.05)] backdrop-blur">
         <div className="mx-auto flex max-w-md gap-3">
           <Button
             type="button"

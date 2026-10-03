@@ -119,7 +119,7 @@ export function RouteResult({
             getShellWidthClass("wide"),
           )}
         >
-          <div className="relative overflow-hidden rounded-xl md:sticky md:top-20 md:row-span-3">
+          <div className="relative isolate overflow-hidden rounded-xl md:sticky md:top-20 md:row-span-3">
             <MapShell
               center={mapCenter}
               zoom={13}
