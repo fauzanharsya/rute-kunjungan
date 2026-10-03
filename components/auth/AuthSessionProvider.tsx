@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { clearGuestIdentityCache, setVerifiedAccountCacheOwner } from "@/lib/data/identity-cache";
 import type { User } from "@supabase/supabase-js";
 
 import {
@@ -104,11 +105,14 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   const explicitSignOutRef = React.useRef(false);
 
   const updateStatus = React.useCallback((next: AuthSessionStatus) => {
+    setVerifiedAccountCacheOwner(next === "authenticated" ? userIdRef.current : null);
     statusRef.current = next;
     setStatus(next);
   }, []);
 
   const clearAccountState = React.useCallback(() => {
+    setVerifiedAccountCacheOwner(null);
+    if (userIdRef.current !== null) clearGuestIdentityCache();
     userIdRef.current = null;
     profileIdRef.current = null;
     setUser(null);
@@ -294,6 +298,7 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       if (eventClassification === "ignore-delayed-initial") return;
 
       if (event === "SIGNED_OUT") {
+        clearGuestIdentityCache();
         ++generationRef.current;
         clearAccountState();
         const explicit = explicitSignOutRef.current;
@@ -355,6 +360,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   );
 
   const signOutLocal = React.useCallback(async () => {
+    setVerifiedAccountCacheOwner(null);
+    clearGuestIdentityCache();
     explicitSignOutRef.current = true;
     try {
       await endLocalSession();
@@ -373,6 +380,8 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   }, [clearAccountState, updateStatus]);
 
   const continueAsGuest = React.useCallback(async () => {
+    setVerifiedAccountCacheOwner(null);
+    clearGuestIdentityCache();
     explicitSignOutRef.current = true;
     try {
       await prepareContinueAsGuest({

@@ -125,7 +125,7 @@ export function CustomerList({
       ) : null}
 
       {loading ? (
-        <LoadingSkeleton rows={4} />
+        <LoadingSkeleton rows={4} variant="customer" />
       ) : error ? (
         <ErrorState
           title="Gagal memuat pelanggan"

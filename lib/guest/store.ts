@@ -1,4 +1,11 @@
 import {
+  clearGuestIdentityCache,
+  getIdentityCacheOwner,
+  invalidateIdentityCache,
+  patchCachedList,
+  shareCacheValue,
+} from "@/lib/data/identity-cache";
+import {
   GUEST_STORAGE_KEY,
   MODE_STORAGE_KEY,
   GUEST_STORAGE_VERSION,
@@ -75,6 +82,7 @@ export function readGuestEnvelope(): GuestEnvelopeResult {
     const raw = localStorage.getItem(GUEST_STORAGE_KEY);
 
     if (raw === null) {
+      clearGuestIdentityCache();
       return { envelope: createDefaultGuestEnvelope(), isNew: true };
     }
 
@@ -84,6 +92,7 @@ export function readGuestEnvelope(): GuestEnvelopeResult {
       typeof parsed.version !== "number" ||
       parsed.version !== GUEST_STORAGE_VERSION
     ) {
+      clearGuestIdentityCache();
       return {
         envelope: parsed,
         isNew: false,
@@ -102,6 +111,7 @@ export function readGuestEnvelope(): GuestEnvelopeResult {
       isNew: false,
     };
   } catch (err) {
+    clearGuestIdentityCache();
     if (err instanceof GuestStorageError) throw err;
     throw new GuestStorageError(
       "Gagal membaca data guest dari penyimpanan lokal.",
@@ -115,12 +125,34 @@ export function writeGuestEnvelope(envelope: GuestEnvelope): void {
   assertLocalStorageAvailable();
 
   try {
+    const raw = localStorage.getItem(GUEST_STORAGE_KEY);
+    let previous: GuestEnvelope | null = null;
+    try {
+      previous = raw ? JSON.parse(raw) as GuestEnvelope : null;
+    } catch {
+    }
     const updated: GuestEnvelope = {
       ...envelope,
       history: deduplicateGuestHistory(envelope.history),
       updatedAt: new Date().toISOString(),
     };
     localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(updated));
+    const owner = getIdentityCacheOwner("guest");
+    if (!previous || shareCacheValue(previous.customers, updated.customers) !== previous.customers) invalidateIdentityCache(owner, "customers");
+    if (!previous || shareCacheValue(previous.history, updated.history) !== previous.history) {
+      invalidateIdentityCache(owner, "history");
+      const before = new Map((previous?.history ?? []).map((entry) => [entry.routePlanId, entry]));
+      const ids = new Set(updated.history.map((entry) => entry.routePlanId));
+      for (const entry of updated.history) {
+        const old = before.get(entry.routePlanId);
+        if (!old || shareCacheValue(old, entry) !== old) invalidateIdentityCache(owner, `history:${entry.routePlanId}`);
+      }
+      const removedIds = new Set([...before.keys()].filter((id) => !ids.has(id)));
+      if (removedIds.size > 0) {
+        patchCachedList<{ routePlanId: string }>(owner, "history", (entries) => entries.filter((entry) => !removedIds.has(entry.routePlanId)));
+        for (const id of removedIds) invalidateIdentityCache(owner, `history:${id}`, true);
+      }
+    }
   } catch (err) {
     if (err instanceof GuestStorageError) throw err;
     const errObj = err as Record<string, unknown>;
@@ -140,10 +172,12 @@ export function writeGuestEnvelope(envelope: GuestEnvelope): void {
 }
 
 export function clearGuestEnvelope(): void {
+  clearGuestIdentityCache();
   assertLocalStorageAvailable();
 
   try {
     localStorage.removeItem(GUEST_STORAGE_KEY);
+    clearGuestIdentityCache();
   } catch (err) {
     if (err instanceof GuestStorageError) throw err;
     throw new GuestStorageError(

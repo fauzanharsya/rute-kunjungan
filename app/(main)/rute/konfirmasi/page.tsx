@@ -19,6 +19,7 @@ import {
   saveRouteResultSnapshot,
 } from "@/lib/routes/optimize-consumer";
 import type { LocationPoint } from "@/types/domain";
+import { getCacheMutationOwner, getIdentityCacheOwner, invalidateHistoryCache } from "@/lib/data/identity-cache";
 
 export default function KonfirmasiPage() {
   const router = useRouter();
@@ -87,6 +88,7 @@ export default function KonfirmasiPage() {
 
     setOptimizing(true);
     setOptimizeError(null);
+    const historyOwner = identity.mode === "account" ? getIdentityCacheOwner("account", identity.userId) : null;
 
     try {
       const res = await fetch("/api/routes/optimize", {
@@ -120,6 +122,7 @@ export default function KonfirmasiPage() {
         return;
       }
 
+      if (identity.mode === "account") invalidateHistoryCache(getCacheMutationOwner(historyOwner));
       saveRouteResultSnapshot(sessionStorage, identity, parsedResponse.data);
       router.push("/rute/hasil");
     } catch {

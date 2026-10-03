@@ -23,9 +23,11 @@ import {
 import {
   consumeRouteResultSnapshot as consumeLatestRouteResultSnapshot,
   isRouteResultOwnerVerified,
+  ROUTE_RESULT_SNAPSHOT_KEY,
   type RouteResultOwner,
 } from "@/lib/routes/optimize-consumer";
 import type { OptimizedRouteResult } from "@/types/domain";
+import { getGuestIdentityCacheSnapshot, getIdentityCacheOwner, getServerCacheSnapshot, isCacheOwnerCurrent, subscribeIdentityCache, type CacheOwner } from "@/lib/data/identity-cache";
 
 const FALLBACK_VEHICLE_FUEL_SETTINGS = {
   fuelConsumptionKmPerLiter: 45,
@@ -36,6 +38,7 @@ interface StoredResultState {
   result: OptimizedRouteResult | null;
   isReturn: boolean;
   owner: RouteResultOwner | null;
+  guestSession: CacheOwner | null;
 }
 
 function RouteResultState({
@@ -68,6 +71,7 @@ export default function HasilPage() {
   const settingsData = useVehicleFuelSettings();
   const { status, user, profile } = useAuthSession();
   const { clearDraft } = useRouteDraft();
+  const guestSession = React.useSyncExternalStore(subscribeIdentityCache, getGuestIdentityCacheSnapshot, getServerCacheSnapshot);
   const [loadedResult, setLoadedResult] = React.useState<
     StoredResultState | undefined
   >(undefined);
@@ -86,6 +90,7 @@ export default function HasilPage() {
             result: initialResult,
             isReturn: false,
             owner: snapshot?.owner ?? null,
+            guestSession: snapshot?.owner.mode === "guest" ? getIdentityCacheOwner("guest") : null,
           };
         }
       } catch {
@@ -105,13 +110,15 @@ export default function HasilPage() {
                 result: returnSnapshot.result,
                 isReturn: true,
                 owner: returnSnapshot.owner,
+                guestSession: returnSnapshot.owner.mode === "guest" ? getIdentityCacheOwner("guest") : null,
               }
-            : { result: null, isReturn: true, owner: null };
+            : { result: null, isReturn: true, owner: null, guestSession: null };
         } catch {
           storedResultRef.current = {
             result: null,
             isReturn: true,
             owner: null,
+            guestSession: null,
           };
         }
       }
@@ -128,7 +135,25 @@ export default function HasilPage() {
     status,
     userId: user?.id ?? null,
     profileId: profile?.id ?? null,
-  });
+  }) && (owner?.mode !== "guest" || (loadedResult?.guestSession !== null && loadedResult?.guestSession === guestSession));
+
+  React.useEffect(() => {
+    if (!loadedResult || loadedResult.owner?.mode !== "guest") return;
+    if (loadedResult.guestSession && loadedResult.guestSession === guestSession) return;
+    const revoked: StoredResultState = { result: null, isReturn: loadedResult.isReturn, owner: null, guestSession: null };
+    storedResultRef.current = revoked;
+    finalizedRoutePlanIdRef.current = null;
+    let active = true;
+    queueMicrotask(() => {
+      if (active && storedResultRef.current === revoked) setLoadedResult(revoked);
+    });
+    try {
+      sessionStorage.removeItem(ROUTE_RESULT_SNAPSHOT_KEY);
+      clearRouteResultReturnSnapshot(sessionStorage);
+    } catch {
+    }
+    return () => { active = false; };
+  }, [loadedResult, guestSession]);
 
   React.useEffect(() => {
     if (
@@ -139,6 +164,7 @@ export default function HasilPage() {
     ) {
       return;
     }
+    if (owner?.mode === "guest" && !isCacheOwnerCurrent(loadedResult?.guestSession ?? null)) return;
 
     finalizedRoutePlanIdRef.current = result.routePlanId;
 
@@ -159,6 +185,7 @@ export default function HasilPage() {
     profile?.id,
     resultOwnerVerified,
     clearDraft,
+    loadedResult?.guestSession,
   ]);
 
   const displayedVehicleFuelSettings =
@@ -240,6 +267,7 @@ export default function HasilPage() {
 
   const handleEditVehicle = () => {
     if (!result || !owner || !resultOwnerVerified) return;
+    if (owner.mode === "guest" ? !isCacheOwnerCurrent(loadedResult?.guestSession ?? null) : !getIdentityCacheOwner("account", owner.userId)) return;
 
     try {
       saveRouteResultReturnSnapshot(sessionStorage, result, owner);

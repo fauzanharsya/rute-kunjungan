@@ -1,6 +1,23 @@
 "use client";
 
 import * as React from "react";
+import {
+  acknowledgeCacheMutation,
+  beginCacheRead,
+  commitCacheRead,
+  getIdentityCacheOwner,
+  getCacheInvalidationRevision,
+  getServerCacheInvalidationRevision,
+  getServerCacheSnapshot,
+  invalidateIdentityCache,
+  isCacheAuthorizationError,
+  isCacheTicketCurrent,
+  patchCachedList,
+  readIdentityCache,
+  setVerifiedAccountCacheOwner,
+  subscribeIdentityCache,
+  type CacheOwner,
+} from "@/lib/data/identity-cache";
 
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { useProfileMode } from "@/hooks/use-profile-mode";
@@ -40,6 +57,7 @@ export interface UseCustomersResult {
 }
 
 const guestAdapter = createGuestCustomerAdapter();
+const emptyCustomers: Customer[] = [];
 
 function identityKey(identity: CustomerIdentity | null): string {
   if (!identity) return "unresolved";
@@ -52,7 +70,7 @@ function errorMessage(error: unknown): string {
 
 export function useCustomers(): UseCustomersResult {
   const mode = useProfileMode();
-  const { status, user, profile } = useAuthSession();
+  const { status, user, profile, refresh: recoverAuth } = useAuthSession();
   const identity = React.useMemo(
     () =>
       resolveCustomerIdentity({
@@ -64,11 +82,14 @@ export function useCustomers(): UseCustomersResult {
     [mode, status, user?.id, profile?.id],
   );
   const key = identityKey(identity);
-  const renderEpoch = React.useMemo(() => ({ key, identity }), [identity, key]);
+  const owner = getIdentityCacheOwner(identity?.mode ?? null, identity?.userId);
+  const cached = React.useSyncExternalStore(subscribeIdentityCache, React.useCallback(() => readIdentityCache<Customer[]>(owner, "customers"), [owner]), getServerCacheSnapshot);
+  const invalidationRevision = React.useSyncExternalStore(subscribeIdentityCache, React.useCallback(() => getCacheInvalidationRevision(owner, "customers"), [owner]), getServerCacheInvalidationRevision);
+  const renderEpoch = React.useMemo(() => ({ key, identity, owner }), [identity, key, owner]);
   const contextRef = React.useRef<CustomerOperationContext | null>(null);
   const generationRef = React.useRef(0);
   const listSequenceRef = React.useRef(0);
-  const [customers, setCustomers] = React.useState<Customer[]>([]);
+  const listReadRevisionRef = React.useRef<{ owner: CacheOwner | null; revision: number } | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [loadedEpoch, setLoadedEpoch] = React.useState(renderEpoch);
@@ -82,18 +103,22 @@ export function useCustomers(): UseCustomersResult {
       generationRef.current += 1;
       contextRef.current = null;
     };
-  }, [key, identity]);
+  }, [key, identity, owner]);
 
   const getSelection = React.useCallback((): {
     context: CustomerOperationContext;
     adapter: CustomerAdapter;
+    owner: CacheOwner | null;
   } => {
     const context = contextRef.current;
     if (!context || identityKey(context) !== key) {
       throw new CustomerOperationUnavailableError();
     }
+    const selectedOwner = getIdentityCacheOwner(context.mode, context.userId);
+    if (context.mode === "account" && !selectedOwner) throw new CustomerOperationUnavailableError();
     return {
       context,
+      owner: selectedOwner,
       adapter:
         context.mode === "guest"
           ? guestAdapter
@@ -109,31 +134,39 @@ export function useCustomers(): UseCustomersResult {
   );
 
   const load = React.useCallback(async (): Promise<void> => {
-    const { context, adapter } = getSelection();
+    const { context, adapter, owner: selectedOwner } = getSelection();
+    const ticket = beginCacheRead(selectedOwner, "customers");
+    listReadRevisionRef.current = { owner: selectedOwner, revision: getCacheInvalidationRevision(selectedOwner, "customers") };
+    const background = readIdentityCache(selectedOwner, "customers") !== null;
     const sequence = ++listSequenceRef.current;
-    setLoading(true);
+    setLoading(!background);
     setError(null);
     try {
-      const next = await runCustomerOperation(
+      await runCustomerOperation(
         context,
         () => contextRef.current,
-        adapter.list,
+        async () => commitCacheRead(ticket, await adapter.list()),
       );
-      if (isCurrent(context, sequence)) setCustomers(next);
     } catch (operationError) {
-      if (isCurrent(context, sequence)) setError(errorMessage(operationError));
+      if (isCurrent(context, sequence) && (!ticket || isCacheTicketCurrent(ticket))) {
+        if (isCacheAuthorizationError(operationError)) {
+          invalidateIdentityCache(selectedOwner, "customers", true);
+          setVerifiedAccountCacheOwner(null);
+          setError(errorMessage(operationError));
+          void recoverAuth();
+        } else if (!background) setError(errorMessage(operationError));
+      }
       throw operationError;
     } finally {
-      if (isCurrent(context, sequence)) setLoading(false);
+      if (isCurrent(context, sequence) && (!ticket || isCacheTicketCurrent(ticket))) setLoading(false);
     }
-  }, [getSelection, isCurrent]);
+  }, [getSelection, isCurrent, recoverAuth]);
 
   React.useEffect(() => {
     const generation = generationRef.current;
     queueMicrotask(() => {
       if (generation !== generationRef.current) return;
       setLoadedEpoch(renderEpoch);
-      setCustomers([]);
       setError(null);
       if (!identity) {
         ++listSequenceRef.current;
@@ -141,116 +174,97 @@ export function useCustomers(): UseCustomersResult {
         return;
       }
 
-      const { context, adapter } = getSelection();
-      const sequence = ++listSequenceRef.current;
-      setLoading(true);
-      void runCustomerOperation(
-        context,
-        () => contextRef.current,
-        adapter.list,
-      ).then(
-        (next) => {
-          if (isCurrent(context, sequence)) {
-            setCustomers(next);
-            setLoading(false);
-          }
-        },
-        (operationError: unknown) => {
-          if (isCurrent(context, sequence)) {
-            setError(errorMessage(operationError));
-            setLoading(false);
-          }
-        },
-      );
+      void load().catch(() => undefined);
     });
-  }, [key, identity, renderEpoch, getSelection, isCurrent]);
+  }, [key, identity, renderEpoch, load, owner]);
+
+  React.useEffect(() => {
+    if (!invalidationRevision || loadedEpoch !== renderEpoch || !identity || !contextRef.current) return;
+    const attempted = listReadRevisionRef.current;
+    if (attempted?.owner === owner && attempted.revision === invalidationRevision) return;
+    void load().catch(() => undefined);
+  }, [invalidationRevision, loadedEpoch, renderEpoch, identity, owner, load]);
 
   const createCustomer = React.useCallback(
     async (input: CustomerInput): Promise<Customer> => {
-      const { context, adapter } = getSelection();
+      const { context, adapter, owner: selectedOwner } = getSelection();
       setError(null);
       try {
         const created = await runCustomerOperation(
           context,
           () => contextRef.current,
-          () => adapter.create(input),
+          () => acknowledgeCacheMutation(selectedOwner, () => adapter.create(input), (created) => patchCachedList<Customer>(selectedOwner, "customers", (current) => [created, ...current.filter((customer) => customer.id !== created.id)]), (currentOwner) => invalidateIdentityCache(currentOwner, "customers")),
         );
         ++listSequenceRef.current;
-        setLoading(false);
-        setCustomers((current) => [
-          created,
-          ...current.filter((customer) => customer.id !== created.id),
-        ]);
+        void load().catch(() => undefined);
         return created;
       } catch (operationError) {
         if (isCustomerOperationCurrent(context, contextRef.current)) {
           setError(errorMessage(operationError));
+          if (isCacheAuthorizationError(operationError)) void recoverAuth();
+          else void load().catch(() => undefined);
         }
         throw operationError;
       }
     },
-    [getSelection],
+    [getSelection, load, recoverAuth],
   );
 
   const updateCustomer = React.useCallback(
     async (customerId: string, input: CustomerInput): Promise<Customer> => {
-      const { context, adapter } = getSelection();
+      const { context, adapter, owner: selectedOwner } = getSelection();
       setError(null);
       try {
         const updated = await runCustomerOperation(
           context,
           () => contextRef.current,
-          () => adapter.update(customerId, input),
+          () => acknowledgeCacheMutation(selectedOwner, () => adapter.update(customerId, input), (updated) => patchCachedList<Customer>(selectedOwner, "customers", (current) => current.map((customer) => customer.id === updated.id ? updated : customer)), (currentOwner) => invalidateIdentityCache(currentOwner, "customers")),
         );
         ++listSequenceRef.current;
-        setLoading(false);
-        setCustomers((current) =>
-          current.map((customer) =>
-            customer.id === updated.id ? updated : customer,
-          ),
-        );
+        void load().catch(() => undefined);
         return updated;
       } catch (operationError) {
         if (isCustomerOperationCurrent(context, contextRef.current)) {
           setError(errorMessage(operationError));
+          if (isCacheAuthorizationError(operationError)) void recoverAuth();
+          else void load().catch(() => undefined);
         }
         throw operationError;
       }
     },
-    [getSelection],
+    [getSelection, load, recoverAuth],
   );
 
   const deleteCustomer = React.useCallback(
     async (customerId: string): Promise<Customer> => {
-      const { context, adapter } = getSelection();
+      const { context, adapter, owner: selectedOwner } = getSelection();
       setError(null);
       try {
         const deleted = await runCustomerOperation(
           context,
           () => contextRef.current,
-          () => adapter.delete(customerId),
+          () => acknowledgeCacheMutation(selectedOwner, () => adapter.delete(customerId), (deleted) => patchCachedList<Customer>(selectedOwner, "customers", (current) => current.filter((customer) => customer.id !== deleted.id)), (currentOwner) => invalidateIdentityCache(currentOwner, "customers")),
         );
         ++listSequenceRef.current;
-        setLoading(false);
-        setCustomers((current) =>
-          current.filter((customer) => customer.id !== deleted.id),
-        );
+        void load().catch(() => undefined);
         return deleted;
       } catch (operationError) {
         if (isCustomerOperationCurrent(context, contextRef.current)) {
           setError(errorMessage(operationError));
+          if (isCacheAuthorizationError(operationError)) void recoverAuth();
+          else void load().catch(() => undefined);
         }
         throw operationError;
       }
     },
-    [getSelection],
+    [getSelection, load, recoverAuth],
   );
 
   const current = loadedEpoch === renderEpoch;
   return {
-    customers: current ? customers : [],
-    loading: current ? loading : true,
-    ready: current && identity !== null,
+    customers: cached?.data ?? emptyCustomers,
+    loading: cached ? false : current ? loading : true,
+    ready: current && identity !== null && (identity.mode !== "account" || owner !== null),
     error: current ? error : null,
     refresh: load,
     createCustomer,

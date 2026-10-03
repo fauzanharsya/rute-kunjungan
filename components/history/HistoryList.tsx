@@ -146,7 +146,7 @@ export function HistoryList({
       ) : null}
 
       {loading ? (
-        <LoadingSkeleton rows={4} />
+        <LoadingSkeleton rows={4} variant="history" />
       ) : error ? (
         <ErrorState
           title="Gagal memuat riwayat"

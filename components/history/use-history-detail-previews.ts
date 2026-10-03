@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
+import { getCacheInvalidationRevision, getIdentityCacheOwner, readIdentityCache, subscribeIdentityCache } from "@/lib/data/identity-cache";
 
 import type { OptimizedRouteResult, RoutePlanSummary } from "@/types/domain";
 
@@ -8,6 +10,28 @@ export interface HistoryDetailPreviews {
   details: ReadonlyMap<string, OptimizedRouteResult>;
   loading: boolean;
   failedIds: ReadonlySet<string>;
+}
+const emptyDetails: ReadonlyMap<string, OptimizedRouteResult> = new Map();
+const emptyFailedIds: ReadonlySet<string> = new Set();
+function getServerDetails(): ReadonlyMap<string, OptimizedRouteResult> {
+  return emptyDetails;
+}
+function getServerInvalidationKey(): string {
+  return "";
+}
+
+function createCachedPreviewSnapshot(owner: ReturnType<typeof getIdentityCacheOwner>, ids: readonly string[]): () => ReadonlyMap<string, OptimizedRouteResult> {
+  let previous = emptyDetails;
+  return () => {
+    const next = new Map<string, OptimizedRouteResult>();
+    for (const id of ids) {
+      const cached = readIdentityCache<OptimizedRouteResult>(owner, `history:${id}`);
+      if (cached) next.set(id, cached.data);
+    }
+    if (next.size === previous.size && [...next].every(([id, value]) => previous.get(id) === value)) return previous;
+    previous = next;
+    return previous;
+  };
 }
 
 export function isHistoryPreviewLoading(
@@ -48,6 +72,8 @@ export function useHistoryDetailPreviews(
   identityKey: string,
   getDetail: (routePlanId: string) => Promise<OptimizedRouteResult>,
 ): HistoryDetailPreviews {
+  const { status, user } = useAuthSession();
+  const owner = getIdentityCacheOwner(status === "authenticated" ? "account" : status === "anonymous" ? "guest" : null, user?.id);
   const requestKey = createHistoryPreviewRequestKey(
     identityKey,
     history.map((entry) => entry.routePlanId),
@@ -55,9 +81,12 @@ export function useHistoryDetailPreviews(
   const getDetailRef = React.useRef(getDetail);
   const [result, setResult] = React.useState<{
     requestKey: string;
-    details: ReadonlyMap<string, OptimizedRouteResult>;
     failedIds: ReadonlySet<string>;
   } | null>(null);
+  const getDetailsSnapshot = React.useMemo(() => createCachedPreviewSnapshot(owner, parseHistoryPreviewRequestKey(requestKey).routePlanIds), [owner, requestKey]);
+  const details = React.useSyncExternalStore(subscribeIdentityCache, getDetailsSnapshot, getServerDetails);
+  const getInvalidationKey = React.useCallback(() => parseHistoryPreviewRequestKey(requestKey).routePlanIds.map((id) => getCacheInvalidationRevision(owner, `history:${id}`)).join(","), [owner, requestKey]);
+  const invalidationKey = React.useSyncExternalStore(subscribeIdentityCache, getInvalidationKey, getServerInvalidationKey);
 
   React.useEffect(() => {
     getDetailRef.current = getDetail;
@@ -83,27 +112,24 @@ export function useHistoryDetailPreviews(
       ] as const),
     ).then((results) => {
       if (!current) return;
-      const nextDetails = new Map<string, OptimizedRouteResult>();
       const nextFailedIds = new Set<string>();
       results.forEach((result, index) => {
-        if (result.status === "fulfilled") {
-          nextDetails.set(result.value[0], result.value[1]);
-        } else {
+        if (result.status === "rejected") {
           nextFailedIds.add(request.routePlanIds[index]!);
         }
       });
-      setResult({ requestKey, details: nextDetails, failedIds: nextFailedIds });
+      setResult({ requestKey, failedIds: nextFailedIds });
     });
 
     return () => {
       current = false;
     };
-  }, [requestKey]);
+  }, [requestKey, owner, invalidationKey]);
 
   const isCurrent = result?.requestKey === requestKey;
   return {
-    details: isCurrent ? result.details : new Map(),
-    failedIds: isCurrent ? result.failedIds : new Set(),
-    loading: isHistoryPreviewLoading(history.length, isCurrent),
+    details,
+    failedIds: isCurrent ? result.failedIds : emptyFailedIds,
+    loading: isHistoryPreviewLoading(history.length, isCurrent || details.size === history.length),
   };
 }
