@@ -4,9 +4,6 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import type { Map as LeafletMap } from "leaflet";
 import {
-  MapPin,
-  Clock,
-  Fuel,
   Navigation,
   Home,
   Flag,
@@ -17,10 +14,9 @@ import {
 import { cn } from "@/lib/utils";
 import { RouteFlowHeader } from "@/components/route/RouteFlowShell";
 import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
+import { RouteEstimateSummary } from "@/components/route/RouteEstimateSummary";
 import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { MapZoomControls } from "@/components/map/MapZoomControls";
@@ -29,8 +25,6 @@ import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
 import { getHandoffIdentity, type HandoffProgression } from "@/lib/google-maps/handoff-progress";
 import {
   formatDistanceKm,
-  formatDurationMinutes,
-  formatRupiah,
 } from "@/lib/routes/estimates";
 import type { LocationPoint, OptimizedRouteResult } from "@/types/domain";
 
@@ -146,32 +140,11 @@ export function RouteResult({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Card className="border-border p-4">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="h-4 w-4" aria-hidden />
-                <span className="text-xs font-medium">Total Jarak</span>
-              </div>
-              <p className="mt-1.5 text-lg font-bold text-foreground">
-                {formatDistanceKm(estimate.totalDistanceMeters)}
-              </p>
-            </Card>
-            <Card className="border-border p-4">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Clock className="h-4 w-4" aria-hidden />
-                <span className="text-xs font-medium">Estimasi Waktu</span>
-              </div>
-              <p className="mt-1.5 text-lg font-bold text-foreground">
-                {formatDurationMinutes(estimate.totalDurationSeconds)}
-              </p>
-            </Card>
-          </div>
-
-          <Card className="border-border p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">
-                Estimasi Biaya Operasional
-              </h3>
+          <RouteEstimateSummary
+            estimate={estimate}
+            fuelConsumptionKmPerLiter={fuelConsumptionKmPerLiter}
+            fuelPricePerLiter={fuelPricePerLiter}
+            vehicleEditAction={
               <button
                 type="button"
                 onClick={onEditVehicle}
@@ -180,32 +153,8 @@ export function RouteResult({
                 <Pencil className="h-3 w-3" aria-hidden />
                 Ubah Kendaraan
               </button>
-            </div>
-            <Separator className="my-3" />
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Fuel className="h-4 w-4" aria-hidden />
-                  <span className="text-xs font-medium">BBM Dibutuhkan</span>
-                </div>
-                <span className="text-sm font-semibold text-foreground">
-                  {estimate.estimatedFuelLiters.toFixed(2)} L
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Estimasi Biaya
-                </span>
-                <span className="text-base font-bold text-primary">
-                  {formatRupiah(estimate.estimatedFuelCost)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{fuelConsumptionKmPerLiter} km/L</span>
-                <span>{formatRupiah(fuelPricePerLiter)}/L</span>
-              </div>
-            </div>
-          </Card>
+            }
+          />
 
           <div>
             <h3 className="mb-3 text-sm font-semibold text-foreground">
