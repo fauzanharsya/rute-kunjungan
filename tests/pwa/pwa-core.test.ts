@@ -12,7 +12,8 @@ test("manifest points to valid PNG assets with expected dimensions", () => {
   assert.equal(data.start_url, "/");
   assert.equal(data.scope, "/");
   assert.equal(data.display, "standalone");
-  assert.equal(data.theme_color, "#006a35");
+  assert.equal(data.theme_color, "#f6f8f7");
+  assert.equal(data.background_color, "#f6f8f7");
   assert.equal(data.icons?.length, 3);
 
   for (const icon of [...(data.icons ?? []), { src: "/icons/apple-touch-icon.png", sizes: "180x180" }]) {
@@ -89,6 +90,14 @@ test("service worker only handles eligible navigations and never caches their re
   assert.equal(await (await dispatch("https://example.test/rute"))?.text(), "online");
   assert.ok(!operations.some((item) => item.includes(":default")));
   assert.ok(!operations.some((item) => item.startsWith("put:")));
+});
+
+test("status bar tints align with each surface's own canvas", () => {
+  const layout = readFileSync(join(root, "app/layout.tsx"), "utf8");
+  assert.match(layout, /themeColor: "#f6f8f7"/);
+  const offline = readFileSync(join(root, "public/offline.html"), "utf8");
+  assert.match(offline, /<meta name="theme-color" content="#f3f8f4" \/>/);
+  assert.match(offline, /background: #f3f8f4/);
 });
 
 test("active UI presents the display name as Rute Kunjungan", () => {
