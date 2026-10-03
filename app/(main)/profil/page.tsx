@@ -284,7 +284,7 @@ export default function ProfilPage() {
                 {logoutLabel}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent>
+            <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl sm:w-full sm:rounded-2xl">
               <AlertDialogHeader>
                 <AlertDialogTitle>{logoutDialogTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
