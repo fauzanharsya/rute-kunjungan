@@ -68,6 +68,7 @@ export type EndPointMode = "same_as_start" | "different_location";
 export interface RoutePlanDraft {
   id: string;
   currentStep: RoutePlanDraftStep;
+  maxReachedStep?: 1 | 2 | 3 | 4 | 5;
   startPoint: LocationPoint | null;
   selectedCustomerIds: string[];
   endPoint: LocationPoint | null;

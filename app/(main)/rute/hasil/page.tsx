@@ -13,6 +13,9 @@ import { useVehicleFuelSettings } from "@/hooks/use-vehicle-fuel-settings";
 import { useRouteDraft } from "@/hooks/use-route-draft";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { addGuestHistoryEntry } from "@/lib/guest/history";
+import { readGuestEnvelope, readGuestMode } from "@/lib/guest/store";
+import { getRouteDraftInputKey } from "@/lib/routes/step-navigation";
+import { getRouteStorageIdentityKey, matchesTerminalResultDraft } from "@/components/route/optimization-request-guard";
 import {
   clearRouteResultReturnSnapshot,
   consumeRouteResultReturnSnapshot,
@@ -39,6 +42,8 @@ interface StoredResultState {
   isReturn: boolean;
   owner: RouteResultOwner | null;
   guestSession: CacheOwner | null;
+  storageIdentityKey?: string | null;
+  draftInputKey?: string | null;
 }
 
 function RouteResultState({
@@ -70,13 +75,16 @@ export default function HasilPage() {
   const router = useRouter();
   const settingsData = useVehicleFuelSettings();
   const { status, user, profile } = useAuthSession();
-  const { clearDraft } = useRouteDraft();
+  const { draft, loading: draftLoading, clearDraft } = useRouteDraft();
   const guestSession = React.useSyncExternalStore(subscribeIdentityCache, getGuestIdentityCacheSnapshot, getServerCacheSnapshot);
   const [loadedResult, setLoadedResult] = React.useState<
     StoredResultState | undefined
   >(undefined);
   const storedResultRef = React.useRef<StoredResultState | undefined>(undefined);
   const finalizedRoutePlanIdRef = React.useRef<string | null>(null);
+  const savedGuestHistoryRef = React.useRef<string | null>(null);
+  const [finalizationError, setFinalizationError] = React.useState<string | null>(null);
+  const [finalizationRetry, setFinalizationRetry] = React.useState(0);
 
   React.useEffect(() => {
     if (storedResultRef.current === undefined) {
@@ -86,11 +94,23 @@ export default function HasilPage() {
         const snapshot = consumeLatestRouteResultSnapshot(sessionStorage);
         initialResult = snapshot?.result ?? null;
         if (initialResult) {
+          let storageIdentityKey: string | null = null;
+          let draftInputKey: string | null = null;
+          try {
+            const read = readGuestEnvelope();
+            storageIdentityKey = getRouteStorageIdentityKey(read, readGuestMode());
+            if (storageIdentityKey && matchesTerminalResultDraft(read.envelope.activeRouteDraft, initialResult)) {
+              draftInputKey = getRouteDraftInputKey(read.envelope.activeRouteDraft!);
+            }
+          } catch {
+          }
           storedResultRef.current = {
             result: initialResult,
             isReturn: false,
             owner: snapshot?.owner ?? null,
             guestSession: snapshot?.owner.mode === "guest" ? getIdentityCacheOwner("guest") : null,
+            storageIdentityKey,
+            draftInputKey,
           };
         }
       } catch {
@@ -158,6 +178,7 @@ export default function HasilPage() {
   React.useEffect(() => {
     if (
       !result ||
+      draftLoading ||
       isReturnResult ||
       !resultOwnerVerified ||
       finalizedRoutePlanIdRef.current === result.routePlanId
@@ -166,16 +187,45 @@ export default function HasilPage() {
     }
     if (owner?.mode === "guest" && !isCacheOwnerCurrent(loadedResult?.guestSession ?? null)) return;
 
-    finalizedRoutePlanIdRef.current = result.routePlanId;
-
-    if (owner?.mode === "guest") {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
       try {
-        addGuestHistoryEntry(result);
-      } catch {
+        const expected = storedResultRef.current;
+        const read = readGuestEnvelope();
+        if (!expected?.storageIdentityKey || getRouteStorageIdentityKey(read, readGuestMode()) !== expected.storageIdentityKey) return;
+        const historyKey = `${expected.storageIdentityKey}:${result.routePlanId}`;
+        if (owner?.mode === "guest" && savedGuestHistoryRef.current !== historyKey) {
+          addGuestHistoryEntry(result);
+          const saved = readGuestEnvelope();
+          if (
+            getRouteStorageIdentityKey(saved, readGuestMode()) !== expected.storageIdentityKey ||
+            !saved.envelope.history.some((entry) => entry.routePlanId === result.routePlanId)
+          ) throw new Error("Riwayat hasil belum berhasil disimpan.");
+          savedGuestHistoryRef.current = historyKey;
+        }
+        const canonical = readGuestEnvelope();
+        if (
+          !draft || !expected.draftInputKey ||
+          getRouteStorageIdentityKey(canonical, readGuestMode()) !== expected.storageIdentityKey ||
+          !matchesTerminalResultDraft(draft, result) || !matchesTerminalResultDraft(canonical.envelope.activeRouteDraft, result) ||
+          getRouteDraftInputKey(draft) !== expected.draftInputKey ||
+          getRouteDraftInputKey(canonical.envelope.activeRouteDraft!) !== expected.draftInputKey
+        ) {
+          setFinalizationError(null);
+          return;
+        }
+        if (clearDraft()) {
+          finalizedRoutePlanIdRef.current = result.routePlanId;
+          setFinalizationError(null);
+        } else {
+          setFinalizationError("Hasil sudah tersedia, tetapi rencana belum berhasil dibersihkan. Coba lagi setelah penyimpanan tersedia.");
+        }
+      } catch (error) {
+        setFinalizationError(error instanceof Error ? error.message : "Hasil rute belum berhasil diselesaikan.");
       }
-    }
-
-    clearDraft();
+    });
+    return () => { active = false; };
   }, [
     result,
     isReturnResult,
@@ -186,6 +236,9 @@ export default function HasilPage() {
     resultOwnerVerified,
     clearDraft,
     loadedResult?.guestSession,
+    draft,
+    draftLoading,
+    finalizationRetry,
   ]);
 
   const displayedVehicleFuelSettings =
@@ -201,9 +254,14 @@ export default function HasilPage() {
     router.push("/beranda");
   };
 
+  const handleResultBack = () => {
+    if (result && resultOwnerVerified) handleGoHome();
+    else router.push("/rute/konfirmasi");
+  };
+
   if (loadedResult === undefined) {
     return (
-      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
+      <RouteResultState onBack={handleResultBack}>
         <LoadingState label="Memuat hasil rute..." />
       </RouteResultState>
     );
@@ -215,7 +273,7 @@ export default function HasilPage() {
     status === "authenticated-initializing"
   ) {
     return (
-      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
+      <RouteResultState onBack={handleResultBack}>
         <LoadingState label="Menyiapkan hasil rute..." />
       </RouteResultState>
     );
@@ -223,7 +281,7 @@ export default function HasilPage() {
 
   if (settingsData.error) {
     return (
-      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
+      <RouteResultState onBack={handleResultBack}>
         <ErrorState
           icon={<AlertCircle className="h-6 w-6" aria-hidden />}
           title="Pengaturan biaya belum dapat dimuat"
@@ -238,7 +296,7 @@ export default function HasilPage() {
 
   if (result && !resultOwnerVerified) {
     return (
-      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
+      <RouteResultState onBack={handleResultBack}>
         <ErrorState
           icon={<CircleDot className="h-6 w-6" aria-hidden />}
           title="Hasil tidak dapat dibuka"
@@ -251,9 +309,24 @@ export default function HasilPage() {
     );
   }
 
+  if (finalizationError) {
+    return (
+      <RouteResultState onBack={handleResultBack}>
+        <ErrorState
+          icon={<AlertCircle className="h-6 w-6" aria-hidden />}
+          title="Hasil belum dapat diselesaikan"
+          description={finalizationError}
+          retryLabel="Coba Lagi"
+          onRetry={() => setFinalizationRetry((retry) => retry + 1)}
+          className="w-full max-w-md rounded-2xl border border-border bg-card"
+        />
+      </RouteResultState>
+    );
+  }
+
   if (!displayedResult) {
     return (
-      <RouteResultState onBack={() => router.push("/rute/konfirmasi")}>
+      <RouteResultState onBack={handleResultBack}>
         <ErrorState
           icon={<CircleDot className="h-6 w-6" aria-hidden />}
           title="Hasil tidak ditemukan"
@@ -281,7 +354,7 @@ export default function HasilPage() {
   return (
     <RouteResult
       result={displayedResult}
-      onBack={() => router.push("/rute/konfirmasi")}
+      onBack={handleGoHome}
       onGoHome={handleGoHome}
       onEditVehicle={handleEditVehicle}
       fuelConsumptionKmPerLiter={

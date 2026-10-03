@@ -13,6 +13,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { RouteFlowHeader } from "@/components/route/RouteFlowShell";
+import { StepProgress } from "@/components/route/StepProgress";
 import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
 import { RouteEstimateSummary } from "@/components/route/RouteEstimateSummary";
 import { getShellWidthClass } from "@/components/layout/shell-width";
@@ -108,6 +109,9 @@ export function RouteResult({
         width="wide"
       />
       <main className="flex flex-1 flex-col bg-background">
+        <div className={cn("mx-auto w-full", getShellWidthClass("wide"))}>
+          <StepProgress currentStep={5} disabled />
+        </div>
         <div
           className={cn(
             "mx-auto flex w-full flex-1 flex-col gap-4 px-5 py-4 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-start md:gap-5 md:px-8 md:py-7",

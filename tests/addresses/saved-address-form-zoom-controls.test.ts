@@ -34,7 +34,7 @@ describe("saved address form map zoom controls", () => {
   it("positions the controls within a relative map container", () => {
     assert.match(
       formSource,
-      /<div className="relative [^"]*overflow-hidden rounded-lg border border-border">/,
+      /<div className="relative [^"]*overflow-hidden rounded-lg border border-border[^"]*">/,
     );
     assert.match(
       formSource,

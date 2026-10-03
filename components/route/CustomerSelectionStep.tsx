@@ -14,6 +14,7 @@ import { CustomerForm } from "@/components/forms/CustomerForm";
 import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
 import { getShellWidthClass } from "@/components/layout/shell-width";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import type { RouteStepperProps } from "@/components/route/StepProgress";
 import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,8 @@ export interface CustomerSelectionStepProps {
   onBack: () => void;
   onContinue: (selectedIds: string[]) => void;
   preselectedIds: string[];
+  onSelectionChange: (selectedIds: string[]) => void;
+  stepper?: RouteStepperProps;
   customers: Customer[];
   loading: boolean;
   ready: boolean;
@@ -77,6 +80,8 @@ export function CustomerSelectionStep({
   onBack,
   onContinue,
   preselectedIds,
+  onSelectionChange,
+  stepper,
   customers,
   loading,
   ready,
@@ -84,12 +89,23 @@ export function CustomerSelectionStep({
   onRetry,
   onCreateCustomer,
 }: CustomerSelectionStepProps) {
-  const [selectedIds, setSelectedIds] = React.useState<string[]>(preselectedIds);
+  const selectedIds = preselectedIds;
   const [searchQuery, setSearchQuery] = React.useState("");
   const [showAddForm, setShowAddForm] = React.useState(false);
   const [selectionError, setSelectionError] = React.useState<string | null>(null);
   const [createError, setCreateError] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
+  const selectionRef = React.useRef(selectedIds);
+  const mountedRef = React.useRef(false);
+
+  React.useLayoutEffect(() => {
+    selectionRef.current = selectedIds;
+  }, [selectedIds]);
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const customerIds = React.useMemo(
     () => new Set(customers.map((customer) => customer.id)),
@@ -103,7 +119,7 @@ export function CustomerSelectionStep({
       id,
       customerIds,
     );
-    setSelectedIds(nextSelection.selectedIds);
+    onSelectionChange(nextSelection.selectedIds);
     setSelectionError(nextSelection.error);
   };
 
@@ -121,9 +137,10 @@ export function CustomerSelectionStep({
     setCreateError(null);
     try {
       const customer = await onCreateCustomer(values);
-      setSelectedIds((current) =>
+      if (!mountedRef.current) return;
+      onSelectionChange(
         ensureCustomerSelected(
-          current,
+          selectionRef.current,
           customer.id,
           new Set([...customerIds, customer.id]),
         ).selectedIds,
@@ -150,6 +167,7 @@ export function CustomerSelectionStep({
         title="Pilih Pelanggan"
         onBack={onBack}
         currentStep={2}
+        stepper={stepper}
         width="standard"
         footer={
           <RouteFlowActionBar width="standard">
@@ -167,6 +185,7 @@ export function CustomerSelectionStep({
                   !ready ||
                   loading ||
                   Boolean(error) ||
+                  stepper?.disabled ||
                   availableSelectedIds.length === 0
                 }
                 onClick={() => onContinue(availableSelectedIds)}
@@ -237,6 +256,7 @@ export function CustomerSelectionStep({
                       key={customer.id}
                       type="button"
                       onClick={() => toggleSelection(customer.id)}
+                      disabled={stepper?.disabled}
                       className={cn(
                         "flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left transition-colors",
                         isSelected

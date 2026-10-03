@@ -1,32 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-
-import { useRouteDraft } from "@/hooks/use-route-draft";
-import { useCustomers } from "@/hooks/use-customers";
+import { useRouteStepNavigation } from "@/components/route/use-route-step-navigation";
 import { CustomerSelectionStep } from "@/components/route/CustomerSelectionStep";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 import type { CustomerFormValues } from "@/components/forms/CustomerForm";
 
 export default function PelangganRoutePage() {
-  const router = useRouter();
-  const { draft, loading, setSelectedCustomerIds } = useRouteDraft();
-  const customerData = useCustomers();
-
-  useEffect(() => {
-    if (!loading && !draft) {
-      router.push("/beranda");
-    }
-    if (!loading && draft && !draft.startPoint) {
-      router.push("/rute/titik-awal");
-    }
-  }, [loading, draft, router]);
+  const { routeDraft, customerData, access, stepper, navigate } = useRouteStepNavigation("customers");
+  const { draft, loading, setSelectedCustomerIds, error } = routeDraft;
 
   const handleContinue = (selectedIds: string[]) => {
     setSelectedCustomerIds(selectedIds);
-    router.push("/rute/titik-akhir");
+    navigate("end", true);
   };
 
   const handleCreateCustomer = async (values: CustomerFormValues) => {
@@ -41,25 +28,28 @@ export default function PelangganRoutePage() {
     });
   };
 
-  if (loading || !draft || !draft.startPoint) {
+  if (loading || !draft || !draft.startPoint || access.status !== "allowed" || error) {
     return (
       <RouteFlowShell
         title="Pilih Pelanggan"
-        onBack={() => router.push("/rute/titik-awal")}
+        onBack={() => navigate("start")}
         currentStep={2}
+        stepper={stepper}
         width="standard"
         className="items-center justify-center"
       >
-        <LoadingState label="Memuat..." />
+        {error ? <ErrorState title="Rencana belum dapat dibuka" description={error} /> : <LoadingState label="Memuat..." />}
       </RouteFlowShell>
     );
   }
 
   return (
     <CustomerSelectionStep
-      onBack={() => router.push("/rute/titik-awal")}
+      onBack={() => navigate("start")}
       onContinue={handleContinue}
       preselectedIds={draft.selectedCustomerIds}
+      onSelectionChange={setSelectedCustomerIds}
+      stepper={stepper}
       customers={customerData.customers}
       loading={customerData.loading}
       ready={customerData.ready}

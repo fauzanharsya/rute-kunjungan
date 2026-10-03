@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import type { RouteStepperProps } from "@/components/route/StepProgress";
 import { Button } from "@/components/ui/button";
 import { MapShell } from "@/components/map/MapShell";
 import { MapControlsLayer } from "@/components/map/MapControlsLayer";
@@ -84,6 +85,9 @@ export interface EndPointStepProps {
   onSetEndPoint: (point: LocationPoint) => void;
   onSetMode: (mode: EndPointMode) => void;
   continuePending?: boolean;
+  continueDisabled?: boolean;
+  continueFeedback?: React.ReactNode;
+  stepper?: RouteStepperProps;
 }
 
 type View = "main" | "savedAddresses";
@@ -97,6 +101,9 @@ export function EndPointStep({
   onSetEndPoint,
   onSetMode,
   continuePending = false,
+  continueDisabled = false,
+  continueFeedback,
+  stepper,
 }: EndPointStepProps) {
   const effectiveEndPoint = resolveEffectiveEndPoint(
     startPoint,
@@ -375,7 +382,7 @@ export function EndPointStep({
   const mapZoom = effectiveEndPoint
     ? EXPLICIT_SELECTION_MAP_ZOOM
     : DEFAULT_MAP_ZOOM;
-  const canContinue = effectiveEndPoint !== null && !continuePending;
+  const canContinue = effectiveEndPoint !== null && !continuePending && !continueDisabled;
 
   const handleLocateCamera = React.useCallback(() => {
     if (!effectiveEndPoint) return;
@@ -418,6 +425,7 @@ export function EndPointStep({
           title="Tentukan Titik Akhir"
           onBack={onBack}
           currentStep={3}
+          stepper={stepper}
           width="wide"
           fullWidth
         >
@@ -481,6 +489,8 @@ export function EndPointStep({
                 metricsHost={mapArea}
                 onSettled={handleSheetSettled}
                 footer={
+                  <div className="w-full">
+                  {continueFeedback}
                   <Button
                     type="button"
                     className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
@@ -493,6 +503,7 @@ export function EndPointStep({
                     ) : null}
                     {continuePending ? "Melanjutkan..." : "Lanjut"}
                   </Button>
+                  </div>
                 }
               >
             <div className="space-y-3">

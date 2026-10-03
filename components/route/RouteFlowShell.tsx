@@ -9,7 +9,7 @@ import {
   getShellWidthClass,
   type ShellWidth,
 } from "@/components/layout/shell-width";
-import { StepProgress } from "@/components/route/StepProgress";
+import { StepProgress, type RouteStepperProps } from "@/components/route/StepProgress";
 
 export interface RouteFlowShellProps {
   title: string;
@@ -17,6 +17,7 @@ export interface RouteFlowShellProps {
   backHref?: TopAppBarProps["backHref"];
   rightAction?: React.ReactNode;
   currentStep?: 1 | 2 | 3 | 4 | 5;
+  stepper?: RouteStepperProps;
   width?: ShellWidth;
   fullWidth?: boolean;
   className?: string;
@@ -56,6 +57,7 @@ export function RouteFlowShell({
   backHref,
   rightAction,
   currentStep,
+  stepper,
   width = "standard",
   fullWidth = false,
   className,
@@ -66,17 +68,19 @@ export function RouteFlowShell({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <RouteFlowHeader
-        title={title}
-        onBack={onBack}
-        backHref={backHref}
-        rightAction={rightAction}
-        width={width}
-      />
+      <div className="contents" inert={stepper?.disabled || undefined}>
+        <RouteFlowHeader
+          title={title}
+          onBack={onBack}
+          backHref={backHref}
+          rightAction={rightAction}
+          width={width}
+        />
+      </div>
       {currentStep ? (
         <div className="w-full bg-background">
           <div className={cn("mx-auto w-full", shellWidth)}>
-            <StepProgress currentStep={currentStep} />
+            <StepProgress currentStep={currentStep} {...stepper} />
           </div>
         </div>
       ) : null}

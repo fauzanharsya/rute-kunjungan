@@ -1,56 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-
-import { useRouteDraft } from "@/hooks/use-route-draft";
+import { useRouteStepNavigation } from "@/components/route/use-route-step-navigation";
 import { StartPointStep } from "@/components/route/StartPointStep";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
-import { isValidLocationPoint } from "@/lib/routes/location-selection";
-import type { LocationPoint } from "@/types/domain";
+import { ErrorState } from "@/components/ui/error-state";
 
 export default function TitikAwalPage() {
-  const router = useRouter();
-  const { draft, loading, startNewDraft, setStartPoint, goToStep } =
-    useRouteDraft();
-  const [navigationPending, setNavigationPending] = useState(false);
-  const navigationPendingRef = useRef(false);
+  const { routeDraft, access, stepper, navigate, router } = useRouteStepNavigation("start");
+  const { draft, loading, setStartPoint, error } = routeDraft;
 
-  useEffect(() => {
-    if (!loading && !draft) {
-      startNewDraft();
-    }
-  }, [loading, draft, startNewDraft]);
-
-  const handleStartPointSet = (point: LocationPoint) => {
-    setStartPoint(point);
-  };
-
-  const handleContinue = () => {
-    if (
-      navigationPendingRef.current ||
-      !isValidLocationPoint(draft?.startPoint)
-    ) {
-      return;
-    }
-
-    navigationPendingRef.current = true;
-    setNavigationPending(true);
-    goToStep("customers");
-    router.push("/rute/pelanggan");
-  };
-
-  if (loading || !draft) {
+  if (loading || !draft || access.status !== "allowed" || error) {
     return (
-      <RouteFlowShell
-        title="Tentukan Titik Awal"
-        onBack={() => router.push("/beranda")}
-        currentStep={1}
-        width="wide"
-        className="items-center justify-center"
-      >
-        <LoadingState label="Memuat rencana rute..." />
+      <RouteFlowShell title="Tentukan Titik Awal" onBack={() => router.push("/beranda")} currentStep={1} stepper={stepper} width="wide" className="items-center justify-center">
+        {error ? <ErrorState title="Rencana belum dapat dibuka" description={error} /> : <LoadingState label="Memuat rencana rute..." />}
       </RouteFlowShell>
     );
   }
@@ -59,9 +22,10 @@ export default function TitikAwalPage() {
     <StartPointStep
       onBack={() => router.push("/beranda")}
       currentStartPoint={draft.startPoint}
-      onStartPointSet={handleStartPointSet}
-      onContinue={handleContinue}
-      continuePending={navigationPending}
+      onStartPointSet={setStartPoint}
+      onContinue={() => navigate("customers", true)}
+      continuePending={stepper.disabled}
+      stepper={stepper}
     />
   );
 }
