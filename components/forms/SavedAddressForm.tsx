@@ -21,6 +21,7 @@ import { LocationPicker } from "@/components/map/LocationPicker";
 import type { LocationPickerConfirmMeta } from "@/components/map/LocationPicker";
 import { resolveConfirmedAddress } from "@/components/forms/CustomerForm";
 import { FormLocationMarker } from "@/components/map/FormLocationMarker";
+import { useReverseAddressDisplay } from "@/hooks/use-reverse-address";
 import type { LocationPoint } from "@/types/domain";
 
 export type AddressCategory = "Toko" | "Rumah" | "Gudang" | "Lainnya";
@@ -70,6 +71,17 @@ export function SavedAddressForm({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [addressNotice, setAddressNotice] = React.useState<string | null>(null);
   const lastAutoFilledAddressRef = React.useRef("");
+
+  const {
+    displayAddress: mapChipAddress,
+    resolvedAddress: suggestionAddress,
+    resolving: resolvingSuggestion,
+  } = useReverseAddressDisplay({
+    savedAddress: address,
+    latitude: location?.latitude ?? 0,
+    longitude: location?.longitude ?? 0,
+    enabled: Boolean(location) && address.trim().length > 0,
+  });
 
   const clearFieldError = (field: string) => {
     setErrors((current) => {
@@ -210,6 +222,42 @@ export function SavedAddressForm({
               />
             </FormField>
 
+            {resolvingSuggestion ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                Mengambil alamat lengkap dari titik koordinat...
+              </p>
+            ) : null}
+
+            {suggestionAddress &&
+            suggestionAddress.trim() !== address.trim() ? (
+              <div className="flex items-start gap-2 rounded-lg border border-[#dfe4dc] bg-[#f0f5ed] p-3">
+                <MapPin
+                  className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                  aria-hidden
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-foreground">
+                    Alamat hasil konversi dari titik koordinat
+                  </p>
+                  <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                    {suggestionAddress}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 h-9 text-xs font-semibold"
+                    onClick={() => {
+                      setAddress(suggestionAddress);
+                      clearFieldError("address");
+                    }}
+                  >
+                    Isikan ke Alamat
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
             {addressNotice && address.trim().length === 0 ? (
               <div
                 role="status"
@@ -289,7 +337,7 @@ export function SavedAddressForm({
             </div>
 
             {location ? (
-              <div className="relative h-48 overflow-hidden rounded-lg border border-border">
+              <div className="relative h-72 overflow-hidden rounded-lg border border-border sm:h-80">
                 <MapShell
                   center={[location.latitude, location.longitude]}
                   zoom={17}
@@ -311,7 +359,7 @@ export function SavedAddressForm({
                         {location.label}
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                        {address}
+                        {mapChipAddress}
                       </p>
                       <p className="mt-1 font-mono text-xs text-muted-foreground">
                         {location.latitude.toFixed(4)}°,{" "}

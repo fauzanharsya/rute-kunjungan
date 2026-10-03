@@ -16,7 +16,6 @@ import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
 import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -33,6 +32,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useSavedAddresses } from "@/hooks/use-saved-addresses";
+import { useReverseAddressDisplay } from "@/hooks/use-reverse-address";
 
 export default function AddressDetailPage({
   params,
@@ -50,6 +50,17 @@ export default function AddressDetailPage({
   }, [params]);
 
   const address = addresses.find((a) => a.id === addressId);
+
+  const {
+    displayAddress,
+    resolvedAddress,
+    resolving: resolvingAddress,
+  } = useReverseAddressDisplay({
+    savedAddress: address?.address,
+    latitude: address?.latitude ?? 0,
+    longitude: address?.longitude ?? 0,
+    enabled: Boolean(address),
+  });
 
   const handleEdit = () => {
     router.push(`/profil/alamat/${addressId}/edit`);
@@ -177,10 +188,20 @@ export default function AddressDetailPage({
                   />
                   <DetailField
                     label="Alamat Lengkap"
-                    value={address.address}
+                    value={displayAddress}
                     icon={<MapPin className="h-4 w-4" aria-hidden />}
                     multiline
                   />
+                  {resolvingAddress ? (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      Mengambil alamat lengkap dari titik koordinat...
+                    </p>
+                  ) : resolvedAddress && resolvedAddress.trim() !== address.address.trim() ? (
+                    <p className="text-xs text-muted-foreground">
+                      Alamat ditampilkan dari hasil konversi titik koordinat
+                      tersimpan.
+                    </p>
+                  ) : null}
                 </div>
               </Card>
 
@@ -205,16 +226,13 @@ export default function AddressDetailPage({
                   className="pointer-events-none absolute right-0 top-0 h-32 w-32 rounded-bl-full bg-[#2d9354]/5"
                   aria-hidden
                 />
-                <div className="relative mb-4 flex items-center justify-between">
+                <div className="relative mb-4 flex items-center gap-2">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-[#2d9354]" aria-hidden />
                     <h2 className="text-base font-semibold text-[#2d9354]">
                       Titik Lokasi
                     </h2>
                   </div>
-                  <Badge className="border border-[#dcfce7] bg-[#f0fdf4] text-[10px] font-bold uppercase tracking-wide text-[#15803d]">
-                    PIN AKURAT
-                  </Badge>
                 </div>
 
                 <div className="relative space-y-4">
@@ -232,7 +250,9 @@ export default function AddressDetailPage({
                   <LocationMapPreview
                     latitude={address.latitude}
                     longitude={address.longitude}
-                    className="h-48"
+                    label={address.label}
+                    address={displayAddress}
+                    className="h-72 sm:h-80"
                   />
 
                   <Button
@@ -278,8 +298,8 @@ function DetailField({ label, value, icon, multiline }: DetailFieldProps) {
         <p
           className={
             multiline
-              ? "whitespace-pre-wrap text-sm text-foreground"
-              : "text-sm text-foreground"
+              ? "whitespace-pre-wrap break-words text-sm text-foreground"
+              : "break-words text-sm text-foreground"
           }
         >
           {value}
