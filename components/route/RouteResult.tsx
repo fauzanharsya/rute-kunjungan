@@ -76,6 +76,7 @@ export function RouteResult({
   }, [orderedStops]);
 
   const [handoffOpen, setHandoffOpen] = React.useState(false);
+  const handoffOpenerRef = React.useRef<HTMLButtonElement | null>(null);
   const [handoffProgression, setHandoffProgression] = React.useState<HandoffProgression | null>(null);
   const [previousIdentity, setPreviousIdentity] = React.useState(identity);
   if (previousIdentity !== identity) {
@@ -225,6 +226,7 @@ export function RouteResult({
           {hasHandoff ? (
             <Button
               type="button"
+              ref={handoffOpenerRef}
               className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               onClick={() => setHandoffOpen(true)}
             >
@@ -246,6 +248,7 @@ export function RouteResult({
       <GoogleMapsHandoff
         open={handoffOpen}
         onOpenChange={setHandoffOpen}
+        restoreFocusRef={handoffOpenerRef}
         segments={googleMapsSegments}
         stops={orderedStops}
         routePlanId={result.routePlanId}

@@ -97,6 +97,7 @@ export function HistoryDetail({
 
   const mapRef = React.useRef<DetailMapSurface | null>(null);
   const [handoffOpen, setHandoffOpen] = React.useState(false);
+  const handoffOpenerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const googleMapsSegments = React.useMemo(() => {
     const hasUsableStops =
@@ -291,6 +292,7 @@ export function HistoryDetail({
               {googleMapsSegments.length > 0 ? (
                 <Button
                   type="button"
+                  ref={handoffOpenerRef}
                   className="h-14 w-full rounded-xl bg-primary text-sm font-semibold hover:bg-primary/90"
                   onClick={() => setHandoffOpen(true)}
                 >
@@ -305,6 +307,7 @@ export function HistoryDetail({
         <GoogleMapsHandoff
           open={handoffOpen}
           onOpenChange={setHandoffOpen}
+          restoreFocusRef={handoffOpenerRef}
           segments={googleMapsSegments}
           stops={orderedStops}
           routePlanId={result.routePlanId}

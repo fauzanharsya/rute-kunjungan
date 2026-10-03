@@ -1,6 +1,7 @@
 import type { GoogleMapsHandoffSegment, LocationPoint } from "@/types/domain";
 
 export type Coordinate = Pick<LocationPoint, "latitude" | "longitude">;
+export type NavigationTravelMode = "driving" | "two-wheeler";
 
 const MAX_POINTS_PER_SEGMENT = 10;
 const DIRECTIONS_URL = "https://www.google.com/maps/dir/";
@@ -22,10 +23,14 @@ function buildDirectionsUrl(points: LocationPoint[]): string {
   return `${DIRECTIONS_URL}?${params.toString()}`;
 }
 
-export function buildGoogleMapsNavigationUrl(destination: Coordinate): string {
+export function buildGoogleMapsNavigationUrl(
+  destination: Coordinate,
+  travelMode: NavigationTravelMode,
+): string {
   const params = new URLSearchParams({
     api: "1",
     destination: formatCoordinate(destination),
+    travelmode: travelMode,
     dir_action: "navigate",
   });
   return `${DIRECTIONS_URL}?${params.toString()}`;
