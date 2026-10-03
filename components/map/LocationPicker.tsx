@@ -537,7 +537,6 @@ function LocationPickerContent({
           }}
         >
           <div className="relative flex h-full flex-col items-center justify-center">
-            <div className="absolute -top-12 h-12 w-12 animate-ping rounded-full bg-primary/20" aria-hidden />
             <MapPin className="h-10 w-10 text-primary drop-shadow-md" aria-hidden />
           </div>
         </div>
