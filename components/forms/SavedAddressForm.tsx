@@ -371,7 +371,7 @@ export function SavedAddressForm({
                 <MapZoomControls
                   onZoomIn={() => formMapRef.current?.zoomIn()}
                   onZoomOut={() => formMapRef.current?.zoomOut()}
-                  className="absolute left-3 top-3 z-10 flex-row [&>div]:h-11 [&>div]:w-px"
+                  className="absolute left-3 top-3 z-10"
                 />
                 <div className="absolute bottom-2 left-2 right-2 rounded-md border border-border/50 bg-card/90 p-2 backdrop-blur-sm">
                   <div className="flex items-start gap-2">
