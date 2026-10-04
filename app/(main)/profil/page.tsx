@@ -36,7 +36,7 @@ import { ProfileSessionRecovery } from "@/components/profile/ProfileSessionRecov
 import { AccountInstallAction } from "@/components/pwa/AccountInstallAction";
 import { resolveProfileAuthView } from "@/components/profile/profile-auth-view";
 import { useProfileData } from "@/hooks/use-profile-data";
-import { writeGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
+import { clearGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 
 export default function ProfilPage() {
@@ -66,8 +66,8 @@ export default function ProfilPage() {
 
     try {
       if (isGuest) {
+        clearGuestMode();
         clearGuestEnvelope();
-        writeGuestMode("guest");
       } else {
         await auth.signOutLocal();
       }

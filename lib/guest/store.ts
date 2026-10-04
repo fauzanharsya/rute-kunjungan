@@ -220,3 +220,13 @@ export function writeGuestMode(mode: GuestMode): void {
     throw new GuestStorageError("Gagal menyimpan mode aplikasi.", true, "write-failed");
   }
 }
+
+export function clearGuestMode(): void {
+  assertLocalStorageAvailable();
+
+  try {
+    localStorage.removeItem(MODE_STORAGE_KEY);
+  } catch {
+    throw new GuestStorageError("Gagal menghapus mode aplikasi.", true, "clear-failed");
+  }
+}
