@@ -24,6 +24,7 @@ export default function WelcomePage() {
   const router = useRouter();
   const auth = useAuthSession();
   const [showGuestNotice, setShowGuestNotice] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
   const [modeSnapshot, setModeSnapshot] = useState<{
     auth: AuthSessionContextValue;
     evidence: RootModeEvidence;
@@ -97,12 +98,16 @@ export default function WelcomePage() {
   }, [decision, auth, userId, profileId, router]);
 
   const handleGuestAccept = async () => {
+    setGuestError(null);
     try {
       await auth.continueAsGuest();
       writeGuestMode("guest");
       setShowGuestNotice(false);
       router.push("/beranda");
     } catch {
+      setGuestError(
+        "Tidak dapat beralih ke mode tamu. Silakan coba lagi.",
+      );
     }
   };
 
@@ -188,8 +193,12 @@ export default function WelcomePage() {
 
       <GuestModeNotice
         open={showGuestNotice}
+        error={guestError}
         onAccept={handleGuestAccept}
-        onCancel={() => setShowGuestNotice(false)}
+        onCancel={() => {
+          setGuestError(null);
+          setShowGuestNotice(false);
+        }}
       />
     </div>
   );

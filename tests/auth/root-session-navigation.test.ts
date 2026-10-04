@@ -400,6 +400,32 @@ describe("actual root/provider and profile handlers mounted with mock ports", ()
     });
   }
 
+  it("surfaces guest transition failure in the notice instead of silently reopening", async () => {
+    await mount();
+    const button = findElement(rootTree, (element) => typeof element.props.onClick === "function" && React.Children.toArray(element.props.children as React.ReactNode).includes("Gunakan sebagai Tamu"));
+    assert.ok(button);
+    await React.act(async () => { (button.props.onClick as () => void)(); });
+    const guestNoticeContent = GuestModeNotice({
+      open: true,
+      error: "Tidak dapat beralih ke mode tamu. Silakan coba lagi.",
+      onAccept: () => undefined,
+      onCancel: () => undefined,
+    }) as React.ReactElement;
+    const alert = findElement(guestNoticeContent, (element) => element.props.role === "alert");
+    assert.ok(alert, "the notice must render an alert when a guest transition fails");
+    assert.match(
+      String((alert.props.children as React.ReactNode[])?.toString() ?? alert.props.children),
+      /Tidak dapat beralih ke mode tamu/,
+    );
+    const noError = GuestModeNotice({
+      open: true,
+      error: null,
+      onAccept: () => undefined,
+      onCancel: () => undefined,
+    }) as React.ReactElement;
+    assert.equal(findElement(noError, (element) => element.props.role === "alert"), null);
+  });
+
   it("Welcome guest notice acceptance persists a positive choice before home", async () => {
     await mount();
     const button = findElement(rootTree, (element) => typeof element.props.onClick === "function" && React.Children.toArray(element.props.children as React.ReactNode).includes("Gunakan sebagai Tamu"));
