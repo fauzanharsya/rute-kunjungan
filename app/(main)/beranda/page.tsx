@@ -17,16 +17,13 @@ import { ErrorState } from "@/components/ui/error-state";
 import { HistoryCard } from "@/components/history/HistoryCard";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
-import { useRouteDraft } from "@/hooks/use-route-draft";
 
 export default function BerandaPage() {
   const router = useRouter();
   const { mode, userId, history, loading, error, refresh, getDetail } = useRouteHistory();
-  const { startNewDraft } = useRouteDraft();
 
   const handleStartRoute = () => {
-    startNewDraft();
-    router.push("/rute/titik-awal");
+    router.push("/rute");
   };
 
   const recentHistory = history.slice(0, 3);

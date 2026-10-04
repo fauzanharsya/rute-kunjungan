@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { acknowledgeCacheMutation, beginCacheRead, commitCacheRead, getCacheInvalidationRevision, getIdentityCacheOwner, getServerCacheInvalidationRevision, getServerCacheSnapshot, invalidateIdentityCache, isCacheAuthorizationError, isCacheTicketCurrent, patchCachedList, readIdentityCache, setVerifiedAccountCacheOwner, subscribeIdentityCache, type CacheOwner } from "@/lib/data/identity-cache";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import {
   createAccountRouteHistoryAdapter,
@@ -27,6 +28,7 @@ const adapters = {
   guest: createGuestRouteHistoryAdapter(),
   account: createAccountRouteHistoryAdapter(),
 };
+const emptyHistory: RoutePlanSummary[] = [];
 
 export interface UseRouteHistoryReturn {
   mode: RouteHistoryMode | null;
@@ -50,26 +52,33 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function useRouteHistory(): UseRouteHistoryReturn {
-  const { status, user } = useAuthSession();
+  const { status, user, refresh: recoverAuth } = useAuthSession();
   const userId = user?.id;
   const identity = React.useMemo(
     () => deriveRouteHistoryIdentity(status, userId ? { id: userId } : null),
     [status, userId],
   );
   const identityKey = getRouteHistoryIdentityKey(identity);
+  const owner = getIdentityCacheOwner(identity.mode, identity.userId);
+  const cached = React.useSyncExternalStore(subscribeIdentityCache, React.useCallback(() => readIdentityCache<RoutePlanSummary[]>(owner, "history"), [owner]), getServerCacheSnapshot);
+  const invalidationRevision = React.useSyncExternalStore(subscribeIdentityCache, React.useCallback(() => getCacheInvalidationRevision(owner, "history"), [owner]), getServerCacheInvalidationRevision);
   const renderEpoch = React.useMemo(
-    () => createRouteHistoryReadinessEpoch(identityKey),
-    [identityKey],
+    () => createRouteHistoryReadinessEpoch(`${identityKey}:${owner?.epoch ?? "pending"}`),
+    [identityKey, owner],
   );
   const identityRef = React.useRef(identity);
   const generationRef = React.useRef(0);
   const publishedContextRef = React.useRef<RouteHistoryOperationContext | null>(null);
   const listSequenceRef = React.useRef(0);
+  const listReadRevisionRef = React.useRef<{ owner: CacheOwner | null; revision: number } | null>(null);
+  const detailReadRevisionRef = React.useRef<{ owner: CacheOwner | null; id: string; revision: number } | null>(null);
   const detailSequenceRef = React.useRef(0);
   const deleteSequencesRef = React.useRef(new Map<string, number>());
   const [loadedEpoch, setLoadedEpoch] = React.useState<RouteHistoryReadinessEpoch | null>(null);
-  const [history, setHistory] = React.useState<RoutePlanSummary[]>([]);
   const [detail, setDetail] = React.useState<OptimizedRouteResult | null>(null);
+  const [selectedDetailId, setSelectedDetailId] = React.useState<string | null>(null);
+  const cachedSelectedDetail = React.useSyncExternalStore(subscribeIdentityCache, React.useCallback(() => selectedDetailId ? readIdentityCache<OptimizedRouteResult>(owner, `history:${selectedDetailId}`) : null, [owner, selectedDetailId]), getServerCacheSnapshot);
+  const detailInvalidationRevision = React.useSyncExternalStore(subscribeIdentityCache, React.useCallback(() => selectedDetailId ? getCacheInvalidationRevision(owner, `history:${selectedDetailId}`) : 0, [owner, selectedDetailId]), getServerCacheInvalidationRevision);
   const [loading, setLoading] = React.useState(identity.mode !== null);
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [deletingRoutePlanId, setDeletingRoutePlanId] = React.useState<string | null>(null);
@@ -99,6 +108,7 @@ export function useRouteHistory(): UseRouteHistoryReturn {
       context.mode === null ||
       publishedContext === null ||
       !isRouteHistoryOperationContextCurrent(context, publishedContext)
+      || (context.mode === "account" && !getIdentityCacheOwner("account", context.userId))
     ) {
       throw new Error("Mode riwayat belum tersedia.");
     }
@@ -107,27 +117,39 @@ export function useRouteHistory(): UseRouteHistoryReturn {
 
   const refresh = React.useCallback(async (): Promise<void> => {
     const selected = getAdapter();
+    const selectedOwner = getIdentityCacheOwner(selected.context.mode, selected.context.userId);
+    const ticket = beginCacheRead(selectedOwner, "history");
+    listReadRevisionRef.current = { owner: selectedOwner, revision: getCacheInvalidationRevision(selectedOwner, "history") };
+    const background = readIdentityCache(selectedOwner, "history") !== null;
     const sequence = ++listSequenceRef.current;
     const token = { context: selected.context, sequence };
-    setLoading(true);
+    setLoading(!background);
     setError(null);
     try {
-      const next = await runRouteHistoryOperation(selected.context, getCurrentContext, selected.adapter.list);
-      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), listSequenceRef.current)) setHistory(next);
+      await runRouteHistoryOperation(selected.context, getCurrentContext, async () => commitCacheRead(ticket, await selected.adapter.list()));
     } catch (operationError) {
-      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), listSequenceRef.current)) setError(getErrorMessage(operationError));
+      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), listSequenceRef.current) && (!ticket || isCacheTicketCurrent(ticket))) {
+        if (isCacheAuthorizationError(operationError)) {
+          invalidateIdentityCache(selectedOwner, "history", true);
+          setVerifiedAccountCacheOwner(null);
+          setDetail(null);
+          setSelectedDetailId(null);
+          setError(getErrorMessage(operationError));
+          void recoverAuth();
+        } else if (!background) setError(getErrorMessage(operationError));
+      }
       throw operationError;
     } finally {
-      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), listSequenceRef.current)) setLoading(false);
+      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), listSequenceRef.current) && (!ticket || isCacheTicketCurrent(ticket))) setLoading(false);
     }
-  }, [getAdapter, getCurrentContext]);
+  }, [getAdapter, getCurrentContext, recoverAuth]);
 
   React.useEffect(() => {
     const context = getCurrentContext();
     queueMicrotask(() => {
       if (!isRouteHistoryOperationContextCurrent(context, getCurrentContext())) return;
-      setHistory([]);
       setDetail(null);
+      setSelectedDetailId(null);
       setError(null);
       setDetailError(null);
       setDeleteError(null);
@@ -145,28 +167,63 @@ export function useRouteHistory(): UseRouteHistoryReturn {
       }
       void refresh().catch(() => undefined);
     });
-  }, [renderEpoch, identity.mode, refresh, getCurrentContext]);
+  }, [renderEpoch, identity.mode, refresh, getCurrentContext, owner]);
+
+  React.useEffect(() => {
+    if (!invalidationRevision || loadedEpoch !== renderEpoch || !publishedContextRef.current) return;
+    const attempted = listReadRevisionRef.current;
+    if (attempted?.owner === owner && attempted.revision === invalidationRevision) return;
+    void refresh().catch(() => undefined);
+  }, [invalidationRevision, loadedEpoch, renderEpoch, owner, refresh]);
 
   const getDetail = React.useCallback(async (routePlanId: string): Promise<OptimizedRouteResult> => {
     const selected = getAdapter();
+    const selectedOwner = getIdentityCacheOwner(selected.context.mode, selected.context.userId);
+    const resource = `history:${routePlanId}` as const;
+    const ticket = beginCacheRead(selectedOwner, resource);
+    detailReadRevisionRef.current = { owner: selectedOwner, id: routePlanId, revision: getCacheInvalidationRevision(selectedOwner, resource) };
     const sequence = ++detailSequenceRef.current;
     const token = { context: selected.context, sequence };
-    setDetailLoading(true);
+    const cachedDetail = readIdentityCache<OptimizedRouteResult>(selectedOwner, resource);
+    setSelectedDetailId(routePlanId);
+    setDetailLoading(!cachedDetail);
+    setDetail(cachedDetail?.data ?? null);
     setDetailError(null);
     try {
-      const next = await runRouteHistoryOperation(selected.context, getCurrentContext, () => selected.adapter.getDetail(routePlanId));
+      const next = await runRouteHistoryOperation(selected.context, getCurrentContext, async () => {
+        const result = await selected.adapter.getDetail(routePlanId);
+        if (ticket && !isCacheTicketCurrent(ticket)) throw new Error("Pratinjau riwayat telah berubah.");
+        return commitCacheRead(ticket, result);
+      });
       if (isRouteHistoryRequestCurrent(token, getCurrentContext(), detailSequenceRef.current)) setDetail(next);
       return next;
     } catch (operationError) {
-      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), detailSequenceRef.current)) setDetailError(getErrorMessage(operationError));
+      if (isCacheAuthorizationError(operationError) && (!ticket || isCacheTicketCurrent(ticket))) {
+        invalidateIdentityCache(selectedOwner, resource, true);
+        setVerifiedAccountCacheOwner(null);
+        setDetail(null);
+        setSelectedDetailId(null);
+        void recoverAuth();
+      }
+      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), detailSequenceRef.current) && (!ticket || isCacheTicketCurrent(ticket)) && (!cachedDetail || isCacheAuthorizationError(operationError))) setDetailError(getErrorMessage(operationError));
       throw operationError;
     } finally {
-      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), detailSequenceRef.current)) setDetailLoading(false);
+      if (isRouteHistoryRequestCurrent(token, getCurrentContext(), detailSequenceRef.current) && (!ticket || isCacheTicketCurrent(ticket))) setDetailLoading(false);
     }
-  }, [getAdapter, getCurrentContext]);
+  }, [getAdapter, getCurrentContext, recoverAuth]);
+
+  React.useEffect(() => {
+    if (!selectedDetailId || !detailInvalidationRevision || loadedEpoch !== renderEpoch || !publishedContextRef.current) return;
+    const snapshot = readIdentityCache(owner, `history:${selectedDetailId}`);
+    if (!snapshot?.dirty && !(snapshot === null && detailLoading)) return;
+    const attempted = detailReadRevisionRef.current;
+    if (attempted?.owner === owner && attempted.id === selectedDetailId && attempted.revision === detailInvalidationRevision) return;
+    void getDetail(selectedDetailId).catch(() => undefined);
+  }, [selectedDetailId, detailInvalidationRevision, detailLoading, loadedEpoch, renderEpoch, owner, getDetail]);
 
   const deleteHistory = React.useCallback(async (routePlanId: string): Promise<void> => {
     const selected = getAdapter();
+    const selectedOwner = getIdentityCacheOwner(selected.context.mode, selected.context.userId);
     const sequence = (deleteSequencesRef.current.get(routePlanId) ?? 0) + 1;
     deleteSequencesRef.current.set(routePlanId, sequence);
     const token = { context: selected.context, sequence };
@@ -174,20 +231,28 @@ export function useRouteHistory(): UseRouteHistoryReturn {
     setDeletingRoutePlanIds((currentIds) => new Set(currentIds).add(routePlanId));
     setDeleteError(null);
     try {
-      await runRouteHistoryOperation(selected.context, getCurrentContext, () => selected.adapter.delete(routePlanId));
+      await runRouteHistoryOperation(selected.context, getCurrentContext, () => acknowledgeCacheMutation(selectedOwner, () => selected.adapter.delete(routePlanId), () => {
+        patchCachedList<RoutePlanSummary>(selectedOwner, "history", (entries) => entries.filter((entry) => entry.routePlanId !== routePlanId));
+        invalidateIdentityCache(selectedOwner, `history:${routePlanId}`, true);
+      }, (currentOwner) => {
+        invalidateIdentityCache(currentOwner, "history");
+        invalidateIdentityCache(currentOwner, `history:${routePlanId}`, true);
+      }));
       const current = getCurrentContext();
       if (isRouteHistoryRequestCurrent(token, current, deleteSequencesRef.current.get(routePlanId) ?? 0)) {
         listSequenceRef.current += 1;
         detailSequenceRef.current += 1;
         setLoading(false);
         setDetailLoading(false);
-        setHistory((entries) => entries.filter((entry) => entry.routePlanId !== routePlanId));
         setDetail((currentDetail) => currentDetail?.routePlanId === routePlanId ? null : currentDetail);
+        setSelectedDetailId((currentId) => currentId === routePlanId ? null : currentId);
       }
     } catch (operationError) {
       const current = getCurrentContext();
       if (isRouteHistoryRequestCurrent(token, current, deleteSequencesRef.current.get(routePlanId) ?? 0)) {
         setDeleteError(getErrorMessage(operationError));
+        if (isCacheAuthorizationError(operationError)) void recoverAuth();
+        else void refresh().catch(() => undefined);
       }
       throw operationError;
     } finally {
@@ -201,15 +266,15 @@ export function useRouteHistory(): UseRouteHistoryReturn {
         });
       }
     }
-  }, [getAdapter, getCurrentContext]);
+  }, [getAdapter, getCurrentContext, recoverAuth, refresh]);
 
   const isCurrentIdentity = isRouteHistoryReadinessPublished(renderEpoch, loadedEpoch);
   return {
     mode: isCurrentIdentity ? identity.mode : null,
     userId: isCurrentIdentity ? identity.userId : null,
-    history: isCurrentIdentity ? history : [],
-    detail: isCurrentIdentity ? detail : null,
-    loading: isCurrentIdentity ? loading : true,
+    history: cached?.data ?? emptyHistory,
+    detail: isCurrentIdentity && detail?.routePlanId === selectedDetailId ? cachedSelectedDetail?.data ?? null : null,
+    loading: cached ? false : isCurrentIdentity ? loading : true,
     detailLoading: isCurrentIdentity ? detailLoading : false,
     deletingRoutePlanId: isCurrentIdentity ? deletingRoutePlanId : null,
     deletingRoutePlanIds: isCurrentIdentity ? deletingRoutePlanIds : new Set(),

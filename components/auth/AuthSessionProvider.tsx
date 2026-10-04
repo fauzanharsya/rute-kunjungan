@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { clearGuestIdentityCache, setVerifiedAccountCacheOwner } from "@/lib/data/identity-cache";
 import type { User } from "@supabase/supabase-js";
 
 import {
@@ -8,7 +9,7 @@ import {
   getCurrentSession,
   signOutLocal as endLocalSession,
 } from "@/lib/auth/client";
-import { readGuestMode, writeGuestMode } from "@/lib/guest/store";
+import { clearGuestMode, readGuestMode, writeGuestMode } from "@/lib/guest/store";
 import type { UserProfile } from "@/types/domain";
 import {
   resolveMissingIdentityStatus,
@@ -102,13 +103,17 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   const userIdRef = React.useRef<string | null>(null);
   const profileIdRef = React.useRef<string | null>(null);
   const explicitSignOutRef = React.useRef(false);
+  const explicitTransitionFailedRef = React.useRef(false);
 
   const updateStatus = React.useCallback((next: AuthSessionStatus) => {
+    setVerifiedAccountCacheOwner(next === "authenticated" ? userIdRef.current : null);
     statusRef.current = next;
     setStatus(next);
   }, []);
 
   const clearAccountState = React.useCallback(() => {
+    setVerifiedAccountCacheOwner(null);
+    if (userIdRef.current !== null) clearGuestIdentityCache();
     userIdRef.current = null;
     profileIdRef.current = null;
     setUser(null);
@@ -137,6 +142,7 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       accountExpected: boolean;
       sessionUserId?: string | null;
     }): Promise<void> => {
+      if (explicitSignOutRef.current) return;
       const generation = ++generationRef.current;
       const accountIntent = hasAccountIntent();
       const startPolicy = resolveAuthReconcileStartPolicy({
@@ -221,6 +227,7 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
         } catch {
         }
         updateStatus("authenticated");
+        explicitTransitionFailedRef.current = false;
       } catch {
         if (!shouldApplyAuthReconcileResult(generation, generationRef.current)) return;
         clearAccountState();
@@ -294,8 +301,13 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       if (eventClassification === "ignore-delayed-initial") return;
 
       if (event === "SIGNED_OUT") {
+        clearGuestIdentityCache();
         ++generationRef.current;
         clearAccountState();
+        if (explicitTransitionFailedRef.current) {
+          updateStatus("error");
+          return;
+        }
         const explicit = explicitSignOutRef.current;
         const nextStatus = resolveSignedOutStatus({
           previousStatus: statusRef.current,
@@ -303,12 +315,11 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
           accountIntent: hasAccountIntent(),
         });
         if (explicit) {
-          explicitSignOutRef.current = false;
           setError(null);
         } else if (nextStatus === "expired") {
           setError("Sesi berakhir. Silakan masuk kembali atau lanjutkan sebagai tamu.");
         }
-        updateStatus(nextStatus);
+        updateStatus(explicit ? "authenticated-initializing" : nextStatus);
         return;
       }
 
@@ -355,16 +366,23 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   );
 
   const signOutLocal = React.useCallback(async () => {
+    setVerifiedAccountCacheOwner(null);
+    clearGuestIdentityCache();
     explicitSignOutRef.current = true;
+    explicitTransitionFailedRef.current = false;
+    ++generationRef.current;
+    updateStatus("authenticated-initializing");
     try {
       await endLocalSession();
+      clearGuestMode();
     } catch (signOutError) {
       explicitSignOutRef.current = false;
+      explicitTransitionFailedRef.current = true;
+      ++generationRef.current;
       updateStatus("error");
       setError(getAuthSignOutFailureMessage(signOutError));
-      throw signOutError;
+      throw new Error(getAuthSignOutFailureMessage(signOutError));
     }
-    persistGuestModeBestEffort(() => writeGuestMode("guest"));
     explicitSignOutRef.current = false;
     ++generationRef.current;
     clearAccountState();
@@ -373,7 +391,12 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
   }, [clearAccountState, updateStatus]);
 
   const continueAsGuest = React.useCallback(async () => {
+    setVerifiedAccountCacheOwner(null);
+    clearGuestIdentityCache();
     explicitSignOutRef.current = true;
+    explicitTransitionFailedRef.current = false;
+    ++generationRef.current;
+    updateStatus("authenticated-initializing");
     try {
       await prepareContinueAsGuest({
         getSession: getCurrentSession,
@@ -381,6 +404,7 @@ export function AuthSessionProvider({ children }: { children: React.ReactNode })
       });
     } catch (transitionError) {
       explicitSignOutRef.current = false;
+      explicitTransitionFailedRef.current = true;
       updateStatus("error");
       setError("Tidak dapat beralih ke mode tamu.");
       throw transitionError;

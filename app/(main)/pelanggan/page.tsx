@@ -191,6 +191,7 @@ export default function PelangganPage() {
           setDeleteError(null);
           setBulkDeleteOpen(true);
         }}
+        className="pb-6"
       />
 
       <DeleteCustomersDialog

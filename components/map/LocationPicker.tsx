@@ -16,6 +16,15 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { MapShell } from "@/components/map/MapShell";
 import { MapZoomControls } from "@/components/map/MapZoomControls";
 import type { LocationPoint } from "@/types/domain";
@@ -488,6 +497,8 @@ function LocationPickerContent({
       ? reverseError
       : selectedAddress || "Geser peta untuk memilih lokasi";
 
+  const hasResolvedAddress = !reverseLoading && !reverseError && selectedAddress.length > 0;
+
   return createPortal(
     <div className="fixed inset-0 z-[1100] flex flex-col bg-background">
       <div className="flex h-14 items-center gap-2 border-b border-border bg-card px-2">
@@ -526,7 +537,6 @@ function LocationPickerContent({
           }}
         >
           <div className="relative flex h-full flex-col items-center justify-center">
-            <div className="absolute -top-12 h-12 w-12 animate-ping rounded-full bg-primary/20" aria-hidden />
             <MapPin className="h-10 w-10 text-primary drop-shadow-md" aria-hidden />
           </div>
         </div>
@@ -654,24 +664,57 @@ function LocationPickerContent({
           <div className="mb-3 flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             <div className="min-w-0 flex-1">
-              <div className="mb-1 flex items-center gap-2">
+              <div className="mb-1 flex h-6 items-center gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Lokasi Terpilih
                 </span>
-                {!reverseLoading && !reverseError && selectedAddress ? (
+                {hasResolvedAddress ? (
                   <Badge variant="secondary" className="bg-primary/10 text-primary">
                     PIN AKURAT
                   </Badge>
                 ) : null}
               </div>
-              <p
-                className={cn(
-                  "text-sm",
-                  reverseError ? "text-destructive" : "text-foreground",
-                )}
-              >
-                {displayAddress}
-              </p>
+              {hasResolvedAddress ? (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button
+                      type="button"
+                      title="Tampilkan alamat lengkap"
+                      className="block h-[3.75rem] w-full cursor-pointer rounded-md text-left text-sm leading-5 text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="line-clamp-3">{selectedAddress}</span>
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent
+                    overlayClassName="z-[1200]"
+                    className="z-[1210] w-[calc(100%-2rem)] max-w-md rounded-2xl sm:w-full"
+                  >
+                    <DialogHeader>
+                      <DialogTitle>Alamat lengkap</DialogTitle>
+                      <DialogDescription className="sr-only">
+                        Alamat lengkap dari lokasi terpilih di peta.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <p className="break-words text-sm leading-5 text-foreground">
+                      {selectedAddress}
+                    </p>
+                    <DialogClose asChild>
+                      <Button type="button" variant="outline" className="h-12 w-full rounded-xl">
+                        Tutup
+                      </Button>
+                    </DialogClose>
+                  </DialogContent>
+                </Dialog>
+              ) : (
+                <p
+                  className={cn(
+                    "line-clamp-3 h-[3.75rem] text-sm leading-5",
+                    reverseError ? "text-destructive" : "text-foreground",
+                  )}
+                >
+                  {displayAddress}
+                </p>
+              )}
             </div>
           </div>
           <div className="flex gap-3">

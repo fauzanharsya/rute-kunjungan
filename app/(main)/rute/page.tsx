@@ -1,5 +1,37 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useRouteStepNavigation } from "@/components/route/use-route-step-navigation";
+import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 export default function RuteIndexPage() {
-  redirect("/rute/titik-awal");
+  const { routeDraft, context, router } = useRouteStepNavigation(null);
+  const creationRef = useRef<{ previousId: string | null; navigating: boolean } | null>(null);
+
+  useEffect(() => {
+    if (routeDraft.loading || !context.identityReady) return;
+    if (!creationRef.current) {
+      creationRef.current = { previousId: routeDraft.draft?.id ?? null, navigating: false };
+      routeDraft.startNewDraft();
+      return;
+    }
+    if (
+      creationRef.current.navigating ||
+      routeDraft.error ||
+      !routeDraft.draft ||
+      routeDraft.draft.id === creationRef.current.previousId
+    ) return;
+    if (routeDraft.visitStep("start", context)) {
+      creationRef.current.navigating = true;
+      router.replace("/rute/titik-awal");
+    }
+  }, [routeDraft, context, router]);
+
+  return (
+    <RouteFlowShell title="Tentukan Titik Awal" onBack={() => router.push("/beranda")} width="wide" className="items-center justify-center">
+      {routeDraft.error ? <ErrorState title="Rencana belum dapat dibuat" description={routeDraft.error} /> : <LoadingState label="Menyiapkan rencana baru..." />}
+    </RouteFlowShell>
+  );
 }

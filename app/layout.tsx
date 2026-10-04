@@ -23,16 +23,13 @@ export const metadata: Metadata = {
     title: "Rute Kunjungan",
     statusBarStyle: "default",
   },
-  icons: {
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#006a35",
+  themeColor: "#f6f8f7",
 };
 
 export default function RootLayout({

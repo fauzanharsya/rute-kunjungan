@@ -4,9 +4,6 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import type { Map as LeafletMap } from "leaflet";
 import {
-  MapPin,
-  Clock,
-  Fuel,
   Navigation,
   Home,
   Flag,
@@ -16,11 +13,11 @@ import {
 
 import { cn } from "@/lib/utils";
 import { RouteFlowHeader } from "@/components/route/RouteFlowShell";
+import { StepProgress } from "@/components/route/StepProgress";
 import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
+import { RouteEstimateSummary } from "@/components/route/RouteEstimateSummary";
 import { getShellWidthClass } from "@/components/layout/shell-width";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { MapZoomControls } from "@/components/map/MapZoomControls";
@@ -29,8 +26,6 @@ import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
 import { getHandoffIdentity, type HandoffProgression } from "@/lib/google-maps/handoff-progress";
 import {
   formatDistanceKm,
-  formatDurationMinutes,
-  formatRupiah,
 } from "@/lib/routes/estimates";
 import type { LocationPoint, OptimizedRouteResult } from "@/types/domain";
 
@@ -82,6 +77,7 @@ export function RouteResult({
   }, [orderedStops]);
 
   const [handoffOpen, setHandoffOpen] = React.useState(false);
+  const handoffOpenerRef = React.useRef<HTMLButtonElement | null>(null);
   const [handoffProgression, setHandoffProgression] = React.useState<HandoffProgression | null>(null);
   const [previousIdentity, setPreviousIdentity] = React.useState(identity);
   if (previousIdentity !== identity) {
@@ -113,13 +109,16 @@ export function RouteResult({
         width="wide"
       />
       <main className="flex flex-1 flex-col bg-background">
+        <div className={cn("mx-auto w-full", getShellWidthClass("wide"))}>
+          <StepProgress currentStep={5} disabled />
+        </div>
         <div
           className={cn(
             "mx-auto flex w-full flex-1 flex-col gap-4 px-5 py-4 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-start md:gap-5 md:px-8 md:py-7",
             getShellWidthClass("wide"),
           )}
         >
-          <div className="relative overflow-hidden rounded-xl md:sticky md:top-20 md:row-span-3">
+          <div className="relative isolate overflow-hidden rounded-xl md:sticky md:top-20 md:row-span-3">
             <MapShell
               center={mapCenter}
               zoom={13}
@@ -146,32 +145,11 @@ export function RouteResult({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Card className="border-border p-4">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="h-4 w-4" aria-hidden />
-                <span className="text-xs font-medium">Total Jarak</span>
-              </div>
-              <p className="mt-1.5 text-lg font-bold text-foreground">
-                {formatDistanceKm(estimate.totalDistanceMeters)}
-              </p>
-            </Card>
-            <Card className="border-border p-4">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Clock className="h-4 w-4" aria-hidden />
-                <span className="text-xs font-medium">Estimasi Waktu</span>
-              </div>
-              <p className="mt-1.5 text-lg font-bold text-foreground">
-                {formatDurationMinutes(estimate.totalDurationSeconds)}
-              </p>
-            </Card>
-          </div>
-
-          <Card className="border-border p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">
-                Estimasi Biaya Operasional
-              </h3>
+          <RouteEstimateSummary
+            estimate={estimate}
+            fuelConsumptionKmPerLiter={fuelConsumptionKmPerLiter}
+            fuelPricePerLiter={fuelPricePerLiter}
+            vehicleEditAction={
               <button
                 type="button"
                 onClick={onEditVehicle}
@@ -180,32 +158,8 @@ export function RouteResult({
                 <Pencil className="h-3 w-3" aria-hidden />
                 Ubah Kendaraan
               </button>
-            </div>
-            <Separator className="my-3" />
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Fuel className="h-4 w-4" aria-hidden />
-                  <span className="text-xs font-medium">BBM Dibutuhkan</span>
-                </div>
-                <span className="text-sm font-semibold text-foreground">
-                  {estimate.estimatedFuelLiters.toFixed(2)} L
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Estimasi Biaya
-                </span>
-                <span className="text-base font-bold text-primary">
-                  {formatRupiah(estimate.estimatedFuelCost)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{fuelConsumptionKmPerLiter} km/L</span>
-                <span>{formatRupiah(fuelPricePerLiter)}/L</span>
-              </div>
-            </div>
-          </Card>
+            }
+          />
 
           <div>
             <h3 className="mb-3 text-sm font-semibold text-foreground">
@@ -276,6 +230,7 @@ export function RouteResult({
           {hasHandoff ? (
             <Button
               type="button"
+              ref={handoffOpenerRef}
               className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               onClick={() => setHandoffOpen(true)}
             >
@@ -297,6 +252,7 @@ export function RouteResult({
       <GoogleMapsHandoff
         open={handoffOpen}
         onOpenChange={setHandoffOpen}
+        restoreFocusRef={handoffOpenerRef}
         segments={googleMapsSegments}
         stops={orderedStops}
         routePlanId={result.routePlanId}

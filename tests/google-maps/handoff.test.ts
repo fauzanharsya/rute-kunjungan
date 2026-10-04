@@ -143,18 +143,26 @@ describe("buildGoogleMapsSegments", () => {
 });
 
 describe("buildGoogleMapsNavigationUrl", () => {
-  it("requests navigation to the destination without supplying an origin or travelmode", () => {
-    const url = buildGoogleMapsNavigationUrl({ latitude: -6.25, longitude: 106.85 });
-    assert.equal(
-      url,
-      "https://www.google.com/maps/dir/?api=1&destination=-6.25%2C106.85&dir_action=navigate",
-    );
-    const parsed = new URL(url);
-    assert.equal(parsed.searchParams.get("api"), "1");
-    assert.equal(parsed.searchParams.get("destination"), "-6.25,106.85");
-    assert.equal(parsed.searchParams.get("dir_action"), "navigate");
-    assert.equal(parsed.searchParams.has("origin"), false);
-    assert.equal(parsed.searchParams.has("waypoints"), false);
-    assert.equal(parsed.searchParams.has("travelmode"), false);
-  });
+  for (const travelMode of ["driving", "two-wheeler"] as const) {
+    it(`requests ${travelMode} navigation with an encoded destination and no origin`, () => {
+      const url = buildGoogleMapsNavigationUrl(
+        { latitude: -6.25, longitude: 106.85 },
+        travelMode,
+      );
+      assert.equal(
+        url,
+        `https://www.google.com/maps/dir/?api=1&destination=-6.25%2C106.85&travelmode=${travelMode}&dir_action=navigate`,
+      );
+      const parsed = new URL(url);
+      assert.equal(parsed.origin, "https://www.google.com");
+      assert.equal(parsed.pathname, "/maps/dir/");
+      assert.equal(parsed.searchParams.get("api"), "1");
+      assert.equal(parsed.searchParams.get("destination"), "-6.25,106.85");
+      assert.equal(parsed.searchParams.get("dir_action"), "navigate");
+      assert.equal(parsed.searchParams.has("origin"), false);
+      assert.equal(parsed.searchParams.has("waypoints"), false);
+      assert.equal(parsed.searchParams.get("travelmode"), travelMode);
+      assert.ok(url.length < 2048);
+    });
+  }
 });

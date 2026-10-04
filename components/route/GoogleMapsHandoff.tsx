@@ -12,6 +12,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Bike,
+  Car,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -24,7 +26,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { buildGoogleMapsNavigationUrl } from "@/lib/google-maps/handoff";
+import {
+  buildGoogleMapsNavigationUrl,
+  type NavigationTravelMode,
+} from "@/lib/google-maps/handoff";
 import {
   getHandoffIdentity,
   getSegmentStopIndices,
@@ -47,6 +52,7 @@ export interface GoogleMapsHandoffProps {
   ownerIdentity: string;
   progression: HandoffProgression | null;
   onProgressionChange: (progression: HandoffProgression) => void;
+  restoreFocusRef?: React.RefObject<HTMLElement | null>;
   className?: string;
 }
 
@@ -79,10 +85,13 @@ export function GoogleMapsHandoff({
   ownerIdentity,
   progression,
   onProgressionChange,
+  restoreFocusRef,
   className,
 }: GoogleMapsHandoffProps) {
   const [copied, setCopied] = React.useState(false);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [travelMode, setTravelMode] =
+    React.useState<NavigationTravelMode | null>(null);
   const isTouchDevice = React.useSyncExternalStore(
     subscribeCoarsePointer,
     getCoarsePointerSnapshot,
@@ -112,6 +121,7 @@ export function GoogleMapsHandoff({
   const selectedStop = candidateStops[clampedStopIndex] ?? null;
 
   const selectStopAt = (nextIndex: number) => {
+    setTravelMode(null);
     onProgressionChange(selectHandoffStop(
       currentProgression,
       nextIndex,
@@ -122,6 +132,7 @@ export function GoogleMapsHandoff({
   };
 
   const chooseSegment = (idx: number) => {
+    setTravelMode(null);
     onProgressionChange({
       ...currentProgression,
       selectedStopIndex: clampedStopIndex,
@@ -132,6 +143,9 @@ export function GoogleMapsHandoff({
   const handleOpen = (nextOpen: boolean) => {
     if (nextOpen) {
       setCopied(false);
+      setTravelMode(null);
+    } else {
+      setTravelMode(null);
     }
     onOpenChange(nextOpen);
   };
@@ -149,15 +163,23 @@ export function GoogleMapsHandoff({
   };
 
   const handleNavigateToSelectedStop = () => {
-    if (!selectedStop) return;
-    window.open(
-      buildGoogleMapsNavigationUrl({
-        latitude: selectedStop.latitude,
-        longitude: selectedStop.longitude,
-      }),
-      "_blank",
-      "noopener,noreferrer",
-    );
+    if (!selectedStop || travelMode === null) return;
+    const launchMode = travelMode;
+    try {
+      window.open(
+        buildGoogleMapsNavigationUrl(
+          {
+            latitude: selectedStop.latitude,
+            longitude: selectedStop.longitude,
+          },
+          launchMode,
+        ),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } finally {
+      setTravelMode(null);
+    }
   };
 
   const handlePreviewSegment = () => {
@@ -189,6 +211,13 @@ export function GoogleMapsHandoff({
   return (
     <Dialog open={open} onOpenChange={handleOpen}>
       <DialogContent
+        onCloseAutoFocus={(event) => {
+          const target = restoreFocusRef?.current;
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
         className={cn(
           "flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw_-_2rem)] max-w-md flex-col gap-0 overflow-hidden rounded-2xl p-0",
           className,
@@ -455,11 +484,77 @@ export function GoogleMapsHandoff({
 
         <div className="flex shrink-0 flex-col gap-2 border-t border-[#dfe4dc] bg-card p-4 shadow-[0px_-4px_12px_rgba(0,0,0,0.06)]">
           {isTouchDevice ? (
+            <>
+              <div
+                role="radiogroup"
+                aria-labelledby="travel-mode-label"
+                className="flex flex-col gap-2"
+              >
+                <p
+                  id="travel-mode-label"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  Moda perjalanan ke titik ini
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={travelMode === "two-wheeler"}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                        event.preventDefault();
+                        setTravelMode("driving");
+                      }
+                    }}
+                    onClick={() => setTravelMode("two-wheeler")}
+                    className={cn(
+                      "flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      travelMode === "two-wheeler"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-card text-foreground hover:bg-accent",
+                    )}
+                  >
+                    <Bike className="h-4 w-4 shrink-0" aria-hidden />
+                    Motor
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={travelMode === "driving"}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                        event.preventDefault();
+                        setTravelMode("two-wheeler");
+                      }
+                    }}
+                    onClick={() => setTravelMode("driving")}
+                    className={cn(
+                      "flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      travelMode === "driving"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-card text-foreground hover:bg-accent",
+                    )}
+                  >
+                    <Car className="h-4 w-4 shrink-0" aria-hidden />
+                    Mobil
+                  </button>
+                </div>
+                <p className="text-[10px] leading-3.5 text-muted-foreground">
+                  Mode Motor hanya tersedia pada perangkat dan wilayah
+                  tertentu. Periksa mode yang ditampilkan di Google Maps
+                  sebelum memulai perjalanan.
+                </p>
+              </div>
+            </>
+          ) : null}
+
+          {isTouchDevice ? (
             <Button
               type="button"
               className="h-12 w-full rounded-xl bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
               onClick={handleNavigateToSelectedStop}
-              disabled={!selectedStop}
+              disabled={!selectedStop || travelMode === null}
             >
               <Navigation className="h-4 w-4 shrink-0" aria-hidden />
               <span className="truncate">

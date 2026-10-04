@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import type { RouteStepperProps } from "@/components/route/StepProgress";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { MapShell } from "@/components/map/MapShell";
@@ -102,6 +103,7 @@ export interface StartPointStepProps {
   onStartPointSet: (point: LocationPoint) => void;
   onContinue: () => void;
   continuePending?: boolean;
+  stepper?: RouteStepperProps;
 }
 
 type View = "main" | "savedAddresses";
@@ -119,6 +121,7 @@ export function StartPointStep({
   onStartPointSet,
   onContinue,
   continuePending = false,
+  stepper,
 }: StartPointStepProps) {
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
@@ -657,6 +660,7 @@ export function StartPointStep({
           title="Tentukan Titik Awal"
           onBack={onBack}
           currentStep={1}
+          stepper={stepper}
           width="wide"
           fullWidth
         >

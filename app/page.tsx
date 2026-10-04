@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MapPinned, ArrowRight } from "lucide-react";
@@ -8,17 +8,112 @@ import { MapPinned, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { GuestModeNotice } from "@/components/route/GuestModeNotice";
-import { writeGuestMode } from "@/lib/guest/store";
+import { readGuestMode, writeGuestMode } from "@/lib/guest/store";
+import { MODE_STORAGE_KEY } from "@/lib/guest/types";
+import {
+  useAuthSession,
+  type AuthSessionContextValue,
+} from "@/components/auth/AuthSessionProvider";
+import { LoadingState } from "@/components/ui/loading-state";
+import {
+  resolveRootEntryDecision,
+  type RootModeEvidence,
+} from "@/lib/auth/root-redirect-policy";
 
 export default function WelcomePage() {
   const router = useRouter();
+  const auth = useAuthSession();
   const [showGuestNotice, setShowGuestNotice] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
+  const [modeSnapshot, setModeSnapshot] = useState<{
+    auth: AuthSessionContextValue;
+    evidence: RootModeEvidence;
+  } | null>(null);
+  const redirectedRef = useRef(false);
+  const userId = auth.user?.id ?? null;
+  const profileId = auth.profile?.id ?? null;
 
-  const handleGuestAccept = () => {
-    writeGuestMode("guest");
-    setShowGuestNotice(false);
-    router.push("/beranda");
+  useEffect(() => {
+    let active = true;
+    const readMode = () => {
+      if (!active) return;
+      try {
+        setModeSnapshot({
+          auth,
+          evidence: { state: "resolved", mode: readGuestMode() },
+        });
+      } catch {
+        setModeSnapshot({ auth, evidence: { state: "unavailable" } });
+      }
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === MODE_STORAGE_KEY || event.key === null) readMode();
+    };
+    if (auth.status === "anonymous") {
+      queueMicrotask(readMode);
+      window.addEventListener("storage", handleStorage);
+    }
+    return () => {
+      active = false;
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [auth]);
+
+  const decision = resolveRootEntryDecision({
+    status: auth.status,
+    userId,
+    profileId,
+    mode:
+      modeSnapshot?.auth === auth
+        ? modeSnapshot.evidence
+        : { state: "pending" },
+  });
+
+  useEffect(() => {
+    if (decision !== "home") {
+      redirectedRef.current = false;
+      return;
+    }
+    let active = true;
+    const publishEvidence = (evidence: RootModeEvidence) => {
+      queueMicrotask(() => {
+        if (active) setModeSnapshot({ auth, evidence });
+      });
+    };
+    if (auth.status === "anonymous") {
+      try {
+        const latestMode = readGuestMode();
+        if (latestMode !== "guest") {
+          publishEvidence({ state: "resolved", mode: latestMode });
+          return () => { active = false; };
+        }
+      } catch {
+        publishEvidence({ state: "unavailable" });
+        return () => { active = false; };
+      }
+    }
+    if (redirectedRef.current) return;
+    redirectedRef.current = true;
+    router.replace("/beranda");
+  }, [decision, auth, userId, profileId, router]);
+
+  const handleGuestAccept = async () => {
+    setGuestError(null);
+    try {
+      await auth.continueAsGuest();
+      writeGuestMode("guest");
+      setShowGuestNotice(false);
+      router.push("/beranda");
+    } catch {
+      setGuestError(
+        "Tidak dapat beralih ke mode tamu. Silakan coba lagi.",
+      );
+    }
   };
+
+  if (decision !== "welcome") {
+    return <LoadingState className="min-h-dvh bg-background" aria-busy="true" />;
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -98,8 +193,12 @@ export default function WelcomePage() {
 
       <GuestModeNotice
         open={showGuestNotice}
+        error={guestError}
         onAccept={handleGuestAccept}
-        onCancel={() => setShowGuestNotice(false)}
+        onCancel={() => {
+          setGuestError(null);
+          setShowGuestNotice(false);
+        }}
       />
     </div>
   );

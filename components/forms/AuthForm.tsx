@@ -111,7 +111,7 @@ export function AuthForm({
           ? "Selamat datang kembali! Silakan masuk ke akun Anda."
           : "Bergabunglah untuk merencanakan rute kunjungan yang lebih efisien."
       }
-      showBack={isLogin}
+      showBack={false}
       onBack={onBack}
       backHref={backHref}
     >

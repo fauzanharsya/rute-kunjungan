@@ -110,7 +110,7 @@ export function CustomerCard({
           <p id={labelId} className="text-base font-medium text-foreground">
             {customer.name}
           </p>
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+          <p className="mt-0.5 min-h-8 line-clamp-2 text-xs text-muted-foreground">
             {customer.address}
           </p>
           {distance ? (

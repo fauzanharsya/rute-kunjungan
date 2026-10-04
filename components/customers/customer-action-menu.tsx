@@ -3,6 +3,17 @@
 import * as React from "react";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+import {
+  chooseCollisionMenuPlacement,
+  type CollisionMenuPlacement,
+} from "@/lib/ui/menu-placement";
+
+const BOTTOM_NAV_FALLBACK_RESERVE = 84;
+const MENU_EDGE_GAP = 8;
+const MENU_TRIGGER_GAP = 4;
+const MENU_FALLBACK_HEIGHT = 92;
+
 export interface CustomerActionMenuProps {
   customerName: string;
   onEdit: () => void;
@@ -15,8 +26,11 @@ export function CustomerActionMenu({
   onDelete,
 }: CustomerActionMenuProps) {
   const [open, setOpen] = React.useState(false);
+  const [placement, setPlacement] =
+    React.useState<CollisionMenuPlacement>("below");
   const containerRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!open) return;
@@ -33,6 +47,45 @@ export function CustomerActionMenu({
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  React.useLayoutEffect(() => {
+    if (!open) return;
+
+    const compute = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const menuHeight =
+        menuRef.current?.getBoundingClientRect().height ??
+        MENU_FALLBACK_HEIGHT;
+      const viewportHeight = window.innerHeight;
+      const nav = document.querySelector<HTMLElement>(
+        'nav[aria-label="Navigasi utama"]',
+      );
+      const navTop = nav
+        ? nav.getBoundingClientRect().top
+        : viewportHeight - BOTTOM_NAV_FALLBACK_RESERVE;
+      const lowerLimit = Math.min(navTop, viewportHeight) - MENU_EDGE_GAP;
+      const rect = trigger.getBoundingClientRect();
+      setPlacement(
+        chooseCollisionMenuPlacement({
+          triggerTop: rect.top,
+          triggerBottom: rect.bottom,
+          menuHeight,
+          upperBound: MENU_EDGE_GAP,
+          lowerLimit,
+          gap: MENU_TRIGGER_GAP,
+        }),
+      );
+    };
+
+    compute();
+    window.addEventListener("scroll", compute, true);
+    window.addEventListener("resize", compute);
+    return () => {
+      window.removeEventListener("scroll", compute, true);
+      window.removeEventListener("resize", compute);
     };
   }, [open]);
 
@@ -67,7 +120,13 @@ export function CustomerActionMenu({
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-11 z-30 min-w-36 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-lg">
+        <div
+          ref={menuRef}
+          className={cn(
+            "absolute right-0 z-30 min-w-36 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-lg",
+            placement === "above" ? "bottom-11" : "top-11",
+          )}
+        >
           <button
             type="button"
             onClick={() => runAction(onEdit)}

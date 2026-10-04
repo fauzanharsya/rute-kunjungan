@@ -7,7 +7,6 @@ import { CheckSquare, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { HistoryList } from "@/components/history/HistoryList";
 import { DeleteHistoriesDialog } from "@/components/history/DeleteHistoriesDialog";
-import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
 import type { RoutePlanSummary } from "@/types/domain";
@@ -112,41 +111,40 @@ export default function RiwayatPage() {
   };
 
   return (
-    <AppShell
-      showBottomNav
-      width="wide"
-      fullWidth
-      header={
-        <TopAppBarSurface
-          title="Riwayat"
-          onBack={() => router.push("/beranda")}
-          className="text-primary"
-          width="wide"
-          rightAction={
-            selectionMode ? (
-              <button
-                type="button"
-                onClick={cancelSelection}
-                className="flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <X className="h-4 w-4" aria-hidden />
-                Selesai
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={enterSelectionMode}
-                className="hidden h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex"
-              >
-                <CheckSquare className="h-4 w-4" aria-hidden />
-                Pilih
-              </button>
-            )
-          }
-        />
-      }
-    >
-      <div className="px-5 py-5 md:px-8 md:py-7">
+    <AppShell showBottomNav width="wide" fullWidth>
+      <div className="flex flex-col">
+        <header className="flex min-h-[84px] items-center justify-between px-5 py-4 md:px-5">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-primary">
+              Riwayat
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Riwayat rencana kunjungan Anda
+            </p>
+          </div>
+          {selectionMode ? (
+            <button
+              type="button"
+              onClick={cancelSelection}
+              className="flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:w-24"
+            >
+              <X className="h-4 w-4" aria-hidden />
+              Selesai
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={enterSelectionMode}
+              className="hidden flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex md:w-16"
+            >
+              <CheckSquare className="h-6 w-6" aria-hidden />
+              <span className="text-xs font-semibold tracking-wide">Pilih</span>
+            </button>
+          )}
+        </header>
+      </div>
+
+      <div className="px-5 pb-5 md:px-8 md:pb-7">
         <HistoryList
           history={history}
           details={previews.details}

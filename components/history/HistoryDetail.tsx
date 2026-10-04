@@ -3,9 +3,7 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import {
-  MapPin,
   Clock,
-  Fuel,
   Home,
   Flag,
   Navigation,
@@ -20,14 +18,13 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapShell } from "@/components/map/MapShell";
+import { MapZoomControls } from "@/components/map/MapZoomControls";
+import { RouteEstimateSummary } from "@/components/route/RouteEstimateSummary";
 import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
 import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
 import type { HandoffProgression } from "@/lib/google-maps/handoff-progress";
 import { isGhostCustomer } from "@/components/history/history-view-model";
-import {
-  formatDistanceKm,
-  formatRupiah,
-} from "@/lib/routes/estimates";
+import { formatDistanceKm } from "@/lib/routes/estimates";
 import type { LocationPoint, OptimizedRouteResult } from "@/types/domain";
 
 const RouteMarkers = dynamic(
@@ -35,6 +32,17 @@ const RouteMarkers = dynamic(
     import("@/components/map/RouteMarkers").then((m) => m.RouteMarkers),
   { ssr: false },
 );
+
+const MapController = dynamic(
+  () =>
+    import("@/components/map/MapController").then((m) => m.MapController),
+  { ssr: false },
+);
+
+interface DetailMapSurface {
+  zoomIn: () => void;
+  zoomOut: () => void;
+}
 
 export interface HistoryDetailProps {
   result: OptimizedRouteResult;
@@ -58,20 +66,6 @@ function formatDateTitle(iso: string): string {
   } catch {
     return "Rute";
   }
-}
-
-function formatDurationCompact(seconds: number): string {
-  const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return remainingMinutes > 0 ? `${hours}j ${remainingMinutes}m` : `${hours}j`;
-}
-
-function formatRupiahCompact(amount: number): string {
-  if (amount >= 1000000) return `Rp ${(amount / 1000000).toFixed(1)}jt`;
-  if (amount >= 1000) return `Rp ${Math.round(amount / 1000)}k`;
-  return formatRupiah(amount);
 }
 
 function formatEstimatedArrival(createdAt: string, elapsedSeconds: number): string {
@@ -101,7 +95,9 @@ export function HistoryDetail({
     return [sumLat / orderedStops.length, sumLng / orderedStops.length];
   }, [orderedStops]);
 
+  const mapRef = React.useRef<DetailMapSurface | null>(null);
   const [handoffOpen, setHandoffOpen] = React.useState(false);
+  const handoffOpenerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const googleMapsSegments = React.useMemo(() => {
     const hasUsableStops =
@@ -159,17 +155,28 @@ export function HistoryDetail({
         className={`mx-auto flex w-full ${getShellWidthClass("wide")} flex-1 flex-col`}
       >
         <div className="grid flex-1 gap-5 px-5 py-4 pb-8 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:px-8 md:py-7">
-          <div className="relative overflow-hidden rounded-xl border border-border shadow-sm md:sticky md:top-20 md:self-start">
+          <div className="relative isolate overflow-hidden rounded-xl border border-border shadow-sm md:sticky md:top-20 md:self-start">
             <MapShell
               center={mapCenter}
               zoom={13}
+              zoomControl={false}
               className="h-56 w-full md:h-[32rem]"
             >
+              <MapController
+                onMapReady={(map) => {
+                  mapRef.current = map;
+                }}
+              />
               <RouteMarkers
                 stops={orderedStops}
                 routeGeometry={result.routeGeometry}
               />
             </MapShell>
+            <MapZoomControls
+              onZoomIn={() => mapRef.current?.zoomIn()}
+              onZoomOut={() => mapRef.current?.zoomOut()}
+              className="absolute bottom-12 left-3 z-[1000] md:bottom-3"
+            />
           </div>
 
           <div className="relative z-10 -mt-10 flex flex-col gap-5 md:mt-0">
@@ -185,25 +192,9 @@ export function HistoryDetail({
                   ID: {shortId}
                 </Badge>
               </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <MetricTile
-                  icon={<MapPin className="h-4 w-4" aria-hidden />}
-                  label="Jarak"
-                  value={formatDistanceKm(estimate.totalDistanceMeters)}
-                />
-                <MetricTile
-                  icon={<Clock className="h-4 w-4" aria-hidden />}
-                  label="Waktu"
-                  value={formatDurationCompact(estimate.totalDurationSeconds)}
-                />
-                <MetricTile
-                  icon={<Fuel className="h-4 w-4" aria-hidden />}
-                  label="BBM"
-                  value={formatRupiahCompact(estimate.estimatedFuelCost)}
-                />
-              </div>
           </Card>
+
+          <RouteEstimateSummary estimate={estimate} />
 
           <div>
               <h3 className="mb-2 text-sm font-semibold text-foreground">
@@ -251,7 +242,10 @@ export function HistoryDetail({
                           )}
                         </div>
                         {index < orderedStops.length - 1 ? (
-                          <div className="w-0.5 flex-1 bg-border" aria-hidden />
+                          <div
+                            className="-mb-4 w-0.5 flex-1 bg-border"
+                            aria-hidden
+                          />
                         ) : null}
                       </div>
                       <div className="flex-1 pb-2">
@@ -301,6 +295,7 @@ export function HistoryDetail({
               {googleMapsSegments.length > 0 ? (
                 <Button
                   type="button"
+                  ref={handoffOpenerRef}
                   className="h-14 w-full rounded-xl bg-primary text-sm font-semibold hover:bg-primary/90"
                   onClick={() => setHandoffOpen(true)}
                 >
@@ -315,6 +310,7 @@ export function HistoryDetail({
         <GoogleMapsHandoff
           open={handoffOpen}
           onOpenChange={setHandoffOpen}
+          restoreFocusRef={handoffOpenerRef}
           segments={googleMapsSegments}
           stops={orderedStops}
           routePlanId={result.routePlanId}
@@ -323,26 +319,6 @@ export function HistoryDetail({
           onProgressionChange={onHandoffProgressionChange}
         />
       </div>
-    </div>
-  );
-}
-
-interface MetricTileProps {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}
-
-function MetricTile({ icon, label, value }: MetricTileProps) {
-  return (
-    <div className="flex flex-col items-center gap-1 rounded-lg bg-background p-3">
-      <div className="text-muted-foreground" aria-hidden>
-        {icon}
-      </div>
-      <span className="text-xs font-semibold tracking-wide text-muted-foreground">
-        {label}
-      </span>
-      <span className="text-sm font-semibold text-foreground">{value}</span>
     </div>
   );
 }

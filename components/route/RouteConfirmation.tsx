@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   MapPin,
   Pencil,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
+import type { RouteStepperProps } from "@/components/route/StepProgress";
 import { RouteFlowActionBar } from "@/components/route/RouteFlowActionBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -35,6 +35,8 @@ export interface RouteConfirmationProps {
   startPoint: LocationPoint;
   customers: Customer[];
   selectedCustomerIds: string[];
+  onSelectionChange: (selectedIds: string[]) => void;
+  stepper?: RouteStepperProps;
   endPoint: LocationPoint;
   endPointMode: EndPointMode;
 }
@@ -49,18 +51,18 @@ export function RouteConfirmation({
   optimizeError,
   startPoint,
   customers,
-  selectedCustomerIds: initialIds,
+  selectedCustomerIds: selectedIds,
+  onSelectionChange,
+  stepper,
   endPoint,
   endPointMode,
 }: RouteConfirmationProps) {
-  const [selectedIds, setSelectedIds] = React.useState<string[]>(initialIds);
-
   const selectedCustomers = customers.filter((c) =>
     selectedIds.includes(c.id),
   );
 
   const handleRemoveCustomer = (id: string) => {
-    setSelectedIds((prev) => prev.filter((x) => x !== id));
+    if (!optimizing) onSelectionChange(selectedIds.filter((x) => x !== id));
   };
 
   const canOptimize = selectedIds.length > 0 && !optimizing;
@@ -70,6 +72,7 @@ export function RouteConfirmation({
       title="Konfirmasi Rencana"
       onBack={onBack}
       currentStep={4}
+      stepper={stepper}
       width="standard"
       footer={
         <RouteFlowActionBar width="standard">
@@ -103,6 +106,7 @@ export function RouteConfirmation({
             <button
               type="button"
               onClick={onEditStart}
+              disabled={optimizing}
               className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               <Pencil className="h-3 w-3" aria-hidden />
@@ -135,6 +139,7 @@ export function RouteConfirmation({
             <button
               type="button"
               onClick={onEditCustomers}
+              disabled={optimizing}
               className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               <Plus className="h-3 w-3" aria-hidden />
@@ -167,6 +172,7 @@ export function RouteConfirmation({
                     <button
                       type="button"
                       onClick={() => handleRemoveCustomer(customer.id)}
+                      disabled={optimizing}
                       aria-label={`Hapus ${customer.name}`}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
@@ -187,6 +193,7 @@ export function RouteConfirmation({
             <button
               type="button"
               onClick={onEditEnd}
+              disabled={optimizing}
               className="flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               <Pencil className="h-3 w-3" aria-hidden />

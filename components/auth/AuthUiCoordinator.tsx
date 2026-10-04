@@ -25,6 +25,7 @@ import {
   shouldPromptImport,
 } from "@/lib/guest/import-state";
 import { readGuestEnvelope } from "@/lib/guest/store";
+import { isCacheAuthorizationError } from "@/lib/data/identity-cache";
 
 const mainRouteRoots = [
   "/beranda",
@@ -116,6 +117,14 @@ export function AuthUiCoordinator() {
         );
       } else {
         setImportError("Data tamu belum berhasil diimpor. Silakan coba lagi.");
+      }
+      if (isCacheAuthorizationError(importFailure)) {
+        setImportUserId(null);
+        try {
+          await refresh();
+        } catch {
+          setRecoveryError("Akun belum dapat dimuat. Silakan coba lagi.");
+        }
       }
     } finally {
       setImporting(false);

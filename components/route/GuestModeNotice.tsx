@@ -12,11 +12,12 @@ import { Button } from "@/components/ui/button";
 
 export interface GuestModeNoticeProps {
   open: boolean;
+  error?: string | null;
   onAccept: () => void;
   onCancel: () => void;
 }
 
-export function GuestModeNotice({ open, onAccept, onCancel }: GuestModeNoticeProps) {
+export function GuestModeNotice({ open, error, onAccept, onCancel }: GuestModeNoticeProps) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onCancel()}>
       <DialogContent className="max-w-sm rounded-2xl">
@@ -28,6 +29,15 @@ export function GuestModeNotice({ open, onAccept, onCancel }: GuestModeNoticePro
             server.
           </DialogDescription>
         </DialogHeader>
+        {error ? (
+          <p
+            role="alert"
+            aria-live="assertive"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        ) : null}
         <div className="rounded-lg bg-accent p-4 text-sm text-muted-foreground">
           <p className="font-medium text-foreground">Yang perlu diketahui:</p>
           <ul className="mt-2 space-y-1.5">

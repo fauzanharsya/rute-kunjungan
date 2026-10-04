@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
@@ -42,6 +44,19 @@ describe("map picker focus geometry", () => {
 
   it("grows the footer inset with taller address text", () => {
     assert.ok(computeMapFooterInset(280) > computeMapFooterInset(160));
+  });
+
+  it("pins the footer info area to a constant three-line address slot", () => {
+    const source = readFileSync(
+      join(process.cwd(), "components/map/LocationPicker.tsx"),
+      "utf8",
+    );
+    assert.match(source, /line-clamp-3/);
+    assert.match(source, /h-\[3\.75rem\]/);
+    assert.match(source, /mb-1 flex h-6 items-center gap-2/);
+    assert.match(source, /Alamat lengkap/);
+    assert.match(source, /overlayClassName="z-\[1200\]"/);
+    assert.doesNotMatch(source, /DialogOverlay/);
   });
 });
 
