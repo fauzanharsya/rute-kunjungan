@@ -135,10 +135,10 @@ export default function RiwayatPage() {
             <button
               type="button"
               onClick={enterSelectionMode}
-              className="hidden h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex"
+              className="hidden flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex md:w-16"
             >
-              <CheckSquare className="h-4 w-4" aria-hidden />
-              Pilih
+              <CheckSquare className="h-6 w-6" aria-hidden />
+              <span className="text-xs font-semibold tracking-wide">Pilih</span>
             </button>
           )}
         </header>

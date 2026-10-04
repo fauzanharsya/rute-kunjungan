@@ -34,7 +34,7 @@ describe("riwayat main tab has no top header (Followup 3)", () => {
   it("desktop explicit Pilih stays hidden on mobile and Selesai shows on selection", () => {
     assert.match(
       listPage,
-      /className="hidden h-10 items-center gap-1\.5[^"]*md:flex"/,
+      /className="hidden flex-col items-center gap-1 rounded-lg px-2 py-1 text-primary [^"]*md:flex md:w-16"/,
     );
     assert.match(listPage, /onClick=\{enterSelectionMode\}/);
     const selesaiWindow = listPage.match(/\{cancelSelection\}[\s\S]{0,400}?Selesai/);
@@ -58,11 +58,13 @@ describe("riwayat main tab has no top header (Followup 3)", () => {
     assert.match(listPage, /deleteHistory\(entry\.routePlanId\)/);
   });
 
-  it("history list co-locates the page action with search without reserving new chrome", () => {
+  it("riwayat page renders its single control set in the canvas header, not at the search slot", () => {
+    assert.equal(
+      /<HistoryList[\s\S]*?action=\{/.test(listPage),
+      false,
+      "no duplicate action slot at search",
+    );
     assert.match(historyList, /action\?: React\.ReactNode;/);
-    assert.match(historyList, /<div className="flex items-center gap-2">/);
-    assert.match(historyList, /<div className="relative min-w-0 flex-1">/);
-    assert.match(historyList, /\{action\}/);
     assert.match(historyList, /riwayat dipilih/);
   });
 

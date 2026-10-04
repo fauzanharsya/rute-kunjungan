@@ -4,6 +4,8 @@ import * as React from "react";
 import { Eye, EyeOff, Loader2, Lock, Mail, Save, User } from "lucide-react";
 
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { ProfileEditActionBar } from "@/components/profile/ProfileEditActionBar";
+import { getShellWidthClass } from "@/components/layout/shell-width";
 import {
   validateProfileEdit,
   type ProfileEditErrors,
@@ -170,172 +172,174 @@ export function ProfileEditForm({
 
   return (
     <form className="flex flex-1 flex-col" onSubmit={handleSubmit} noValidate>
-      <div className="flex flex-col items-center py-6">
-        <ProfileAvatar name={fullName || profile.fullName} size="lg" />
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          Foto profil belum tersedia. Avatar dibuat dari inisial nama Anda.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <FormField
-          id="fullName"
-          label="Nama Lengkap"
-          error={errors.fullName}
-          icon={<User className="h-4 w-4" aria-hidden />}
-        >
-          <Input
-            id="fullName"
-            name="fullName"
-            type="text"
-            autoComplete="name"
-            maxLength={120}
-            value={fullName}
-            onChange={(event) => {
-              setFullName(event.target.value);
-              clearFieldError("fullName");
-            }}
-            disabled={busy}
-            aria-invalid={Boolean(errors.fullName)}
-            aria-describedby={errors.fullName ? "fullName-error" : undefined}
-            className="h-14 rounded-lg bg-card pl-10"
-          />
-        </FormField>
-
-        <FormField
-          id="email"
-          label="Email"
-          hint="Email akun tidak dapat diubah."
-          icon={<Mail className="h-4 w-4" aria-hidden />}
-        >
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            value={profile.email}
-            disabled
-            readOnly
-            className="h-14 rounded-lg bg-muted/60 pl-10"
-          />
-        </FormField>
-      </div>
-
-      <Separator className="my-6" />
-
-      <div className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-primary">Keamanan</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Kosongkan semua kolom kata sandi jika hanya ingin mengubah nama.
+      <div
+        className={`mx-auto flex w-full ${getShellWidthClass("compact")} flex-1 flex-col px-5 pb-6`}
+      >
+        <div className="flex flex-col items-center py-6">
+          <ProfileAvatar name={fullName || profile.fullName} size="lg" />
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            Foto profil belum tersedia. Avatar dibuat dari inisial nama Anda.
           </p>
         </div>
 
-        <PasswordFieldControl
-          id="currentPassword"
-          label="Kata Sandi Saat Ini"
-          placeholder="Masukkan kata sandi saat ini"
-          value={currentPassword}
-          shown={shownPasswords.currentPassword}
-          error={errors.currentPassword}
-          disabled={busy}
-          onChange={(value) => {
-            setCurrentPassword(value);
-            clearFieldError("currentPassword");
-            clearPasswordError();
-          }}
-          onToggle={() =>
-            setShownPasswords((current) => ({
-              ...current,
-              currentPassword: !current.currentPassword,
-            }))
-          }
-        />
-        <PasswordFieldControl
-          id="newPassword"
-          label="Kata Sandi Baru"
-          placeholder="Minimal 8 karakter"
-          value={newPassword}
-          shown={shownPasswords.newPassword}
-          error={errors.newPassword}
-          disabled={busy}
-          onChange={(value) => {
-            setNewPassword(value);
-            clearFieldError("newPassword");
-            clearPasswordError();
-          }}
-          onToggle={() =>
-            setShownPasswords((current) => ({
-              ...current,
-              newPassword: !current.newPassword,
-            }))
-          }
-        />
-        <PasswordFieldControl
-          id="confirmNewPassword"
-          label="Konfirmasi Kata Sandi Baru"
-          placeholder="Ulangi kata sandi baru"
-          value={confirmNewPassword}
-          shown={shownPasswords.confirmNewPassword}
-          error={errors.confirmNewPassword}
-          disabled={busy}
-          onChange={(value) => {
-            setConfirmNewPassword(value);
-            clearFieldError("confirmNewPassword");
-            clearPasswordError();
-          }}
-          onToggle={() =>
-            setShownPasswords((current) => ({
-              ...current,
-              confirmNewPassword: !current.confirmNewPassword,
-            }))
-          }
-        />
-      </div>
+        <div className="flex flex-col gap-4">
+          <FormField
+            id="fullName"
+            label="Nama Lengkap"
+            error={errors.fullName}
+            icon={<User className="h-4 w-4" aria-hidden />}
+          >
+            <Input
+              id="fullName"
+              name="fullName"
+              type="text"
+              autoComplete="name"
+              maxLength={120}
+              value={fullName}
+              onChange={(event) => {
+                setFullName(event.target.value);
+                clearFieldError("fullName");
+              }}
+              disabled={busy}
+              aria-invalid={Boolean(errors.fullName)}
+              aria-describedby={errors.fullName ? "fullName-error" : undefined}
+              className="h-14 rounded-lg bg-card pl-10"
+            />
+          </FormField>
 
-      {submitError || passwordError || profileError ? (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          {submitError ?? passwordError ?? profileError}
+          <FormField
+            id="email"
+            label="Email"
+            hint="Email akun tidak dapat diubah."
+            icon={<Mail className="h-4 w-4" aria-hidden />}
+          >
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={profile.email}
+              disabled
+              readOnly
+              className="h-14 rounded-lg bg-muted/60 pl-10"
+            />
+          </FormField>
         </div>
-      ) : null}
-      {successMessage ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm font-medium text-primary"
-        >
-          {successMessage}
-        </div>
-      ) : null}
 
-      <div className="sticky bottom-0 z-30 -mx-5 mt-6 border-t border-border bg-card/95 px-5 py-4 shadow-[0px_-4px_6px_-1px_rgba(0,0,0,0.05)] backdrop-blur">
-        <div className="mx-auto flex max-w-md gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-12 flex-1 rounded-lg border-[#6f7a6f] text-sm font-semibold"
-            onClick={onCancel}
+        <Separator className="my-6" />
+
+        <div className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-primary">Keamanan</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Kosongkan semua kolom kata sandi jika hanya ingin mengubah nama.
+            </p>
+          </div>
+
+          <PasswordFieldControl
+            id="currentPassword"
+            label="Kata Sandi Saat Ini"
+            placeholder="Masukkan kata sandi saat ini"
+            value={currentPassword}
+            shown={shownPasswords.currentPassword}
+            error={errors.currentPassword}
             disabled={busy}
-          >
-            Batal
-          </Button>
-          <Button
-            type="submit"
-            className="h-12 flex-1 rounded-lg bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
-            disabled={busy || noChanges}
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Save className="h-4 w-4" aria-hidden />
-            )}
-            {busy ? "Menyimpan..." : "Simpan Perubahan"}
-          </Button>
+            onChange={(value) => {
+              setCurrentPassword(value);
+              clearFieldError("currentPassword");
+              clearPasswordError();
+            }}
+            onToggle={() =>
+              setShownPasswords((current) => ({
+                ...current,
+                currentPassword: !current.currentPassword,
+              }))
+            }
+          />
+          <PasswordFieldControl
+            id="newPassword"
+            label="Kata Sandi Baru"
+            placeholder="Minimal 8 karakter"
+            value={newPassword}
+            shown={shownPasswords.newPassword}
+            error={errors.newPassword}
+            disabled={busy}
+            onChange={(value) => {
+              setNewPassword(value);
+              clearFieldError("newPassword");
+              clearPasswordError();
+            }}
+            onToggle={() =>
+              setShownPasswords((current) => ({
+                ...current,
+                newPassword: !current.newPassword,
+              }))
+            }
+          />
+          <PasswordFieldControl
+            id="confirmNewPassword"
+            label="Konfirmasi Kata Sandi Baru"
+            placeholder="Ulangi kata sandi baru"
+            value={confirmNewPassword}
+            shown={shownPasswords.confirmNewPassword}
+            error={errors.confirmNewPassword}
+            disabled={busy}
+            onChange={(value) => {
+              setConfirmNewPassword(value);
+              clearFieldError("confirmNewPassword");
+              clearPasswordError();
+            }}
+            onToggle={() =>
+              setShownPasswords((current) => ({
+                ...current,
+                confirmNewPassword: !current.confirmNewPassword,
+              }))
+            }
+          />
         </div>
+
+        {submitError || passwordError || profileError ? (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          >
+            {submitError ?? passwordError ?? profileError}
+          </div>
+        ) : null}
+        {successMessage ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm font-medium text-primary"
+          >
+            {successMessage}
+          </div>
+        ) : null}
       </div>
+
+      <ProfileEditActionBar>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 flex-1 rounded-lg border-[#6f7a6f] text-sm font-semibold"
+          onClick={onCancel}
+          disabled={busy}
+        >
+          Batal
+        </Button>
+        <Button
+          type="submit"
+          className="h-12 flex-1 rounded-lg bg-[#2d9354] text-sm font-semibold hover:bg-[#2d9354]/90"
+          disabled={busy || noChanges}
+        >
+          {busy ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : (
+            <Save className="h-4 w-4" aria-hidden />
+          )}
+          {busy ? "Menyimpan..." : "Simpan Perubahan"}
+        </Button>
+      </ProfileEditActionBar>
     </form>
   );
 }

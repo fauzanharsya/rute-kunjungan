@@ -62,7 +62,7 @@ export function VehicleFuelSettingsForm({
 
   return (
     <form className="flex flex-1 flex-col" onSubmit={handleSubmit} noValidate>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-5 pt-4 pb-6 md:pb-0">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-5 pt-4 pb-6">
         <div className="flex flex-col items-center gap-3">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-primary shadow-sm">
             <Fuel className="h-7 w-7" aria-hidden />

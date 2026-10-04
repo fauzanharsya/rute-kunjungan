@@ -12,6 +12,14 @@ const profileEditSource = readFileSync(
   join(root, "components/profile/ProfileEditForm.tsx"),
   "utf8",
 );
+const profileEditActionBarSource = readFileSync(
+  join(root, "components/profile/ProfileEditActionBar.tsx"),
+  "utf8",
+);
+const actionBarSurfaceSource = readFileSync(
+  join(root, "components/layout/ActionBarSurface.tsx"),
+  "utf8",
+);
 const mapShellSource = readFileSync(
   join(root, "components/map/MapShell.tsx"),
   "utf8",
@@ -30,9 +38,14 @@ describe("overlay stacking containment", () => {
   });
 
   it("keeps the profile sticky action bar above field icons while scrolling", () => {
+    assert.match(profileEditSource, /<ProfileEditActionBar>/);
     assert.match(
-      profileEditSource,
-      /className="sticky bottom-0 z-30[^"]*"/,
+      profileEditActionBarSource,
+      /<ActionBarSurface[\s\S]*width="compact"/,
+    );
+    assert.match(
+      actionBarSurfaceSource,
+      /"sticky bottom-0 z-30 w-full border-t border-border bg-card/,
     );
     assert.match(
       profileEditSource,

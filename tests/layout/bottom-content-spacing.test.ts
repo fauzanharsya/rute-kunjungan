@@ -25,11 +25,12 @@ describe("bottom content clearance", () => {
     );
   });
 
-  it("settings form content reserves a gap above its sticky save bar on mobile only", () => {
+  it("settings form reserves the same 24px bottom gap at every viewport (user override)", () => {
     assert.match(
       settingsForm,
-      /flex w-full max-w-xl flex-1 flex-col gap-6 px-5 pt-4 pb-6 md:pb-0/,
+      /flex w-full max-w-xl flex-1 flex-col gap-6 px-5 pt-4 pb-6/,
     );
+    assert.equal(settingsForm.includes("md:pb-0"), false);
     assert.match(
       actionBar,
       /sticky bottom-0 z-30/,
