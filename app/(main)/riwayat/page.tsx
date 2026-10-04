@@ -113,8 +113,39 @@ export default function RiwayatPage() {
 
   return (
     <AppShell showBottomNav width="wide" fullWidth>
-      <h1 className="sr-only">Riwayat</h1>
-      <div className="px-5 py-5 md:px-8 md:py-7">
+      <div className="flex flex-col">
+        <header className="flex min-h-[84px] items-center justify-between px-5 py-4 md:px-8">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-primary">
+              Riwayat
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Riwayat rencana kunjungan Anda
+            </p>
+          </div>
+          {selectionMode ? (
+            <button
+              type="button"
+              onClick={cancelSelection}
+              className="flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:w-24"
+            >
+              <X className="h-4 w-4" aria-hidden />
+              Selesai
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={enterSelectionMode}
+              className="hidden h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex"
+            >
+              <CheckSquare className="h-4 w-4" aria-hidden />
+              Pilih
+            </button>
+          )}
+        </header>
+      </div>
+
+      <div className="px-5 pb-5 md:px-8 md:pb-7">
         <HistoryList
           history={history}
           details={previews.details}
