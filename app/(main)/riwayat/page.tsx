@@ -7,7 +7,6 @@ import { CheckSquare, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { HistoryList } from "@/components/history/HistoryList";
 import { DeleteHistoriesDialog } from "@/components/history/DeleteHistoriesDialog";
-import { Button } from "@/components/ui/button";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
 import type { RoutePlanSummary } from "@/types/domain";
@@ -114,7 +113,7 @@ export default function RiwayatPage() {
   return (
     <AppShell showBottomNav width="wide" fullWidth>
       <div className="flex flex-col">
-        <header className="flex min-h-[84px] items-center justify-between px-5 py-4 md:px-8">
+        <header className="flex min-h-[84px] items-center justify-between px-5 py-4 md:px-5">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-primary">
               Riwayat
@@ -169,29 +168,6 @@ export default function RiwayatPage() {
             setBulkDeleteError(null);
             setBulkDeleteOpen(true);
           }}
-          action={
-            selectionMode ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={cancelSelection}
-                className="h-12 shrink-0 rounded-lg border-[#6f7a6f] px-4 text-sm font-semibold text-primary hover:bg-accent"
-              >
-                <X className="h-4 w-4" aria-hidden />
-                Selesai
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={enterSelectionMode}
-                className="hidden h-12 shrink-0 rounded-lg px-4 text-sm font-semibold text-primary hover:bg-secondary/70 md:flex"
-              >
-                <CheckSquare className="h-4 w-4" aria-hidden />
-                Pilih
-              </Button>
-            )
-          }
         />
       </div>
 

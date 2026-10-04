@@ -21,23 +21,32 @@ describe("riwayat main tab has no top header (Followup 3)", () => {
     assert.match(listPage, /<AppShell showBottomNav width="wide" fullWidth>/);
   });
 
-  it("keeps an accessible sr-only page title without visible height", () => {
-    assert.match(listPage, /<h1 className="sr-only">Riwayat<\/h1>/);
+  it("shows the page title on the app canvas without a back control", () => {
+    assert.match(
+      listPage,
+      /<h1 className="text-xl font-bold tracking-tight text-primary">\s*Riwayat\s*<\/h1>/,
+    );
+    assert.match(listPage, /Riwayat rencana kunjungan Anda/);
+    assert.equal(listPage.includes("sr-only"), false);
+    assert.equal(listPage.includes("onBack="), false);
   });
 
   it("desktop explicit Pilih stays hidden on mobile and Selesai shows on selection", () => {
     assert.match(
       listPage,
-      /className="hidden h-12 shrink-0 rounded-lg px-4 text-sm font-semibold text-primary hover:bg-secondary\/70 md:flex"/,
+      /className="hidden h-10 items-center gap-1\.5[^"]*md:flex"/,
     );
     assert.match(listPage, /onClick=\{enterSelectionMode\}/);
-    const selesaiWindow = listPage.match(
-      /\{cancelSelection\}[\s\S]{0,400}?Selesai/,
-    );
+    const selesaiWindow = listPage.match(/\{cancelSelection\}[\s\S]{0,400}?Selesai/);
     assert.ok(selesaiWindow);
     assert.equal(
       /className="[^"]*\bhidden\b/.test(selesaiWindow[0]),
       false,
+    );
+    assert.equal(
+      listPage.match(/Selesai/g)?.length,
+      1,
+      "only one Selesai control should render",
     );
   });
 
