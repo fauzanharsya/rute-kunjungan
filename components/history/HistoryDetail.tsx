@@ -175,7 +175,7 @@ export function HistoryDetail({
             <MapZoomControls
               onZoomIn={() => mapRef.current?.zoomIn()}
               onZoomOut={() => mapRef.current?.zoomOut()}
-              className="absolute bottom-3 left-3 z-[1000]"
+              className="absolute bottom-12 left-3 z-[1000] md:bottom-3"
             />
           </div>
 
@@ -242,7 +242,10 @@ export function HistoryDetail({
                           )}
                         </div>
                         {index < orderedStops.length - 1 ? (
-                          <div className="w-0.5 flex-1 bg-border" aria-hidden />
+                          <div
+                            className="-mb-4 w-0.5 flex-1 bg-border"
+                            aria-hidden
+                          />
                         ) : null}
                       </div>
                       <div className="flex-1 pb-2">
