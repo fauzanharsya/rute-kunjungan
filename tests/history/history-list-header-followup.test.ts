@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+const root = process.cwd();
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+const listPage = read("app/(main)/riwayat/page.tsx");
+const historyList = read("components/history/HistoryList.tsx");
+const detailPage = read("app/(main)/riwayat/[routePlanId]/page.tsx");
+
+describe("riwayat main tab has no top header (Followup 3)", () => {
+  it("removes the top app bar and its back button entirely from the main list", () => {
+    assert.equal(listPage.includes("TopAppBarSurface"), false);
+    assert.equal(
+      listPage.includes('title="Riwayat"'),
+      false,
+    );
+    assert.equal(listPage.includes("onBack={() => router.push(\"/beranda\")}"), false);
+    assert.match(listPage, /<AppShell showBottomNav width="wide" fullWidth>/);
+  });
+
+  it("keeps an accessible sr-only page title without visible height", () => {
+    assert.match(listPage, /<h1 className="sr-only">Riwayat<\/h1>/);
+  });
+
+  it("desktop explicit Pilih stays hidden on mobile and Selesai shows on selection", () => {
+    assert.match(
+      listPage,
+      /className="hidden h-12 shrink-0 rounded-lg px-4 text-sm font-semibold text-primary hover:bg-secondary\/70 md:flex"/,
+    );
+    assert.match(listPage, /onClick=\{enterSelectionMode\}/);
+    const selesaiWindow = listPage.match(
+      /\{cancelSelection\}[\s\S]{0,400}?Selesai/,
+    );
+    assert.ok(selesaiWindow);
+    assert.equal(
+      /className="[^"]*\bhidden\b/.test(selesaiWindow[0]),
+      false,
+    );
+  });
+
+  it("mobile long-press selection and all data callbacks remain wired", () => {
+    assert.match(listPage, /onStartSelection=\{startSelection\}/);
+    assert.match(listPage, /onToggleSelection=\{toggleSelection\}/);
+    assert.match(listPage, /onSelectAll=\{handleSelectAll\}/);
+    assert.match(listPage, /onDeleteSelected=\{\(\) => \{/);
+    assert.match(listPage, /deleteHistory\(entry\.routePlanId\)/);
+  });
+
+  it("history list co-locates the page action with search without reserving new chrome", () => {
+    assert.match(historyList, /action\?: React\.ReactNode;/);
+    assert.match(historyList, /<div className="flex items-center gap-2">/);
+    assert.match(historyList, /<div className="relative min-w-0 flex-1">/);
+    assert.match(historyList, /\{action\}/);
+    assert.match(historyList, /riwayat dipilih/);
+  });
+
+  it("detail screen keeps its own header and back behaviour", () => {
+    assert.match(detailPage, /onBack=\{\(\) => router\.push\("\/riwayat"\)\}/);
+  });
+});

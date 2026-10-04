@@ -7,7 +7,7 @@ import { CheckSquare, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { HistoryList } from "@/components/history/HistoryList";
 import { DeleteHistoriesDialog } from "@/components/history/DeleteHistoriesDialog";
-import { TopAppBarSurface } from "@/components/layout/TopAppBarSurface";
+import { Button } from "@/components/ui/button";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
 import type { RoutePlanSummary } from "@/types/domain";
@@ -112,40 +112,8 @@ export default function RiwayatPage() {
   };
 
   return (
-    <AppShell
-      showBottomNav
-      width="wide"
-      fullWidth
-      header={
-        <TopAppBarSurface
-          title="Riwayat"
-          onBack={() => router.push("/beranda")}
-          className="text-primary"
-          width="wide"
-          rightAction={
-            selectionMode ? (
-              <button
-                type="button"
-                onClick={cancelSelection}
-                className="flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <X className="h-4 w-4" aria-hidden />
-                Selesai
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={enterSelectionMode}
-                className="hidden h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex"
-              >
-                <CheckSquare className="h-4 w-4" aria-hidden />
-                Pilih
-              </button>
-            )
-          }
-        />
-      }
-    >
+    <AppShell showBottomNav width="wide" fullWidth>
+      <h1 className="sr-only">Riwayat</h1>
       <div className="px-5 py-5 md:px-8 md:py-7">
         <HistoryList
           history={history}
@@ -170,6 +138,29 @@ export default function RiwayatPage() {
             setBulkDeleteError(null);
             setBulkDeleteOpen(true);
           }}
+          action={
+            selectionMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={cancelSelection}
+                className="h-12 shrink-0 rounded-lg border-[#6f7a6f] px-4 text-sm font-semibold text-primary hover:bg-accent"
+              >
+                <X className="h-4 w-4" aria-hidden />
+                Selesai
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={enterSelectionMode}
+                className="hidden h-12 shrink-0 rounded-lg px-4 text-sm font-semibold text-primary hover:bg-secondary/70 md:flex"
+              >
+                <CheckSquare className="h-4 w-4" aria-hidden />
+                Pilih
+              </Button>
+            )
+          }
         />
       </div>
 

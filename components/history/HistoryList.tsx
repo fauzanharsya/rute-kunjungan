@@ -35,6 +35,7 @@ export interface HistoryListProps {
   onToggleSelection?: (entry: RoutePlanSummary) => void;
   onSelectAll?: (entries: RoutePlanSummary[]) => void;
   onDeleteSelected?: () => void;
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -58,6 +59,7 @@ export function HistoryList({
   onToggleSelection,
   onSelectAll,
   onDeleteSelected,
+  action,
   className,
 }: HistoryListProps) {
   const [pendingDelete, setPendingDelete] =
@@ -88,28 +90,31 @@ export function HistoryList({
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <div className="relative">
-        <Search
-          className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          type="text"
-          placeholder="Cari tanggal atau pelanggan..."
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="h-12 rounded-lg pl-10 pr-10"
-        />
-        {searchQuery ? (
-          <button
-            type="button"
-            onClick={() => onSearchChange("")}
-            aria-label="Hapus pencarian"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        ) : null}
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="text"
+            placeholder="Cari tanggal atau pelanggan..."
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="h-12 rounded-lg pl-10 pr-10"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="Hapus pencarian"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        {action}
       </div>
 
       {selectionMode ? (
