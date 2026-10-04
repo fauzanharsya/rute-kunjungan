@@ -100,6 +100,34 @@ test("status bar tints align with each surface's own canvas", () => {
   assert.match(offline, /background: #f3f8f4/);
 });
 
+test("app icon, favicon, apple touch icon and public logo reuse the manifest artwork", () => {
+  const reference = readFileSync(join(root, "public/icons/icon-512.png"));
+  assert.equal(reference.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+
+  for (const file of ["app/icon.png", "public/logo.png"]) {
+    const icon = readFileSync(join(root, file));
+    assert.deepEqual(icon, reference, `${file} must match the 512px manifest icon`);
+  }
+
+  const favicon = readFileSync(join(root, "app/favicon.ico"));
+  assert.deepEqual(
+    favicon,
+    readFileSync(join(root, "public/icons/icon-192.png")),
+    "favicon must reuse the 192px app icon",
+  );
+
+  const apple = readFileSync(join(root, "app/apple-icon.png"));
+  const appleReference = readFileSync(join(root, "public/icons/apple-touch-icon.png"));
+  assert.deepEqual(apple, appleReference);
+  assert.equal(apple.readUInt32BE(16), 180);
+  assert.equal(apple.readUInt32BE(20), 180);
+});
+
+test("layout does not override metadata icons so the app icon link is emitted", () => {
+  const layout = readFileSync(join(root, "app/layout.tsx"), "utf8");
+  assert.doesNotMatch(layout, /icons:\s*\{/);
+});
+
 test("active UI presents the display name as Rute Kunjungan", () => {
   const data = manifest();
   assert.equal(data.name, "Rute Kunjungan");
