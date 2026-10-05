@@ -17,10 +17,22 @@ import { ErrorState } from "@/components/ui/error-state";
 import { HistoryCard } from "@/components/history/HistoryCard";
 import { useHistoryDetailPreviews } from "@/components/history/use-history-detail-previews";
 import { useRouteHistory } from "@/hooks/use-route-history";
+import { useAuthSession } from "@/components/auth/AuthSessionProvider";
+import { getHomeGreetingName } from "@/lib/auth/identity";
 
 export default function BerandaPage() {
   const router = useRouter();
+  const auth = useAuthSession();
   const { mode, userId, history, loading, error, refresh, getDetail } = useRouteHistory();
+  const greetingName = getHomeGreetingName({
+    status:
+      auth.status === "authenticated"
+        ? "authenticated"
+        : auth.status === "anonymous"
+          ? "anonymous"
+          : "pending",
+    fullName: auth.profile?.fullName,
+  });
 
   const handleStartRoute = () => {
     router.push("/rute");
@@ -37,13 +49,15 @@ export default function BerandaPage() {
     <AppShell showBottomNav width="standard">
       <div className="flex flex-col gap-5 py-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
             <Users className="h-6 w-6" aria-hidden />
           </div>
-          <div>
+          <div className="flex min-w-0 flex-1 flex-col">
             <p className="text-sm text-muted-foreground">Selamat datang</p>
-            <h1 className="text-lg font-bold tracking-tight text-foreground">
-              Hai, UMKM!
+            <h1 className="flex text-lg font-bold tracking-tight text-foreground">
+              <span className="mr-1 shrink-0">Hai,</span>
+              <span className="min-w-0 truncate text-primary">{greetingName}</span>
+              <span className="shrink-0">!</span>
             </h1>
           </div>
         </div>

@@ -2,7 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import { resolveAuthCallbackRedirect } from "@/lib/auth/callback";
-import { getAuthIdentity } from "@/lib/auth/identity";
+import {
+  getAuthIdentity,
+  getFirstName,
+  getHomeGreetingName,
+} from "@/lib/auth/identity";
 import {
   resolveMissingIdentityStatus,
   resolveSignedOutStatus,
@@ -31,6 +35,67 @@ describe("verified auth identity", () => {
       user_metadata: {},
     });
     assert.equal(identity.fullName, "owner");
+  });
+
+  it("uses the first name for an authenticated home greeting", () => {
+    assert.equal(getFirstName("  Fauzan Aditya Harsya  "), "Fauzan");
+    assert.equal(
+      getHomeGreetingName({
+        status: "authenticated",
+        fullName: "Fauzan Aditya Harsya",
+      }),
+      "Fauzan",
+    );
+  });
+
+  it("supports mononyms and safe home greeting fallbacks", () => {
+    assert.equal(getFirstName("Sukarno"), "Sukarno");
+    assert.equal(
+      getHomeGreetingName({ status: "anonymous" }),
+      "UMKM",
+    );
+    assert.equal(
+      getHomeGreetingName({ status: "authenticated", fullName: "  " }),
+      "Pengguna",
+    );
+    assert.equal(getHomeGreetingName({ status: "pending" }), "UMKM");
+  });
+
+  it("keeps guest and pending greetings generic even with a stale account name", () => {
+    assert.equal(
+      getHomeGreetingName({ status: "anonymous", fullName: "Fauzan Aditya Harsya" }),
+      "UMKM",
+    );
+    assert.equal(
+      getHomeGreetingName({ status: "pending", fullName: "Someone Else" }),
+      "UMKM",
+    );
+  });
+
+  it("treats non-string and empty names as unauthenticated-safe fallbacks", () => {
+    for (const value of [undefined, null, 42, {}, []]) {
+      assert.equal(getFirstName(value), null);
+      assert.equal(
+        getHomeGreetingName({ status: "authenticated", fullName: value }),
+        "Pengguna",
+      );
+    }
+  });
+
+  it("splits the first token on unicode whitespace only", () => {
+    assert.equal(getFirstName("Fauzan\u00A0Aditya\u2003Harsya"), "Fauzan");
+    assert.equal(getFirstName("\uFEFFWarsana\u3000Wibisana"), "Warsana");
+    assert.equal(getFirstName("  Whitespace\u00A0Trailing  "), "Whitespace");
+  });
+
+  it("retains a single 120-character token as data so CSS can ellipsize visually", () => {
+    const longFirstToken = "W".repeat(120);
+    assert.equal(getFirstName(longFirstToken), longFirstToken);
+    assert.equal(
+      getHomeGreetingName({ status: "authenticated", fullName: `${longFirstToken} Kedua` }),
+      longFirstToken,
+    );
+    assert.equal(getFirstName("W".repeat(200)), "W".repeat(120));
   });
 });
 
