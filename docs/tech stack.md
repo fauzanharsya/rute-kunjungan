@@ -31,4 +31,4 @@ Tech stack berikut dipilih untuk memastikan konsistensi, kompatibilitas, dan efi
 6. Infrastruktur dan Penyebaran ( _Deployment & Hosting_ )
    - Vercel: Digunakan sebagai platform _deployment_ utama untuk menyediakan layanan hosting bagi komponen _front-end_ Next.js dan fungsi API routes. Platform ini dipilih karena keunggulannya dalam melakukan optimalisasi aset visual serta kemampuannya untuk mempercepat waktu respons ( _response time_ ) aplikasi saat diakses oleh pengguna.
 
-   - DigitalOcean Droplet (VPS): Bertindak sebagai _Virtual Private Server_ (VPS) mandiri yang didedikasikan khusus untuk menjalankan kontainer Docker dari _Routing Engine_ OSRM secara _always-on_ dan terisolasi, guna memastikan stabilitas performa kalkulasi jarak.
+   - Tencent Cloud Lighthouse (VPS): Bertindak sebagai _Virtual Private Server_ (VPS) mandiri yang didedikasikan khusus untuk menjalankan kontainer Docker dari _Routing Engine_ OSRM secara _always-on_ dan terisolasi, dengan layanan yang diekspos melalui Cloudflare Tunnel, guna memastikan stabilitas performa kalkulasi jarak.

@@ -1,143 +1,280 @@
-```jsx
-@startuml UseCaseDiagram
+# Use Case Diagram
+
+Ringkasan tujuan pengguna disajikan dalam beberapa diagram terpisah agar tetap terbaca. Diagram ikhtisar menampilkan batas sistem dan kelompok fungsional; diagram rinci menguraikan setiap kelompok tanpa mengulang semua relasi dalam satu gambar.
+
+## Peta Cakupan
+
+- **Ikhtisar:** Batas sistem dan paket fungsional
+- **Grup A — Akses:** UC1, UC2, UC3, UC6, UC4, UC5
+- **Grup B1 — Pelanggan:** UC7–UC12 dengan penggunaan UC17 yang sama
+- **Grup B2 — Alamat:** UC13–UC16 dengan penggunaan UC17 yang sama
+- **Grup B3 — Profil dan Pengaturan:** UC18–UC21
+- **Grup C1 — Perencanaan & Optimasi:** UC22–UC29
+- **Grup C2 — Hasil, Navigasi & Riwayat:** UC30–UC35 (termasuk UC32a navigasi satu tujuan dan UC32b salin rute bertahap sebagai bagian dari UC32)
+
+Semua diagram mempertahankan ID UC1–UC35, serta aktor `Pelaku UMKM` dan eksternal `Layanan Peta` pada konteks yang relevan.
+
+### Ikhtisar — Batas Sistem dan Paket
+
+```plantuml
+@startuml
 left to right direction
 skinparam packageStyle rectangle
-skinparam actorStyle awesome
 
-actor "User\n(Pelaku UMKM)" as User
+actor "Pelaku UMKM" as Pelaku
+actor "Layanan Peta" as Peta
 
-rectangle "Aplikasi Pengoptimal Rute UMKM Home Service" {
-
-  package "Manajemen Akses/Autentikasi" {
-    usecase "Gunakan sebagai Tamu\n(Guest Mode)" as UC1
-    usecase "Register Akun" as UC2
-    usecase "Login" as UC3
-    usecase "Logout" as UC4
-  }
-
-  package "Manajemen Pelanggan" {
-    usecase "Lihat Daftar\nPelanggan" as UC5
-    usecase "Tambah Pelanggan" as UC6
-    usecase "Edit Pelanggan" as UC7
-    usecase "Hapus Pelanggan" as UC8
-    usecase "Lihat Detail\nPelanggan" as UC9
-    usecase "Cari Pelanggan" as UC10
-  }
-
-  package "Manajemen Alamat" {
-    usecase "Lihat Daftar\nAlamat" as UC11
-    usecase "Tambah Alamat" as UC12
-    usecase "Edit Alamat" as UC13
-    usecase "Hapus Alamat" as UC14
-  }
-
-  package "Layanan Lokasi" {
-    usecase "Pilih Lokasi di Peta" as UC15
-  }
-
-  package "Pengaturan Kendaraan" {
-    usecase "Atur Konsumsi BBM\n(km/Liter)" as UC16
-    usecase "Atur Harga BBM\nper Liter" as UC17
-  }
-
-  package "Manajemen Profil" {
-    usecase "Lihat Profil\nPengguna" as UC18
-    usecase "Edit Profil\nPengguna" as UC19
-  }
-
-  package "Perencanaan & Optimasi Rute" {
-    usecase "Set Titik Awal\nPerjalanan\n(GPS/Pilih di Peta)" as UC20
-    usecase "Pilih Alamat Tersimpan\nsebagai Titik Awal" as UC21
-    usecase "Pilih Pelanggan\nuntuk Dikunjungi" as UC22
-    usecase "Set Titik Akhir\nPerjalanan" as UC23
-    usecase "Ubah Titik Akhir\nPerjalanan" as UC24
-    usecase "Konfirmasi Rencana\nKunjungan" as UC25
-    usecase "Optimasi Rute\n(ACO)" as UC26 <<system>>
-    usecase "Ambil Matriks Jarak\nReal dari OSRM" as UC27 <<system>>
-    usecase "Lihat Hasil Rute\nOptimal" as UC28
-    usecase "Lihat Estimasi:\nJarak, Waktu, BBM" as UC29
-    usecase "Buka Rute di\nGoogle Maps" as UC30
-  }
-
-  package "Riwayat" {
-    usecase "Lihat Riwayat\nRencana Kunjungan" as UC31
-    usecase "Lihat Detail Rencana\ndari Riwayat" as UC32
-    usecase "Hapus Rencana\nLampau" as UC33
-  }
+rectangle "Aplikasi Rute Kunjungan" {
+  package "Akses" as PkgAkses
+  package "Data Master" as PkgMaster
+  package "Preferensi & Profil" as PkgProfil
+  package "Perencanaan & Optimasi" as PkgRencana
+  package "Riwayat & Navigasi" as PkgRiwayat
 }
 
-' Asosiasi Utama Aktor
-User --> UC1
-User --> UC2
-User --> UC3
-User --> UC4
-User --> UC5
-User --> UC9
-User --> UC11
-User --> UC18
-User --> UC19
-User --> UC20
-User --> UC22
-User --> UC23
-User --> UC25
-User --> UC28
-User --> UC31
-User --> UC32
-User --> UC33
+Pelaku --> PkgAkses
+Pelaku --> PkgMaster
+Pelaku --> PkgProfil
+Pelaku --> PkgRencana
+Pelaku --> PkgRiwayat
 
-' Relasi Pelanggan
-UC5 <.. UC10 : <<extend>>
-UC5 <.. UC6 : <<extend>>
-UC5 <.. UC9 : <<extend>>
-UC5 <.. UC7 : <<extend>>
-UC5 <.. UC8 : <<extend>>
-UC9 <.. UC7 : <<extend>>
-UC9 <.. UC8 : <<extend>>
-UC6 ..> UC15 : <<include>>
-UC7 ..> UC15 : <<include>>
+Peta --> PkgMaster : mendukung penentuan lokasi
+Peta --> PkgRencana : mendukung perolehan jarak jalan
 
-' Relasi Alamat
-UC11 <.. UC12 : <<extend>>
-UC11 <.. UC13 : <<extend>>
-UC11 <.. UC14 : <<extend>>
-UC12 ..> UC15 : <<include>>
-UC13 ..> UC15 : <<include>>
-
-' Relasi Profil (Baru ditambahkan)
-UC18 <.. UC19 : <<extend>>
-UC18 <.. UC16 : <<extend>>
-UC18 <.. UC17 : <<extend>>
-UC18 <.. UC11 : <<extend>>
-UC18 <.. UC4 : <<extend>>
-
-' Relasi Perencanaan Rute
-UC20 <.. UC21 : <<extend>>
-UC22 <.. UC6 : <<extend>>
-UC22 <.. UC10 : <<extend>>
-UC25 <.. UC24 : <<extend>>
-UC25 ..> UC26 : <<include>>
-UC26 ..> UC27 : <<include>>
-UC28 ..> UC29 : <<include>>
-UC28 <.. UC30 : <<extend>>
-UC29 <.. UC16 : <<extend>>
-UC29 <.. UC17 : <<extend>>
-
-' Relasi Riwayat
-UC32 <.. UC30 : <<extend>>
-
-note as N1
-  Guest (UC1): data hanya
-  disimpan di browser
-  (localStorage)
+note right of PkgAkses
+  UC1 Tamu, UC2 Daftar, UC3 Masuk,
+  UC6 Keluar, UC4 Pemulihan,
+  UC5 Salin Data Tamu
 end note
 
-note as N2
-  Login (UC3): data persisten
-  tersimpan di server DB
+note right of PkgMaster
+  UC7-UC12 Pelanggan
+  UC13-UC16 Alamat
+  UC17 Lokasi di Peta
 end note
 
-UC1 .[#red]. N1
-UC3 .[#blue]. N2
+note right of PkgRencana
+  UC22-UC27 Perencanaan
+  UC28-UC29 Optimasi & Jarak
+  UC30-UC32 Hasil & Navigasi
+end note
+@enduml
+```
+
+### Grup A — Akses
+
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM" as Pelaku
+
+rectangle "Akses" {
+  usecase "UC1 Menggunakan Aplikasi sebagai Tamu" as UC1
+  usecase "UC2 Mendaftar Akun" as UC2
+  usecase "UC3 Masuk ke Akun" as UC3
+  usecase "UC6 Keluar dari Akun" as UC6
+  usecase "UC4 Memulihkan Kata Sandi" as UC4
+  usecase "UC5 Menyalin Data Tamu ke Akun" as UC5
+}
+
+Pelaku --> UC1
+Pelaku --> UC2
+Pelaku --> UC3
+Pelaku --> UC6
+Pelaku --> UC4
+
+UC5 ..> UC2 : <<extend>> : bila ada data tamu dan disetujui
+UC5 ..> UC3 : <<extend>> : bila ada data tamu dan disetujui
+
+  note right of UC5
+  Penyalinan data tamu memerlukan
+  persetujuan pengguna.
+end note
+
+note right of UC1
+  Data tamu dikelola lokal
+  pada perangkat
+end note
+@enduml
+```
+
+### Grup B1 — Pelanggan
+
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM" as Pelaku
+actor "Layanan Peta" as Peta
+
+rectangle "Pelanggan" {
+  usecase "UC7 Melihat Daftar Pelanggan" as UC7
+  usecase "UC8 Menambah Pelanggan" as UC8
+  usecase "UC9 Mengubah Data Pelanggan" as UC9
+  usecase "UC10 Menghapus Pelanggan" as UC10
+  usecase "UC11 Melihat Detail Pelanggan" as UC11
+  usecase "UC12 Mencari Pelanggan" as UC12
+  usecase "UC17 Menentukan Lokasi di Peta" as UC17
+}
+
+Pelaku --> UC7
+Pelaku --> UC8
+Pelaku --> UC9
+Pelaku --> UC10
+Pelaku --> UC11
+Pelaku --> UC12
+
+Peta --> UC17
+
+UC8 ..> UC17 : <<include>>
+UC17 ..> UC9 : <<extend>> : bila mengubah lokasi
+
+note right of UC9
+  Mengubah dapat hanya teks
+  tanpa harus memilih lokasi
+end note
 
 @enduml
 ```
+
+### Grup B2 — Alamat
+
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM" as Pelaku
+actor "Layanan Peta" as Peta
+
+rectangle "Alamat Tersimpan" {
+  usecase "UC13 Melihat Daftar Alamat Tersimpan" as UC13
+  usecase "UC14 Menambah Alamat Tersimpan" as UC14
+  usecase "UC15 Mengubah Alamat Tersimpan" as UC15
+  usecase "UC16 Menghapus Alamat Tersimpan" as UC16
+  usecase "UC17 Menentukan Lokasi di Peta" as UC17
+}
+
+Pelaku --> UC13
+Pelaku --> UC14
+Pelaku --> UC15
+Pelaku --> UC16
+
+Peta --> UC17
+
+UC14 ..> UC17 : <<include>>
+UC17 ..> UC15 : <<extend>> : bila mengubah lokasi
+
+@enduml
+```
+
+### Grup B3 — Profil dan Pengaturan
+
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM" as Pelaku
+
+rectangle "Profil & Pengaturan" {
+  usecase "UC18 Atur Konsumsi BBM" as UC18
+  usecase "UC19 Atur Harga BBM per Liter" as UC19
+  usecase "UC20 Melihat Profil" as UC20
+  usecase "UC21 Mengubah Profil" as UC21
+}
+
+Pelaku --> UC18
+Pelaku --> UC19
+Pelaku --> UC20
+Pelaku --> UC21
+@enduml
+```
+
+### Grup C1 — Perencanaan dan Optimasi
+
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM" as Pelaku
+actor "Layanan Peta" as Peta
+
+rectangle "Perencanaan & Optimasi" {
+  usecase "UC22 Menentukan Titik Awal Perjalanan" as UC22
+  usecase "UC23 Memilih Alamat Titik Awal" as UC23
+  usecase "UC24 Memilih Pelanggan untuk Rencana" as UC24
+  usecase "UC25 Menentukan Titik Akhir" as UC25
+  usecase "UC26 Mengubah Titik Akhir" as UC26
+  usecase "UC27 Meninjau dan Mengonfirmasi Rencana" as UC27
+  usecase "UC28 Mengoptimalkan Rute" as UC28
+  usecase "UC29 Memperoleh Data Jarak dan Durasi Jalan" as UC29
+}
+
+Pelaku --> UC22
+Pelaku --> UC24
+Pelaku --> UC25
+Pelaku --> UC27
+
+Peta --> UC29
+
+UC22 <.. UC23 : <<extend>> : bila memilih alamat tersimpan
+UC27 <.. UC26 : <<extend>> : bila mengubah titik akhir saat meninjau
+UC27 ..> UC28 : <<include>>
+UC28 ..> UC29 : <<include>>
+
+@enduml
+```
+
+### Grup C2 — Hasil, Navigasi, dan Riwayat
+
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM" as Pelaku
+
+rectangle "Hasil, Navigasi & Riwayat" {
+  package "Hasil" {
+    usecase "UC30 Melihat Hasil Rute Optimal" as UC30
+    usecase "UC31 Menampilkan Estimasi (BBM/biaya/waktu)" as UC31
+    usecase "UC32 Membuka Rute di Navigasi Eksternal" as UC32
+    usecase "UC32a Menavigasi Satu Tujuan" as UC32a
+    usecase "UC32b Menyalin Tautan Rute Bertahap" as UC32b
+  }
+  package "Riwayat" {
+    usecase "UC33 Melihat Riwayat" as UC33
+    usecase "UC34 Merinci Riwayat" as UC34
+    usecase "UC35 Menghapus Riwayat" as UC35
+  }
+}
+
+Pelaku --> UC30
+Pelaku --> UC33
+Pelaku --> UC34
+Pelaku --> UC35
+
+UC30 ..> UC31 : <<include>>
+UC30 <.. UC32 : <<extend>>
+UC32 <.. UC32a : <<extend>> : navigasi satu tujuan
+UC32 <.. UC32b : <<extend>> : salin rute bertahap
+UC34 <.. UC32 : <<extend>>
+@enduml
+```
+
+Optimasi mencari urutan kunjungan terbaik yang ditemukan. Tautan navigasi mengikuti urutan kunjungan; rute panjang dapat dibagi menjadi beberapa bagian, dan peta eksternal dapat memilih jalan berbeda dari OSRM.
+
+## Penjelasan
+
+- **Aktor Pelaku UMKM** adalah pengguna utama dengan tujuan bisnis yang jelas pada setiap use case.
+- **Layanan Peta** adalah aktor sekunder eksternal yang hanya terlibat pada `UC17 Menentukan Lokasi di Peta` dan `UC29 Memperoleh Data Jarak dan Durasi Jalan`; tidak ada relasi aktor-aktor.
+- **Include** menandakan penggunaan wajib yang dapat dipakai ulang; **Extend** menandakan perilaku opsional bersyarat dengan kondisi yang ditulis pada garis.
+- Data tamu tersimpan yang disalin mencakup pelanggan, alamat, riwayat, dan pengaturan hanya jika akun belum memiliki pengaturan. Draf aktif tidak disalin dan data asal tetap ada.
+- Pemisahan diagram menjaga keterbacaan: ikhtisar tidak menampilkan 35 tujuan sekaligus, dan Grup C dibagi menjadi perencanaan/optimasi serta hasil/navigasi/riwayat.
+- `UC32a` dan `UC32b` adalah bagian dari `UC32 Membuka Rute di Navigasi Eksternal`; `UC32` memperluas `UC30`/`UC34`, sementara `UC32a`/`UC32b` memperluas `UC32`. Tautan mengikuti urutan semua lokasi kunjungan; rute panjang dibagi menjadi beberapa bagian, dan Google Maps dapat memilih jalan berbeda dari rute hasil optimasi.
+- `UC5 Menyalin Data Tamu` memperluas `UC2`/`UC3` secara opsional bila ada data tamu dan disetujui.

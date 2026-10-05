@@ -11,7 +11,7 @@ Aplikasi web optimasi rute kunjungan lapangan untuk UMKM jasa rumahan menggunaka
 - **Geocoding**: Nominatim
 - **Database**: PostgreSQL (Supabase) + Prisma ORM
 - **Auth**: Supabase Auth
-- **Deployment**: Vercel (app) + DigitalOcean Droplet (OSRM)
+- **Deployment**: Vercel (app) + Tencent Cloud Lighthouse (OSRM via Cloudflare Tunnel)
 
 ## Prerequisites
 
