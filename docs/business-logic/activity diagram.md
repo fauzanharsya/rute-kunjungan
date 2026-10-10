@@ -212,25 +212,29 @@ start
 |Sistem|
 if (Ada data pelanggan?) then (tidak)
   :Menampilkan ajakan menambah pelanggan;
+  |Pelaku UMKM|
+  :Selesai melihat daftar pelanggan;
   stop
 else (ya)
-  :Menampilkan daftar dengan pencarian;
-  repeat
-    |Pelaku UMKM|
-    :Memasukkan kata kunci atau memilih pelanggan;
-    |Sistem|
-    if (Mencari?) then (ya)
-      :Menyaring daftar;
-      :Menampilkan hasil pencarian;
-    else (melihat detail)
-      :Menampilkan detail pelanggan;
-      stop
-    endif
-    |Pelaku UMKM|
-  repeat while (Melanjutkan pencarian?) is (ya)
   |Sistem|
-  :Menampilkan daftar sesuai hasil terakhir;
-  stop
+  :Menampilkan daftar dengan pencarian;
+  |Pelaku UMKM|
+  while (Ingin mencari?) is (ya)
+    :Memasukkan kata kunci;
+    |Sistem|
+    :Menyaring daftar dan menampilkan hasil pencarian;
+    |Pelaku UMKM|
+  endwhile (tidak)
+  if (Ingin melihat detail?) then (ya)
+    :Memilih pelanggan;
+    |Sistem|
+    :Menampilkan detail pelanggan;
+    stop
+  else (tidak)
+    |Pelaku UMKM|
+    :Selesai melihat daftar pelanggan;
+    stop
+  endif
 endif
 @enduml
 ```
@@ -321,83 +325,120 @@ endif
 @enduml
 ```
 
-### UC13–UC16 — Mengelola Alamat Tersimpan
+### UC13 — Melihat Daftar Alamat Tersimpan
 
 ```plantuml
 @startuml
-title UC13-UC16 - Mengelola Alamat Tersimpan
+title UC13 - Melihat Daftar Alamat Tersimpan
 |Pelaku UMKM|
 start
 :Membuka daftar alamat tersimpan;
 |Sistem|
-:Menampilkan daftar alamat;
+if (Ada alamat tersimpan?) then (ya)
+  :Menampilkan daftar alamat;
+else (tidak)
+  :Menampilkan daftar kosong;
+endif
 |Pelaku UMKM|
-if (Aksi?) then (menambah)
-  :Memilih tambah alamat;
+stop
+@enduml
+```
+
+### UC14 — Menambah Alamat Tersimpan
+
+```plantuml
+@startuml
+title UC14 - Menambah Alamat Tersimpan
+|Pelaku UMKM|
+start
+:Memilih tambah alamat;
+|Sistem|
+:Menampilkan peta;
+|Pelaku UMKM|
+:Menentukan titik dan mengonfirmasi;
+|Sistem|
+:Menampilkan formulir dengan alamat awal;
+|Pelaku UMKM|
+:Mengisi label dan alamat; kategori opsional memakai nilai bawaan;
+if (Menyimpan?) then (ya)
   |Sistem|
-  :Menampilkan peta untuk menentukan lokasi;
+  if (Label, alamat, dan koordinat lengkap?) then (ya)
+    :Menyimpan alamat;
+    :Menampilkan konfirmasi dan daftar alamat terbaru;
+    stop
+  else (tidak)
+    :Menampilkan pesan perbaikan;
+    stop
+  endif
+else (tidak)
+  :Membatalkan tanpa menyimpan;
+  stop
+endif
+@enduml
+```
+
+### UC15 — Mengubah Alamat Tersimpan
+
+```plantuml
+@startuml
+title UC15 - Mengubah Alamat Tersimpan
+|Pelaku UMKM|
+start
+:Memilih alamat yang akan diubah;
+|Sistem|
+:Menampilkan formulir terisi;
+|Pelaku UMKM|
+:Memperbarui label, kategori, atau alamat;
+if (Ingin mengubah titik?) then (ya)
+  |Sistem|
+  :Menampilkan peta;
   |Pelaku UMKM|
   :Menentukan titik dan mengonfirmasi;
   |Sistem|
-  :Menampilkan formulir;
+  :Memperbarui pratinjau lokasi;
+else (tidak)
   |Pelaku UMKM|
-  :Mengisi label dan alamat;
-  if (Menyimpan?) then (tidak)
-    :Membatalkan;
-    stop
-  else (ya)
-  endif
+  :Mempertahankan lokasi tersimpan;
+endif
+|Pelaku UMKM|
+if (Menyimpan?) then (ya)
   |Sistem|
-  :Menyimpan alamat;
-  :Menampilkan daftar alamat terbaru;
-  stop
-elseif (mengubah) then (mengubah)
-  |Pelaku UMKM|
-  :Memilih alamat yang akan diubah;
-  |Sistem|
-  :Menampilkan formulir terisi;
-  |Pelaku UMKM|
-  :Memperbarui label, kategori, atau alamat;
-  if (Ingin mengubah titik?) then (ya)
-    |Sistem|
-    :Menampilkan peta;
-    |Pelaku UMKM|
-    :Menentukan titik dan mengonfirmasi;
-    |Sistem|
-    :Memperbarui pratinjau lokasi;
-  else (tidak)
-  endif
-  |Pelaku UMKM|
-  if (Menyimpan?) then (tidak)
-    :Membatalkan;
-    stop
-  else (ya)
-  endif
-  |Sistem|
-  :Menyimpan perubahan;
-  :Menampilkan daftar alamat terbaru;
-  stop
-elseif (menghapus) then (menghapus)
-  |Pelaku UMKM|
-  :Memilih hapus pada alamat;
-  |Sistem|
-  :Meminta konfirmasi;
-  |Pelaku UMKM|
-  if (Mengonfirmasi?) then (ya)
-    |Sistem|
-    :Menghapus alamat;
-    :Menampilkan daftar alamat terbaru;
+  if (Label, alamat, dan koordinat lengkap?) then (ya)
+    :Menyimpan perubahan;
+    :Menampilkan konfirmasi dan daftar alamat terbaru;
     stop
   else (tidak)
-    |Sistem|
-    :Membatalkan penghapusan;
+    :Menampilkan pesan perbaikan;
     stop
   endif
-else (melihat)
-  |Sistem|
-  :Menampilkan daftar alamat;
+else (tidak)
+  :Membatalkan tanpa menyimpan;
   stop
 endif
+@enduml
+```
+
+### UC16 — Menghapus Alamat Tersimpan
+
+```plantuml
+@startuml
+title UC16 - Menghapus Alamat Tersimpan
+|Pelaku UMKM|
+start
+:Memilih hapus pada alamat;
+|Sistem|
+:Meminta konfirmasi;
+|Pelaku UMKM|
+if (Mengonfirmasi?) then (ya)
+  |Sistem|
+  :Menghapus alamat;
+  :Menampilkan daftar alamat terbaru;
+else (tidak)
+  |Sistem|
+  :Membatalkan penghapusan;
+  :Menampilkan daftar alamat;
+endif
+stop
 @enduml
 ```
 
@@ -411,14 +452,14 @@ start
 :Membuka peta;
 |Sistem|
 :Menampilkan peta dan kotak pencarian;
-repeat
-  |Pelaku UMKM|
-  :Menentukan titik dengan menggeser pin, mencari alamat, atau memakai lokasi saat ini;
+|Pelaku UMKM|
+while (Lokasi belum sesuai?) is (ya)
+  :Memilih pin, mencari alamat, atau memakai lokasi saat ini;
   |Sistem|
-  :Memperbarui pin dan menampilkan perkiraan alamat;
+  :Memperbarui pin dan perkiraan alamat;
   |Pelaku UMKM|
-repeat while (Belum sesuai?) is (ya)
-if (Mengonfirmasi?) then (ya)
+endwhile (tidak)
+if (Mengonfirmasi lokasi?) then (ya)
   |Sistem|
   :Mengembalikan titik terpilih ke pemanggil;
   stop
@@ -500,6 +541,7 @@ endif
 
 ```plantuml
 @startuml
+skinparam conditionEndStyle diamond
 title UC22-UC27 - Perencanaan Rute
 |Pelaku UMKM|
 start
@@ -528,46 +570,18 @@ else (ya)
   |Sistem|
   :Menampilkan ringkasan rencana;
   |Pelaku UMKM|
-  repeat
-    :Meninjau ringkasan;
-    if (Ingin mengubah?) then (ya)
-      |Sistem|
-      :Menanyakan bagian yang ingin diubah;
-      |Pelaku UMKM|
-      if (Bagian yang dipilih?) then (titik awal)
-        :Memilih mengubah titik awal;
-        |Sistem|
-        :Menampilkan pilihan titik awal;
-        |Pelaku UMKM|
-        :Menentukan titik awal baru;
-        |Sistem|
-        :Memperbarui titik awal pada draf;
-        :Menampilkan ringkasan terbaru;
-      elseif (pelanggan) then (pelanggan)
-        |Pelaku UMKM|
-        :Memilih mengubah daftar pelanggan;
-        |Sistem|
-        :Menampilkan daftar pelanggan;
-        |Pelaku UMKM|
-        :Memperbarui pilihan pelanggan;
-        |Sistem|
-        :Memperbarui daftar pada draf;
-        :Menampilkan ringkasan terbaru;
-      else (titik akhir)
-        |Pelaku UMKM|
-        :Memilih mengubah titik akhir;
-        |Sistem|
-        :Menampilkan pilihan titik akhir;
-        |Pelaku UMKM|
-        :Menentukan titik akhir baru;
-        |Sistem|
-        :Memperbarui titik akhir pada draf;
-        :Menampilkan ringkasan terbaru;
-      endif
-    else (tidak)
-    endif
+  while (Ingin mengubah setelah meninjau?) is (ya)
     |Pelaku UMKM|
-  repeat while (Masih ingin mengubah?) is (ya)
+    :Memilih bagian yang ingin diubah (titik awal, pelanggan, atau titik akhir);
+    |Sistem|
+    :Menampilkan pilihan untuk bagian yang dipilih;
+    |Pelaku UMKM|
+    :Menentukan nilai baru untuk bagian tersebut;
+    |Sistem|
+    :Memperbarui bagian rencana yang dipilih pada draf;
+    :Menampilkan ringkasan terbaru;
+    |Pelaku UMKM|
+  endwhile (tidak)
   :Meminta optimasi rute;
   |Sistem|
   if (Rencana lengkap?) then (tidak)
