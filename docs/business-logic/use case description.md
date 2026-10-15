@@ -1,6 +1,6 @@
 #### 3.3.2.3 Use Case Description
 
-Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri atas tiga bagian: informasi umum (*overview*), relasi (*relationships*), dan alur kejadian (*flow of events*) yang memuat alur normal, subflow, serta alur alternatif/pengecualian. Langkah pada alur normal diberi nomor agar alur alternatif dapat merujuk langkah yang menjadi titik percabangannya. Pada mode tamu, data disimpan di perangkat; pada mode akun, data disimpan di server.
+Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri atas tiga bagian: informasi umum (*overview*), relasi (*relationships*), dan alur kejadian (*flow of events*) yang memuat alur normal, subflow, serta alur alternatif/pengecualian. Langkah pada alur normal diberi nomor agar alur alternatif dapat merujuk langkah yang menjadi titik percabangannya. Pada mode tamu, data disimpan di perangkat. Pada mode akun, data disimpan di server.
 
 ---
 
@@ -92,7 +92,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   5. Jika ada data tamu di perangkat, sistem menjalankan UC5.
   6. Sistem menampilkan Beranda.
 - **Subflows:**
-  - S-1 Masuk dengan Google: pada langkah 2 pelaku memilih Google, lalu menyelesaikan persetujuan di halaman Google; alur berlanjut ke langkah 4.
+  - S-1 Masuk dengan Google: pada langkah 2 pelaku memilih Google, lalu menyelesaikan persetujuan di halaman Google. Alur berlanjut ke langkah 4.
 - **Alternate/Exceptional Flows:**
   - 3a. Kredensial tidak sesuai: sistem menampilkan pesan untuk memeriksa kembali.
   - S-1a. Otorisasi Google gagal atau dibatalkan: sistem menampilkan pesan kegagalan dan tetap di halaman masuk.
@@ -161,7 +161,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - 2a. Pelaku menolak: data tamu tetap terpisah dan tidak ada data yang disalin.
   - 3a. Data yang sama sudah pernah disalin: sistem tidak mengulang penyalinan.
   - 3b. Data tamu berubah setelah penyalinan sebelumnya: sistem menolak penyalinan dan menjelaskan alasannya.
-  - 3c. Penyalinan gagal: tidak ada data yang tersalin sebagian; sistem menampilkan pesan dan data tamu tetap di perangkat.
+  - 3c. Penyalinan gagal: tidak ada data yang tersalin sebagian. Sistem menampilkan pesan dan data tamu tetap di perangkat.
 - **Catatan:** Draf rencana yang sedang aktif tidak ikut disalin. Data tamu tetap ada di perangkat setelah penyalinan.
 
 ### UC6 — Keluar dari Akun
@@ -185,12 +185,12 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Normal Flow of Events:**
   1. Sistem meminta konfirmasi keluar.
   2. Pelaku mengonfirmasi.
-  3. Pada mode akun, sistem mengakhiri sesi; pada mode tamu, sistem menghapus data tamu dari perangkat.
+  3. Pada mode akun, sistem mengakhiri sesi. Pada mode tamu, sistem menghapus data tamu dari perangkat.
   4. Sistem menampilkan halaman awal.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
   - 2a. Pelaku membatalkan: sistem tetap menampilkan Profil.
-  - 3a. Sesi akun gagal diakhiri karena gangguan jaringan: sistem menampilkan pesan dan menawarkan coba lagi; sesi tetap aktif.
+  - 3a. Sesi akun gagal diakhiri karena gangguan jaringan: sistem menampilkan pesan dan menawarkan coba lagi. Sesi tetap aktif.
 
 ### UC7 — Melihat Daftar Pelanggan
 
@@ -280,7 +280,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   4. Sistem memvalidasi lalu menyimpan perubahan.
   5. Sistem menampilkan detail pelanggan terbaru.
 - **Subflows:**
-  - S-1 Mengubah lokasi: pada langkah 2 pelaku memilih ubah lokasi; sistem menjalankan UC17 dan memperbarui pratinjau serta alamat.
+  - S-1 Mengubah lokasi: pada langkah 2 pelaku memilih ubah lokasi. Sistem menjalankan UC17 dan memperbarui pratinjau serta alamat.
 - **Alternate/Exceptional Flows:**
   - 3a. Pelaku membatalkan: data pelanggan tidak berubah.
   - 4a. Data wajib belum lengkap: sistem menampilkan pesan perbaikan.
@@ -454,7 +454,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   4. Sistem memvalidasi lalu menyimpan perubahan.
   5. Sistem menampilkan daftar alamat terbaru.
 - **Subflows:**
-  - S-1 Mengubah lokasi: pada langkah 2 pelaku memilih ubah lokasi; sistem menjalankan UC17 dan memperbarui pratinjau serta alamat.
+  - S-1 Mengubah lokasi: pada langkah 2 pelaku memilih ubah lokasi. Sistem menjalankan UC17 dan memperbarui pratinjau serta alamat.
 - **Alternate/Exceptional Flows:**
   - 3a. Pelaku membatalkan: alamat tidak berubah.
   - 4a. Data wajib belum lengkap: sistem menampilkan pesan perbaikan.
@@ -514,7 +514,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   5. Pelaku mengonfirmasi lokasi.
   6. Sistem mengembalikan koordinat dan alamat ke use case pemanggil.
 - **Subflows:**
-  - S-1 Mencari alamat: pelaku mengetik nama tempat; Layanan Peta mengembalikan saran lokasi, lalu pelaku memilih salah satunya (kembali ke langkah 3).
+  - S-1 Mencari alamat: pelaku mengetik nama tempat. Layanan Peta mengembalikan saran lokasi, lalu pelaku memilih salah satunya (kembali ke langkah 3).
 - **Alternate/Exceptional Flows:**
   - 2a. Lokasi perangkat tidak tersedia atau izin ditolak: pelaku tetap dapat mencari atau menggeser pin.
   - 4a. Alamat tidak ditemukan: pin tetap dipakai dan alamat dapat diisi manual.
@@ -604,7 +604,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   3. Sistem menampilkan menu Ubah Profil (UC21), Pengaturan Kendaraan (UC18–UC19), Alamat Tersimpan (UC13), dan Keluar (UC6).
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
-  - 2a. Mode tamu: sistem menampilkan profil tamu dan ajakan masuk; menu yang memerlukan akun tidak ditampilkan.
+  - 2a. Mode tamu: sistem menampilkan profil tamu dan ajakan masuk. Menu yang memerlukan akun tidak ditampilkan.
 
 ### UC21 — Mengubah Profil
 
@@ -631,7 +631,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   4. Sistem memvalidasi lalu menyimpan nama baru.
   5. Sistem menampilkan Profil terbaru.
 - **Subflows:**
-  - S-1 Mengganti kata sandi: pada langkah 2 pelaku juga mengisi kata sandi saat ini, kata sandi baru (minimal 8 karakter), dan konfirmasinya; pada langkah 4 sistem memverifikasi kata sandi saat ini melalui layanan autentikasi sebelum menyimpan kata sandi baru.
+  - S-1 Mengganti kata sandi: pada langkah 2 pelaku juga mengisi kata sandi saat ini, kata sandi baru (minimal 8 karakter), dan konfirmasinya. Pada langkah 4 sistem memverifikasi kata sandi saat ini melalui layanan autentikasi sebelum menyimpan kata sandi baru.
 - **Alternate/Exceptional Flows:**
   - 4a. Nama kosong, kata sandi baru tidak memenuhi syarat, atau konfirmasi tidak cocok: sistem menampilkan pesan perbaikan.
   - S-1a. Kata sandi saat ini salah: sistem menolak perubahan kata sandi.
@@ -723,7 +723,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   6. Sistem melanjutkan ke penentuan titik akhir (UC25).
 - **Subflows:**
   - S-1: pelaku mencari pelanggan (UC12).
-  - S-2: pelaku menambah pelanggan baru (UC8); pelanggan baru langsung terpilih.
+  - S-2: pelaku menambah pelanggan baru (UC8). Pelanggan baru langsung terpilih.
 - **Alternate/Exceptional Flows:**
   - 1a. Belum ada pelanggan: sistem menampilkan ajakan menambah pelanggan.
   - 5a. Belum ada pelanggan terpilih: sistem meminta pelaku memilih minimal satu pelanggan.
@@ -753,7 +753,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   3. Sistem menetapkan titik awal sebagai titik akhir pada draf.
   4. Pelaku memilih "Lanjut" ke peninjauan rencana (UC27).
 - **Subflows:**
-  - S-1 Lokasi lain: pada langkah 2 pelaku memilih lokasi perangkat, alamat tersimpan, atau peta (UC17); sistem menetapkan lokasi terpilih sebagai titik akhir (kembali ke langkah 4).
+  - S-1 Lokasi lain: pada langkah 2 pelaku memilih lokasi perangkat, alamat tersimpan, atau peta (UC17). Sistem menetapkan lokasi terpilih sebagai titik akhir (kembali ke langkah 4).
 - **Alternate/Exceptional Flows:**
   - S-1a. Izin lokasi ditolak: sistem meminta pelaku memilih cara lain.
 
@@ -829,7 +829,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Type:** External
 - **Relationships:**
   - Association: —
-  - Include: UC29 Memperoleh Data Jarak dan Durasi Jalan; di-include oleh UC27
+  - Include: UC29 Memperoleh Data Jarak dan Durasi Jalan, di-include oleh UC27
   - Extend: —
   - Generalization: —
 - **Normal Flow of Events:**
@@ -914,7 +914,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Stakeholders and Interests:**
   - Pelaku UMKM: ingin memperkirakan jarak, waktu tempuh, kebutuhan BBM, dan biaya perjalanan.
   - Sistem: perlu menghitung estimasi secara konsisten dari hasil rute dan pengaturan kendaraan.
-- **Brief Description:** Use case ini menjelaskan perhitungan dan penampilan estimasi perjalanan. Kebutuhan BBM = total jarak ÷ konsumsi; biaya = kebutuhan BBM × harga per liter.
+- **Brief Description:** Use case ini menjelaskan perhitungan dan penampilan estimasi perjalanan. Kebutuhan BBM = total jarak ÷ konsumsi, sedangkan biaya = kebutuhan BBM × harga per liter.
 - **Trigger:** UC30 menampilkan hasil, atau pelaku membuka detail riwayat (UC34).
 - **Type:** External
 - **Relationships:**
@@ -929,7 +929,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   4. Sistem menampilkan total jarak, durasi, kebutuhan BBM, dan biaya.
 - **Subflows:**
   - S-1: pada detail riwayat, estimasi memakai salinan pengaturan saat optimasi, dan sistem juga menampilkan perkiraan waktu tiba per lokasi dari waktu pembuatan ditambah akumulasi durasi segmen.
-  - S-2: bila pengaturan kendaraan diubah dari halaman hasil, sistem menghitung ulang estimasi tampilan tanpa menjalankan ulang ACO; riwayat tersimpan tidak berubah.
+  - S-2: bila pengaturan kendaraan diubah dari halaman hasil, sistem menghitung ulang estimasi tampilan tanpa menjalankan ulang ACO. Riwayat tersimpan tidak berubah.
 - **Alternate/Exceptional Flows:**
   - 2a. Pengaturan belum pernah diisi: sistem memakai nilai bawaan (45 km/liter dan Rp10.000/liter).
 
@@ -949,7 +949,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Relationships:**
   - Association: —
   - Include: —
-  - Extend: memperluas UC30 dan UC34; diperluas oleh UC32a dan UC32b
+  - Extend: memperluas UC30 dan UC34, serta diperluas oleh UC32a dan UC32b
   - Generalization: —
 - **Normal Flow of Events:**
   1. Sistem menampilkan panel navigasi berisi urutan lokasi kunjungan.
@@ -1009,7 +1009,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   4. Sistem menampilkan konfirmasi tautan telah disalin.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
-  - 3a. Penyalinan ke papan klip gagal: sistem tidak menampilkan konfirmasi; tombol salin tetap tersedia.
+  - 3a. Penyalinan ke papan klip gagal: sistem tidak menampilkan konfirmasi. Tombol salin tetap tersedia.
 
 ### UC33 — Melihat Riwayat
 

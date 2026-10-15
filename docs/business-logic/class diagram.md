@@ -124,10 +124,10 @@ Pelanggan "0..1" -down- "0..*" LokasiKunjungan : < disalin dari
 
 | Kelas | Peran |
 | --- | --- |
-| `Pengguna` | Pemilik data. Pada mode akun, identitas berasal dari layanan autentikasi; pada mode tamu, data dimiliki oleh perangkat. |
+| `Pengguna` | Pemilik data. Pada mode akun, identitas berasal dari layanan autentikasi. Pada mode tamu, data dimiliki oleh perangkat. |
 | `Pelanggan` | Data master tujuan kunjungan beserta koordinatnya. |
 | `AlamatTersimpan` | Lokasi yang sering dipakai, seperti rumah, toko, atau gudang, untuk titik awal atau titik akhir. |
-| `PengaturanKendaraan` | Konsumsi dan harga BBM untuk menghitung estimasi. Paling banyak satu per pengguna; bila belum diisi, sistem memakai nilai bawaan. |
+| `PengaturanKendaraan` | Konsumsi dan harga BBM untuk menghitung estimasi. Paling banyak satu per pengguna. Bila belum diisi, sistem memakai nilai bawaan. |
 | `DrafRencana` | Rencana yang sedang disusun pada langkah 1–4: titik awal, pelanggan terpilih (1–50), titik akhir, dan langkah terakhir yang dicapai. Draf disimpan sementara di perangkat dan tidak masuk basis data. |
 | `RencanaKunjungan` | Hasil optimasi yang disimpan dan ditampilkan sebagai riwayat. Kelas ini menyimpan salinan konsumsi dan harga BBM saat optimasi sehingga perubahan pengaturan tidak mengubah riwayat. |
 | `LokasiKunjungan` | Urutan lokasi dalam satu rencana: titik awal, pelanggan, dan titik akhir, sehingga minimal tiga lokasi. Nama, alamat, dan koordinat disalin agar riwayat tetap utuh walaupun pelanggan diubah atau dihapus. |

@@ -213,7 +213,7 @@ Pelaku -- UC30
 @enduml
 ```
 
-Diagram ini merangkum lima tujuan inti pelaku sesuai lima langkah alur aplikasi. Urutan langkah tidak digambarkan dengan panah karena use case diagram tidak memodelkan urutan; urutan dijelaskan pada activity diagram.
+Diagram ini merangkum lima tujuan inti pelaku sesuai lima langkah alur aplikasi. Urutan langkah tidak digambarkan dengan panah karena use case diagram tidak memodelkan urutan. Urutan dijelaskan pada activity diagram.
 
 ### Rincian C1a — Titik Awal dan Titik Akhir
 
@@ -317,5 +317,10 @@ UC32 <.. UC32a : <<extend>>
 - **Pelaku UMKM** adalah aktor utama yang memulai setiap use case.
 - **Layanan Peta** adalah aktor pendukung eksternal. Aktor ini mendukung `UC17 Menentukan Lokasi di Peta` (pencarian alamat dan perkiraan alamat dari titik) serta `UC29 Memperoleh Data Jarak dan Durasi Jalan`. `UC17` yang sama digunakan pada Grup B1, B2, dan C1a.
 - **`<<include>>`** dipakai bila use case dasar selalu menjalankan use case lain: `UC8` dan `UC14` selalu menentukan lokasi di peta, `UC27` selalu berlanjut ke `UC28`, `UC28` selalu memperoleh data jarak (`UC29`), dan `UC30` selalu menampilkan estimasi (`UC31`).
-- **`<<extend>>`** dipakai bila use case hanya berjalan pada kondisi tertentu: `UC5` bila ada data tamu dan pelaku setuju; `UC17` pada `UC9`, `UC15`, `UC22`, dan `UC25` bila pelaku memilih peta; `UC23` bila pelaku memilih alamat tersimpan sebagai titik awal; `UC26` bila pelaku memilih ubah saat meninjau rencana; `UC32` bila pelaku membuka navigasi dari hasil atau detail riwayat.
+- **`<<extend>>`** dipakai bila use case hanya berjalan pada kondisi tertentu:
+  - `UC5` bila ada data tamu dan pelaku setuju.
+  - `UC17` pada `UC9`, `UC15`, `UC22`, dan `UC25` bila pelaku memilih peta.
+  - `UC23` bila pelaku memilih alamat tersimpan sebagai titik awal.
+  - `UC26` bila pelaku memilih ubah saat meninjau rencana.
+  - `UC32` bila pelaku membuka navigasi dari hasil atau detail riwayat.
 - `UC32a` dan `UC32b` adalah dua pilihan di dalam `UC32`. Tautan navigasi mengikuti urutan lokasi kunjungan. Rute panjang dibagi menjadi beberapa bagian, dan Google Maps dapat memilih jalan yang berbeda dari rute hasil optimasi.
