@@ -578,7 +578,7 @@ else (ya)
     |Pelaku UMKM|
     :Menentukan nilai baru untuk bagian tersebut;
     |Sistem|
-    :Memperbarui bagian rencana yang dipilih pada draf;
+    :Memvalidasi pilihan dan memperbarui bagian terpilih pada draf aktif yang sama;
     :Menampilkan ringkasan terbaru;
     |Pelaku UMKM|
   endwhile (tidak)

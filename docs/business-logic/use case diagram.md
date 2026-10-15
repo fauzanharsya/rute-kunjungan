@@ -9,7 +9,9 @@ Ringkasan tujuan pengguna disajikan dalam beberapa diagram terpisah agar tetap t
 - **Grup B1 — Pelanggan:** UC7–UC12 dengan penggunaan UC17 yang sama
 - **Grup B2 — Alamat:** UC13–UC16 dengan penggunaan UC17 yang sama
 - **Grup B3 — Profil dan Pengaturan:** UC18–UC21
-- **Grup C1 — Perencanaan & Optimasi:** UC22–UC29
+- **Grup C — Inti Pembuatan Rute:** UC22, UC24, UC25, UC27, UC30
+- **Rincian C1a — Penentuan Lokasi Awal dan Akhir:** UC17, UC22, UC23, UC25
+- **Rincian C1b — Pelanggan, Peninjauan, dan Optimasi:** UC24, UC26–UC29
 - **Grup C2 — Hasil, Navigasi & Riwayat:** UC30–UC35 (termasuk UC32a navigasi satu tujuan dan UC32b salin rute bertahap sebagai bagian dari UC32)
 
 Semua diagram mempertahankan ID UC1–UC35, serta aktor `Pelaku UMKM` dan eksternal `Layanan Peta` pada konteks yang relevan.
@@ -28,8 +30,8 @@ rectangle "Aplikasi Rute Kunjungan" {
   package "Akses" as PkgAkses
   package "Data Master" as PkgMaster
   package "Preferensi & Profil" as PkgProfil
-  package "Perencanaan & Optimasi" as PkgRencana
-  package "Riwayat & Navigasi" as PkgRiwayat
+  package "Pembuatan Rute Kunjungan" as PkgRencana
+  package "Hasil, Navigasi & Riwayat" as PkgRiwayat
 }
 
 Pelaku --> PkgAkses
@@ -54,9 +56,13 @@ note right of PkgMaster
 end note
 
 note right of PkgRencana
-  UC22-UC27 Perencanaan
-  UC28-UC29 Optimasi & Jarak
-  UC30-UC32 Hasil & Navigasi
+  UC22, UC24, UC25, UC27, UC30 inti
+  UC17, UC23, UC26, UC28-UC29 rincian
+end note
+
+note right of PkgRiwayat
+  UC31-UC35 rincian hasil dan riwayat
+  UC32a-UC32b bagian dari UC32
 end note
 @enduml
 ```
@@ -133,8 +139,8 @@ UC8 ..> UC17 : <<include>>
 UC17 ..> UC9 : <<extend>> : bila mengubah lokasi
 
 note right of UC9
-  Mengubah dapat hanya teks
-  tanpa harus memilih lokasi
+  Dapat merubah teks saja
+  tanpa perlu mengubah lokasi
 end note
 
 @enduml
@@ -194,7 +200,31 @@ Pelaku --> UC21
 @enduml
 ```
 
-### Grup C1 — Perencanaan dan Optimasi
+### Grup C — Inti Pembuatan Rute
+
+```plantuml
+@startuml
+left to right direction
+
+actor "Pelaku UMKM" as Pelaku
+
+rectangle "Pembuatan Rute Kunjungan" {
+  usecase "UC30 Melihat Hasil Rute Optimal" as UC30
+  usecase "UC27 Meninjau dan Mengonfirmasi Rencana" as UC27
+  usecase "UC25 Menentukan Titik Akhir" as UC25
+  usecase "UC24 Memilih Pelanggan untuk Rencana" as UC24
+  usecase "UC22 Menentukan Titik Awal Perjalanan" as UC22
+}
+
+Pelaku --> UC22
+Pelaku --> UC24
+Pelaku --> UC25
+Pelaku --> UC27
+Pelaku --> UC30
+@enduml
+```
+
+### Grup C1a — Penentuan Lokasi Awal dan Akhir
 
 ```plantuml
 @startuml
@@ -204,29 +234,50 @@ skinparam packageStyle rectangle
 actor "Pelaku UMKM" as Pelaku
 actor "Layanan Peta" as Peta
 
-rectangle "Perencanaan & Optimasi" {
+rectangle "Titik Awal dan Akhir" {
   usecase "UC22 Menentukan Titik Awal Perjalanan" as UC22
-  usecase "UC23 Memilih Alamat Titik Awal" as UC23
-  usecase "UC24 Memilih Pelanggan untuk Rencana" as UC24
+  usecase "UC23 Memilih Alamat Tersimpan sebagai Titik Awal" as UC23
   usecase "UC25 Menentukan Titik Akhir" as UC25
-  usecase "UC26 Mengubah Titik Akhir" as UC26
+  usecase "UC17 Menentukan Lokasi di Peta" as UC17
+}
+
+Pelaku --> UC22
+Pelaku --> UC25
+Pelaku --> UC17
+
+Peta --> UC17
+
+UC23 ..> UC22 : <<extend>> : memilih alamat tersimpan
+UC17 ..> UC22 : <<extend>> : memilih lokasi di peta
+UC17 ..> UC25 : <<extend>> : memilih lokasi di peta
+
+@enduml
+```
+
+### Grup C1b — Pelanggan, Peninjauan, dan Optimasi
+
+```plantuml
+@startuml
+top to bottom direction
+
+actor "Pelaku UMKM" as Pelaku
+actor "Layanan Peta" as Peta
+
+rectangle "Pelanggan, Peninjauan, dan Optimasi" {
+  usecase "UC24 Memilih Pelanggan untuk Rencana" as UC24
+  usecase "UC26 Mengubah Rencana Kunjungan" as UC26
   usecase "UC27 Meninjau dan Mengonfirmasi Rencana" as UC27
   usecase "UC28 Mengoptimalkan Rute" as UC28
   usecase "UC29 Memperoleh Data Jarak dan Durasi Jalan" as UC29
 }
 
-Pelaku --> UC22
-Pelaku --> UC24
-Pelaku --> UC25
-Pelaku --> UC27
-
+Pelaku -right-> UC24
+Pelaku -right-> UC27
 Peta --> UC29
 
-UC22 <.. UC23 : <<extend>> : bila memilih alamat tersimpan
-UC27 <.. UC26 : <<extend>> : bila mengubah titik akhir saat meninjau
+UC26 ..> UC27 : <<extend>>\nbila memilih ubah
 UC27 ..> UC28 : <<include>>
 UC28 ..> UC29 : <<include>>
-
 @enduml
 ```
 
@@ -249,7 +300,7 @@ rectangle "Hasil, Navigasi & Riwayat" {
   }
   package "Riwayat" {
     usecase "UC33 Melihat Riwayat" as UC33
-    usecase "UC34 Merinci Riwayat" as UC34
+    usecase "UC34 Melihat Detail Riwayat" as UC34
     usecase "UC35 Menghapus Riwayat" as UC35
   }
 }
@@ -272,9 +323,9 @@ Optimasi mencari urutan kunjungan terbaik yang ditemukan. Tautan navigasi mengik
 ## Penjelasan
 
 - **Aktor Pelaku UMKM** adalah pengguna utama dengan tujuan bisnis yang jelas pada setiap use case.
-- **Layanan Peta** adalah aktor sekunder eksternal yang hanya terlibat pada `UC17 Menentukan Lokasi di Peta` dan `UC29 Memperoleh Data Jarak dan Durasi Jalan`; tidak ada relasi aktor-aktor.
+- **Layanan Peta** adalah aktor sekunder eksternal yang mendukung `UC17 Menentukan Lokasi di Peta` dan `UC29 Memperoleh Data Jarak dan Durasi Jalan`; UC17 yang sama digunakan pada Grup B1, B2, dan C1a.
 - **Include** menandakan penggunaan wajib yang dapat dipakai ulang; **Extend** menandakan perilaku opsional bersyarat dengan kondisi yang ditulis pada garis.
 - Data tamu tersimpan yang disalin mencakup pelanggan, alamat, riwayat, dan pengaturan hanya jika akun belum memiliki pengaturan. Draf aktif tidak disalin dan data asal tetap ada.
-- Pemisahan diagram menjaga keterbacaan: ikhtisar tidak menampilkan 35 tujuan sekaligus, dan Grup C dibagi menjadi perencanaan/optimasi serta hasil/navigasi/riwayat.
+- **Grup C — Inti Pembuatan Rute** merangkum lima tujuan utama pengguna tanpa panah kronologis. C1a dan C1b menguraikan pilihan lokasi serta proses pelanggan, peninjauan, dan optimasi; C2 merinci hasil, navigasi, dan riwayat sebagai fungsi pendukung.
 - `UC32a` dan `UC32b` adalah bagian dari `UC32 Membuka Rute di Navigasi Eksternal`; `UC32` memperluas `UC30`/`UC34`, sementara `UC32a`/`UC32b` memperluas `UC32`. Tautan mengikuti urutan semua lokasi kunjungan; rute panjang dibagi menjadi beberapa bagian, dan Google Maps dapat memilih jalan berbeda dari rute hasil optimasi.
 - `UC5 Menyalin Data Tamu` memperluas `UC2`/`UC3` secara opsional bila ada data tamu dan disetujui.

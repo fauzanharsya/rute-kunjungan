@@ -449,11 +449,11 @@ loop selama rencana belum dikonfirmasi
   UI --> Pelaku : menampilkan ringkasan rencana
   Pelaku -> UI : meninjau rencana
   alt ingin mengubah
-    Pelaku -> UI : memilih bagian yang diubah
+     Pelaku -> UI : memilih UC26 untuk mengubah titik awal, pelanggan, atau titik akhir
     UI --> Pelaku : menampilkan pilihan terkait
-    Pelaku -> UI : menentukan ulang
-    UI -> Kendali : memperbarui draf
-    Kendali --> UI : ringkasan terbaru
+     Pelaku -> UI : memilih nilai baru
+     UI -> Kendali : memvalidasi pilihan dan memperbarui bagian terpilih pada draf aktif yang sama
+     Kendali --> UI : ringkasan rencana terbaru
   else siap
     Pelaku -> UI : mengonfirmasi rencana dan meminta optimasi
     UI -> Kendali : memvalidasi kelengkapan

@@ -246,18 +246,19 @@ Deskripsi berikut menggunakan pendekatan tujuan aktor (actor-goal). Setiap use c
 
 ### UC17 — Menentukan Lokasi di Peta
 - **Aktor:** Pelaku UMKM
-- **Tujuan:** Menentukan titik koordinat secara akurat
-- **Prasyarat:** Dipanggil dari UC8 atau UC14, atau saat mengubah lokasi pada UC9/UC15
-- **Pemicu:** Membutuhkan penentuan lokasi
+- **Aktor pendukung:** Layanan Peta
+- **Tujuan:** Menentukan lokasi yang diperlukan oleh proses terkait
+- **Prasyarat:** Pelaku sedang menentukan atau mengubah lokasi dalam proses terkait
+- **Pemicu:** Memilih penentuan lokasi melalui peta
 - **Alur Utama:**
   1. Sistem menampilkan peta dan kotak pencarian
   2. Pelaku dapat menggeser pin, mencari alamat, atau memakai lokasi saat ini
   3. Sistem menampilkan perkiraan alamat untuk pin terpilih
   4. Pelaku mengonfirmasi lokasi
-  5. Sistem mengembalikan titik terpilih ke pemanggil
+  5. Sistem mengembalikan lokasi terpilih kepada proses terkait
 - **Alternatif:** Pelaku membatalkan → tidak ada titik yang dikembalikan
-- **Pasca-kondisi:** Titik terpilih tersedia bagi pemanggil
-- **Relasi:** Di-include oleh UC8 dan UC14; memperluas UC9 dan UC15 bila pelaku memilih untuk mengubah lokasi
+- **Pasca-kondisi:** Lokasi terpilih tersedia bagi proses terkait
+- **Relasi:** Di-include oleh UC8 dan UC14; memperluas UC9, UC15, UC22, dan UC25 bila pelaku memilih peta
 
 ### UC18 — Atur Konsumsi BBM
 - **Aktor:** Pelaku UMKM
@@ -327,9 +328,9 @@ Deskripsi berikut menggunakan pendekatan tujuan aktor (actor-goal). Setiap use c
   6. Pelaku melanjutkan ke pemilihan pelanggan
 - **Alternatif:** Izin lokasi ditolak → sistem menyarankan pemilihan manual; Pelaku membatalkan → kembali tanpa menyimpan titik awal
 - **Pasca-kondisi:** Titik awal terisi pada draf rencana
-- **Relasi:** Diperluas oleh UC23 bila memilih alamat tersimpan
+- **Relasi:** Diperluas oleh UC23 bila memilih alamat tersimpan dan UC17 bila memilih peta
 
-### UC23 — Memilih Alamat Titik Awal
+### UC23 — Memilih Alamat Tersimpan sebagai Titik Awal
 - **Aktor:** Pelaku UMKM
 - **Tujuan:** Memakai alamat yang sudah disimpan sebagai titik awal
 - **Prasyarat:** Ada alamat tersimpan
@@ -362,24 +363,26 @@ Deskripsi berikut menggunakan pendekatan tujuan aktor (actor-goal). Setiap use c
 - **Prasyarat:** Titik awal dan pelanggan sudah dipilih
 - **Pemicu:** Melanjutkan dari pemilihan pelanggan
 - **Alur Utama:**
-  1. Sistem menawarkan kembali ke titik awal atau lokasi lain (alamat tersimpan, peta, lokasi saat ini)
-  2. Pelaku memilih
+  1. Sistem menawarkan titik awal yang sama, lokasi saat ini, alamat tersimpan, atau penentuan lokasi melalui peta (UC17)
+  2. Pelaku memilih salah satu cara dan menentukan lokasi bila diperlukan
   3. Sistem menetapkan titik akhir
 - **Alternatif:** Izin lokasi ditolak → sistem meminta pelaku memilih cara lain
 - **Pasca-kondisi:** Titik akhir terisi, rencana siap ditinjau
-- **Relasi:** Standalone
+- **Relasi:** Diperluas oleh UC17 bila pelaku memilih peta
 
-### UC26 — Mengubah Titik Akhir
+### UC26 — Mengubah Rencana Kunjungan
 - **Aktor:** Pelaku UMKM
-- **Tujuan:** Mengoreksi titik akhir saat meninjau
-- **Prasyarat:** Rencana sedang ditinjau (UC27)
-- **Pemicu:** Memilih titik akhir pada layar peninjauan
+- **Tujuan:** Memperbarui bagian rencana kunjungan saat meninjau
+- **Prasyarat:** Draf rencana aktif sedang ditinjau pada UC27
+- **Pemicu:** Memilih bagian rencana yang ingin diubah pada ringkasan
 - **Alur Utama:**
-  1. Sistem menampilkan pilihan titik akhir dengan keadaan saat ini
-  2. Pelaku memilih titik baru
-  3. Sistem memperbarui draf
-- **Alternatif:** Pelaku membatalkan → titik akhir sebelumnya tetap digunakan
-- **Pasca-kondisi:** Titik akhir terbaru tersimpan
+  1. Pelaku memilih titik awal, daftar pelanggan, atau titik akhir untuk diubah
+  2. Sistem menampilkan pilihan yang sesuai dengan bagian rencana tersebut
+  3. Pelaku memilih titik atau pelanggan yang diinginkan
+  4. Sistem memvalidasi pilihan dan memperbarui bagian terkait pada draf rencana yang sama
+  5. Sistem menampilkan ringkasan rencana terbaru untuk ditinjau
+- **Alternatif:** Pilihan tidak valid → sistem menjelaskan bagian yang perlu diperbaiki dan draf tetap dapat disunting; pelaku membatalkan perubahan → kembali ke ringkasan dengan draf aktif
+- **Pasca-kondisi:** Bagian yang dipilih diperbarui pada draf aktif dan ringkasan terbaru terlihat; rencana belum dioptimasi
 - **Relasi:** Memperluas UC27
 
 ### UC27 — Meninjau dan Mengonfirmasi Rencana
@@ -389,7 +392,7 @@ Deskripsi berikut menggunakan pendekatan tujuan aktor (actor-goal). Setiap use c
 - **Pemicu:** Menyelesaikan penentuan titik akhir
 - **Alur Utama:**
   1. Sistem menampilkan ringkasan titik awal, daftar pelanggan, titik akhir
-  2. Pelaku dapat kembali untuk mengubah salah satu bagian (UC22, UC24, UC26) atau menambah pelanggan
+  2. Pelaku dapat memilih UC26 untuk mengubah titik awal, daftar pelanggan, atau titik akhir; saat mengubah daftar, pelaku juga dapat menambah pelanggan
   3. Pelaku meminta optimasi rute
 - **Alternatif:** Data belum lengkap → sistem menahan aksi optimasi
 - **Pasca-kondisi:** Rencana siap dioptimasi
@@ -501,7 +504,7 @@ Deskripsi berikut menggunakan pendekatan tujuan aktor (actor-goal). Setiap use c
 - **Pasca-kondisi:** Daftar terlihat
 - **Relasi:** Standalone
 
-### UC34 — Merinci Riwayat
+### UC34 — Melihat Detail Riwayat
 - **Aktor:** Pelaku UMKM
 - **Tujuan:** Melihat kembali rincian rencana lampau
 - **Prasyarat:** Ada riwayat tersimpan
