@@ -1,6 +1,6 @@
 # Activity Diagram
 
-Diagram aktivitas berikut menggambarkan tanggung jawab antara Pelaku UMKM dan Sistem. Keputusan ditampilkan dengan kondisi terjaga dan penggabungan, bukan sebagai urutan panggilan teknis.
+Activity diagram menggambarkan alur kerja setiap use case dengan *swimlane* untuk memisahkan tanggung jawab `Pelaku UMKM`, `Sistem`, dan bila diperlukan `Layanan Peta`. Notasi mengikuti Dennis, Wixom, dan Tegarden: setiap keputusan memiliki *guard condition* dalam kurung siku, cabang yang berpisah digabung kembali dengan *merge node*, dan setiap diagram berakhir pada satu *final node*. Use case lain yang dipanggil ditulis dengan kode use case-nya, misalnya `(UC17)`, dan dirinci pada diagramnya sendiri.
 
 ---
 
@@ -8,27 +8,34 @@ Diagram aktivitas berikut menggambarkan tanggung jawab antara Pelaku UMKM dan Si
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC1 - Menggunakan Aplikasi sebagai Tamu
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
 :Membuka aplikasi;
 |Sistem|
-:Menyapa dan menawarkan pilihan masuk, daftar, atau lanjut sebagai tamu;
+:Menampilkan pilihan masuk, daftar,
+atau lanjut sebagai tamu;
 |Pelaku UMKM|
 :Memilih lanjut sebagai tamu;
 |Sistem|
-:Menjelaskan bahwa data hanya tersimpan di perangkat;
+:Menjelaskan bahwa data tamu
+hanya tersimpan di perangkat;
 |Pelaku UMKM|
-if (Menyetujui?) then (ya)
+if (Menyetujui?) then ([ya])
   |Sistem|
   :Menyiapkan ruang kerja tamu;
-  :Mengarahkan ke beranda;
-  stop
-else (tidak)
+  :Menampilkan Beranda;
+else ([tidak])
   |Sistem|
-  :Tetap di halaman awal;
-  stop
+  :Tetap menampilkan halaman awal;
 endif
+|Pelaku UMKM|
+stop
 @enduml
 ```
 
@@ -36,44 +43,37 @@ endif
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC2 - Mendaftar Akun
 |Pelaku UMKM|
-start
-:Memilih daftar akun;
 |Sistem|
-:Menampilkan formulir nama, email, kata sandi;
 |Pelaku UMKM|
-:Mengisi data;
+start
+:Memilih Daftar;
 |Sistem|
-if (Data lengkap dan valid?) then (tidak)
-  :Menampilkan pesan perbaikan;
-  stop
-else (ya)
-  :Memproses pendaftaran;
-  if (Perlu verifikasi email?) then (ya)
-    :Meminta pemeriksaan email;
-    |Pelaku UMKM|
-    :Mengikuti tautan verifikasi;
-  else (tidak)
-  endif
+:Menampilkan formulir pendaftaran;
+repeat
+  |Pelaku UMKM|
+  :Mengisi nama, email, dan kata sandi;
   |Sistem|
-  :Menyiapkan sesi akun;
-  if (Ada data tamu?) then (ya)
-    :Menawarkan penyalinan data tamu;
-    |Pelaku UMKM|
-    if (Menyetujui penyalinan?) then (ya)
-      |Sistem|
-      :Menyalin data tamu ke akun;
-    else (tidak)
-      |Sistem|
-      :Membiarkan data tamu terpisah;
-    endif
-  else (tidak)
-  endif
-  |Sistem|
-  :Mengarahkan ke beranda;
-  stop
+  :Memvalidasi data dan mendaftarkan akun;
+repeat while (Pendaftaran berhasil?) is ([tidak])
+->[ya];
+if (Perlu verifikasi email?) then ([ya])
+  |Pelaku UMKM|
+  :Membuka tautan verifikasi dari email;
+else ([tidak])
 endif
+|Sistem|
+:Menyiapkan sesi dan profil;
+if (Ada data tamu di perangkat?) then ([ya])
+  :Menawarkan penyalinan data tamu (UC5);
+else ([tidak])
+endif
+:Menampilkan Beranda;
+stop
 @enduml
 ```
 
@@ -81,79 +81,38 @@ endif
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC3 - Masuk ke Akun
 |Pelaku UMKM|
-start
-:Memilih masuk;
 |Sistem|
-:Menampilkan pilihan email/kata sandi atau Google;
-|Pelaku UMKM|
-if (Metode?) then (email)
-  :Memasukkan email dan kata sandi;
-else (Google)
-  :Memilih masuk dengan Google;
-  |Sistem|
-  :Mengarahkan ke persetujuan Google;
-  |Pelaku UMKM|
-  :Menyetujui;
-endif
-|Sistem|
-if (Verifikasi berhasil?) then (tidak)
-  :Menampilkan pesan untuk memeriksa kembali;
-  stop
-else (ya)
-  :Menyiapkan sesi masuk;
-  if (Ada data tamu?) then (ya)
-    :Menawarkan penyalinan data tamu;
-    |Pelaku UMKM|
-    if (Menyetujui penyalinan?) then (ya)
-      |Sistem|
-      :Menyalin data tamu ke akun;
-    else (tidak)
-      |Sistem|
-      :Membiarkan data tamu terpisah;
-    endif
-  else (tidak)
-  endif
-  |Sistem|
-  :Mengarahkan ke beranda;
-  stop
-endif
-@enduml
-```
-
-### UC6 — Keluar dari Akun
-
-```plantuml
-@startuml
-title UC6 - Keluar dari Akun
 |Pelaku UMKM|
 start
-:Memilih keluar;
+:Memilih Masuk;
 |Sistem|
-:Meminta konfirmasi;
+:Menampilkan formulir masuk
+dan pilihan Google;
 |Pelaku UMKM|
-if (Mengonfirmasi?) then (ya)
-  |Sistem|
-  if (Mode tamu?) then (ya)
-    :Membersihkan data lokal tamu;
-    :Kembali ke halaman awal;
-    stop
-  else (akun)
-    if (Berhasil mengakhiri sesi?) then (ya)
-      :Mengakhiri sesi;
-      :Kembali ke halaman awal;
-      stop
-    else (tidak)
-      :Menampilkan pesan kesalahan dan menawarkan coba lagi;
-      stop
-    endif
-  endif
-else (tidak)
-  |Sistem|
-  :Tetap di halaman profil;
-  stop
+if (Metode masuk?) then ([email])
+  :Mengisi email dan kata sandi;
+else ([Google])
+  :Menyetujui otorisasi
+  di halaman Google;
 endif
+|Sistem|
+:Memverifikasi identitas;
+if (Berhasil?) then ([ya])
+  :Menyiapkan sesi dan profil;
+  if (Ada data tamu di perangkat?) then ([ya])
+    :Menawarkan penyalinan data tamu (UC5);
+  else ([tidak])
+  endif
+  :Menampilkan Beranda;
+else ([tidak])
+  :Menampilkan pesan kegagalan;
+endif
+stop
 @enduml
 ```
 
@@ -161,139 +120,239 @@ endif
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC4 - Memulihkan Kata Sandi
 |Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
 start
-:Memilih lupa kata sandi;
+:Memilih Lupa kata sandi;
 |Sistem|
 :Menampilkan formulir email;
 |Pelaku UMKM|
 :Memasukkan email;
-repeat
-  |Sistem|
-  :Memproses permintaan pemulihan;
-  :Menampilkan konfirmasi netral;
-  |Pelaku UMKM|
-  if (Menerima tautan pemulihan?) then (ya)
-    :Mengikuti tautan pemulihan;
-    |Sistem|
-    if (Tautan valid?) then (ya)
-      |Pelaku UMKM|
-      :Memasukkan kata sandi baru dan memilih Simpan;
-      |Sistem|
-      if (Kata sandi baru valid?) then (ya)
-        :Menyimpan kata sandi dan mengonfirmasi keberhasilan;
-        stop
-      else (tidak)
-        :Menampilkan pesan perbaikan;
-        stop
-      endif
-    else (tidak)
-      :Menjelaskan tautan kedaluwarsa;
-    endif
-  else (tidak)
-  endif
-  |Pelaku UMKM|
-repeat while (Meminta tautan baru?) is (ya)
 |Sistem|
-:Mengakhiri pemulihan;
+:Mengirim permintaan pemulihan;
+:Menampilkan konfirmasi netral;
+|Pelaku UMKM|
+:Membuka tautan pemulihan dari email;
+|Sistem|
+if (Tautan valid?) then ([ya])
+  :Menampilkan formulir kata sandi baru;
+  repeat
+    |Pelaku UMKM|
+    :Mengisi kata sandi baru
+    dan konfirmasinya;
+    |Sistem|
+    :Memvalidasi kata sandi;
+  repeat while (Valid?) is ([tidak])
+  ->[ya];
+  :Menyimpan kata sandi baru;
+  :Menampilkan konfirmasi berhasil;
+else ([tidak])
+  :Menampilkan pesan tautan
+  kedaluwarsa;
+endif
 stop
 @enduml
 ```
 
-### UC7 & UC11 & UC12 — Melihat dan Mencari Pelanggan
+### UC5 — Menyalin Data Tamu ke Akun
 
 ```plantuml
 @startuml
-title UC7, UC11, UC12 - Daftar dan Pencarian Pelanggan
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC5 - Menyalin Data Tamu ke Akun
 |Pelaku UMKM|
-start
-:Membuka daftar pelanggan;
 |Sistem|
-if (Ada data pelanggan?) then (tidak)
-  :Menampilkan ajakan menambah pelanggan;
-  |Pelaku UMKM|
-  :Selesai melihat daftar pelanggan;
-  stop
-else (ya)
+start
+:Menawarkan penyalinan data tamu;
+|Pelaku UMKM|
+if (Menyetujui?) then ([ya])
   |Sistem|
-  :Menampilkan daftar dengan pencarian;
-  |Pelaku UMKM|
-  while (Ingin mencari?) is (ya)
-    :Memasukkan kata kunci;
-    |Sistem|
-    :Menyaring daftar dan menampilkan hasil pencarian;
-    |Pelaku UMKM|
-  endwhile (tidak)
-  if (Ingin melihat detail?) then (ya)
-    :Memilih pelanggan;
-    |Sistem|
-    :Menampilkan detail pelanggan;
-    stop
-  else (tidak)
-    |Pelaku UMKM|
-    :Selesai melihat daftar pelanggan;
-    stop
-  endif
+  :Memeriksa catatan impor tamu;
+  switch (Status penyalinan?)
+  case ([belum pernah])
+    :Menyalin pelanggan, alamat
+    tersimpan, dan riwayat;
+    :Menyalin pengaturan kendaraan
+    bila akun belum memilikinya;
+    :Mencatat penyalinan;
+    :Menampilkan konfirmasi berhasil;
+  case ([sudah, data sama])
+    :Tidak mengulang penyalinan;
+  case ([sudah, data berubah])
+    :Menolak penyalinan dan
+    menjelaskan alasannya;
+  endswitch
+else ([tidak])
+  |Sistem|
+  :Membiarkan data tamu terpisah;
 endif
+|Pelaku UMKM|
+stop
 @enduml
 ```
 
-### UC8 & UC9 — Menambah dan Mengubah Pelanggan
+### UC6 — Keluar dari Akun
 
 ```plantuml
 @startuml
-title UC8, UC9 - Menambah dan Mengubah Pelanggan
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC6 - Keluar dari Akun
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
-:Memilih tambah atau ubah pelanggan;
+:Memilih Keluar;
 |Sistem|
-if (Aksi?) then (menambah)
-else (mengubah)
+:Meminta konfirmasi;
+|Pelaku UMKM|
+if (Mengonfirmasi?) then ([ya])
   |Sistem|
-  :Menampilkan formulir terisi dengan lokasi yang tetap;
-  |Pelaku UMKM|
-  :Mengubah informasi teks;
+  if (Mode pengguna?) then ([tamu])
+    :Menghapus data tamu dari perangkat;
+    :Menampilkan halaman awal;
+  else ([akun])
+    :Mengakhiri sesi akun;
+    if (Berhasil?) then ([ya])
+      :Menampilkan halaman awal;
+    else ([tidak])
+      :Menampilkan pesan dan
+      tombol coba lagi;
+    endif
+  endif
+else ([tidak])
+  |Sistem|
+  :Tetap menampilkan Profil;
 endif
 |Pelaku UMKM|
-if (Pelanggan baru atau ingin mengubah lokasi?) then (ya)
-  |Sistem|
-  :Menampilkan peta;
+stop
+@enduml
+```
+
+### UC7, UC11, dan UC12 — Melihat, Mencari, dan Melihat Detail Pelanggan
+
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC7, UC11, UC12 - Melihat, Mencari, dan Melihat Detail Pelanggan
+|Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
+start
+:Membuka menu Pelanggan;
+|Sistem|
+:Memuat data pelanggan;
+if (Ada pelanggan?) then ([ya])
+  :Menampilkan daftar pelanggan
+  dan kolom pencarian;
   |Pelaku UMKM|
-  :Memilih pin, mencari alamat, atau memakai lokasi saat ini;
-  |Sistem|
-  :Menampilkan perkiraan alamat;
-  |Pelaku UMKM|
-  while (Lokasi belum sesuai?) is (ya)
-    :Memilih titik lain;
+  while (Ingin mencari?) is ([ya])
+    :Mengetik kata kunci (UC12);
     |Sistem|
-    :Memperbarui perkiraan alamat;
+    :Menyaring daftar berdasarkan
+    nama atau alamat;
     |Pelaku UMKM|
-  endwhile (tidak)
-  if (Mengonfirmasi lokasi?) then (ya)
+  endwhile ([tidak])
+  if (Memilih pelanggan?) then ([ya])
+    :Memilih salah satu pelanggan;
     |Sistem|
-    :Menampilkan formulir dengan alamat awal atau memperbarui pratinjau lokasi;
-  else (tidak)
-    :Membatalkan tanpa menyimpan;
-    stop
+    :Menampilkan detail dan
+    pratinjau lokasi (UC11);
+  else ([tidak])
   endif
-else (tidak)
+else ([tidak])
+  |Sistem|
+  :Menampilkan ajakan
+  menambah pelanggan;
+endif
+stop
+@enduml
+```
+
+### UC8 — Menambah Pelanggan
+
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC8 - Menambah Pelanggan
+|Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
+start
+:Memilih tambah pelanggan;
+:Menentukan lokasi di peta (UC17);
+if (Lokasi dikonfirmasi?) then ([ya])
+  |Sistem|
+  :Menampilkan formulir dengan alamat
+  dan pratinjau lokasi terisi;
+  repeat
+    |Pelaku UMKM|
+    :Mengisi nama, alamat,
+    telepon, dan catatan;
+    :Memilih Simpan;
+    |Sistem|
+    :Memvalidasi data wajib;
+  repeat while (Data lengkap?) is ([tidak])
+  ->[ya];
+  :Menyimpan pelanggan;
+  :Menampilkan daftar pelanggan terbaru;
+else ([batal])
+  |Sistem|
+  :Kembali tanpa menyimpan;
 endif
 |Pelaku UMKM|
-:Melengkapi nama, alamat, dan detail lain;
-if (Menyimpan?) then (tidak)
-  :Membatalkan tanpa menyimpan;
-  stop
-else (ya)
-  |Sistem|
-  if (Data wajib dan lokasi lengkap?) then (ya)
-    :Menyimpan pelanggan;
-    stop
-  else (tidak)
-    :Menampilkan pesan perbaikan;
-    stop
+stop
+@enduml
+```
+
+### UC9 — Mengubah Data Pelanggan
+
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC9 - Mengubah Data Pelanggan
+|Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
+start
+:Memilih ubah pada detail pelanggan;
+|Sistem|
+:Menampilkan formulir terisi
+dan pratinjau lokasi;
+repeat
+  |Pelaku UMKM|
+  :Mengubah nama, alamat,
+  telepon, atau catatan;
+  if (Ingin mengubah lokasi?) then ([ya])
+    :Menentukan lokasi baru di peta (UC17);
+    |Sistem|
+    :Memperbarui alamat dan
+    pratinjau lokasi;
+  else ([tidak])
   endif
-endif
+  |Pelaku UMKM|
+  :Memilih Simpan;
+  |Sistem|
+  :Memvalidasi data wajib;
+repeat while (Data lengkap?) is ([tidak])
+->[ya];
+:Menyimpan perubahan;
+:Menampilkan detail pelanggan terbaru;
+stop
 @enduml
 ```
 
@@ -301,45 +360,60 @@ endif
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC10 - Menghapus Pelanggan
 |Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
 start
-:Memilih hapus pada pelanggan;
+:Memilih hapus pada detail pelanggan;
 |Sistem|
 :Meminta konfirmasi;
 |Pelaku UMKM|
-if (Mengonfirmasi?) then (ya)
+if (Mengonfirmasi?) then ([ya])
   |Sistem|
-  if (Mode tamu dan pelanggan terpilih dalam draf aktif?) then (ya)
-    :Menolak dengan penjelasan bahwa pelanggan sedang dipakai dalam draf;
-    stop
-  else (tidak)
-    :Menghapus data master pelanggan;
-    note right: Snapshot pada riwayat tetap utuh dan tidak diubah otomatis
-    stop
+  if (Mode tamu dan pelanggan
+  ada di draf aktif?) then ([ya])
+    :Menolak dan menjelaskan alasannya;
+  else ([tidak])
+    :Menghapus data pelanggan;
+    :Menampilkan daftar pelanggan terbaru;
   endif
-else (tidak)
-  :Membatalkan;
-  stop
+else ([tidak])
+  |Sistem|
+  :Membatalkan penghapusan;
 endif
+|Pelaku UMKM|
+stop
 @enduml
 ```
+
+Salinan data pelanggan pada riwayat tidak ikut terhapus.
 
 ### UC13 — Melihat Daftar Alamat Tersimpan
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC13 - Melihat Daftar Alamat Tersimpan
 |Pelaku UMKM|
-start
-:Membuka daftar alamat tersimpan;
 |Sistem|
-if (Ada alamat tersimpan?) then (ya)
-  :Menampilkan daftar alamat;
-else (tidak)
-  :Menampilkan daftar kosong;
-endif
 |Pelaku UMKM|
+start
+:Membuka menu Alamat Tersimpan;
+|Sistem|
+:Memuat alamat tersimpan;
+if (Ada alamat?) then ([ya])
+  :Menampilkan daftar label
+  dan alamat;
+else ([tidak])
+  :Menampilkan ajakan
+  menambah alamat;
+endif
 stop
 @enduml
 ```
@@ -348,32 +422,37 @@ stop
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC14 - Menambah Alamat Tersimpan
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
 :Memilih tambah alamat;
-|Sistem|
-:Menampilkan peta;
-|Pelaku UMKM|
-:Menentukan titik dan mengonfirmasi;
-|Sistem|
-:Menampilkan formulir dengan alamat awal;
-|Pelaku UMKM|
-:Mengisi label dan alamat; kategori opsional memakai nilai bawaan;
-if (Menyimpan?) then (ya)
+:Menentukan lokasi di peta (UC17);
+if (Lokasi dikonfirmasi?) then ([ya])
   |Sistem|
-  if (Label, alamat, dan koordinat lengkap?) then (ya)
-    :Menyimpan alamat;
-    :Menampilkan konfirmasi dan daftar alamat terbaru;
-    stop
-  else (tidak)
-    :Menampilkan pesan perbaikan;
-    stop
-  endif
-else (tidak)
-  :Membatalkan tanpa menyimpan;
-  stop
+  :Menampilkan formulir dengan alamat
+  dan pratinjau lokasi terisi;
+  repeat
+    |Pelaku UMKM|
+    :Mengisi label, kategori,
+    dan alamat;
+    :Memilih Simpan;
+    |Sistem|
+    :Memvalidasi data wajib;
+  repeat while (Data lengkap?) is ([tidak])
+  ->[ya];
+  :Menyimpan alamat;
+  :Menampilkan daftar alamat terbaru;
+else ([batal])
+  |Sistem|
+  :Kembali tanpa menyimpan;
 endif
+|Pelaku UMKM|
+stop
 @enduml
 ```
 
@@ -381,40 +460,38 @@ endif
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC15 - Mengubah Alamat Tersimpan
 |Pelaku UMKM|
-start
-:Memilih alamat yang akan diubah;
 |Sistem|
-:Menampilkan formulir terisi;
 |Pelaku UMKM|
-:Memperbarui label, kategori, atau alamat;
-if (Ingin mengubah titik?) then (ya)
-  |Sistem|
-  :Menampilkan peta;
+start
+:Memilih ubah pada detail alamat;
+|Sistem|
+:Menampilkan formulir terisi
+dan pratinjau lokasi;
+repeat
   |Pelaku UMKM|
-  :Menentukan titik dan mengonfirmasi;
-  |Sistem|
-  :Memperbarui pratinjau lokasi;
-else (tidak)
-  |Pelaku UMKM|
-  :Mempertahankan lokasi tersimpan;
-endif
-|Pelaku UMKM|
-if (Menyimpan?) then (ya)
-  |Sistem|
-  if (Label, alamat, dan koordinat lengkap?) then (ya)
-    :Menyimpan perubahan;
-    :Menampilkan konfirmasi dan daftar alamat terbaru;
-    stop
-  else (tidak)
-    :Menampilkan pesan perbaikan;
-    stop
+  :Mengubah label, kategori,
+  atau alamat;
+  if (Ingin mengubah lokasi?) then ([ya])
+    :Menentukan lokasi baru di peta (UC17);
+    |Sistem|
+    :Memperbarui alamat dan
+    pratinjau lokasi;
+  else ([tidak])
   endif
-else (tidak)
-  :Membatalkan tanpa menyimpan;
-  stop
-endif
+  |Pelaku UMKM|
+  :Memilih Simpan;
+  |Sistem|
+  :Memvalidasi data wajib;
+repeat while (Data lengkap?) is ([tidak])
+->[ya];
+:Menyimpan perubahan;
+:Menampilkan daftar alamat terbaru;
+stop
 @enduml
 ```
 
@@ -422,309 +499,456 @@ endif
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC16 - Menghapus Alamat Tersimpan
 |Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
 start
-:Memilih hapus pada alamat;
+:Memilih hapus pada detail alamat;
 |Sistem|
 :Meminta konfirmasi;
 |Pelaku UMKM|
-if (Mengonfirmasi?) then (ya)
+if (Mengonfirmasi?) then ([ya])
   |Sistem|
   :Menghapus alamat;
   :Menampilkan daftar alamat terbaru;
-else (tidak)
+else ([tidak])
   |Sistem|
   :Membatalkan penghapusan;
-  :Menampilkan daftar alamat;
 endif
+|Pelaku UMKM|
 stop
 @enduml
 ```
+
+Titik awal atau titik akhir yang sudah tersalin ke riwayat tidak ikut berubah.
 
 ### UC17 — Menentukan Lokasi di Peta
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 title UC17 - Menentukan Lokasi di Peta
+|Pelaku UMKM|
+|Sistem|
+|Layanan Peta|
 |Pelaku UMKM|
 start
 :Membuka peta;
 |Sistem|
-:Menampilkan peta dan kotak pencarian;
+:Menampilkan peta dan kolom pencarian;
 |Pelaku UMKM|
-while (Lokasi belum sesuai?) is (ya)
-  :Memilih pin, mencari alamat, atau memakai lokasi saat ini;
+repeat
+  :Menggeser pin, mencari alamat,
+  atau memakai lokasi perangkat;
   |Sistem|
-  :Memperbarui pin dan perkiraan alamat;
+  :Meminta alamat perkiraan;
+  |Layanan Peta|
+  :Mengembalikan alamat perkiraan;
+  |Sistem|
+  :Menampilkan pin dan alamat perkiraan;
   |Pelaku UMKM|
-endwhile (tidak)
-if (Mengonfirmasi lokasi?) then (ya)
+repeat while (Lokasi sudah sesuai?) is ([tidak])
+->[ya];
+if (Mengonfirmasi?) then ([ya])
   |Sistem|
-  :Mengembalikan titik terpilih ke pemanggil;
-  stop
-else (tidak)
+  :Mengembalikan koordinat dan alamat
+  ke proses pemanggil;
+else ([batal])
   |Sistem|
-  :Menutup tanpa mengirim titik;
-  stop
+  :Menutup peta tanpa
+  mengembalikan titik;
 endif
+|Pelaku UMKM|
+stop
 @enduml
 ```
 
-### UC18 & UC19 — Mengatur Kendaraan dan Bahan Bakar
+### UC18 dan UC19 — Mengatur Konsumsi dan Harga BBM
 
 ```plantuml
 @startuml
-title UC18, UC19 - Mengatur Kendaraan
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC18, UC19 - Mengatur Konsumsi dan Harga BBM
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
-:Membuka pengaturan kendaraan;
-    |Sistem|
-    :Menampilkan pengaturan konsumsi dan harga saat ini;
-|Pelaku UMKM|
-if (Ingin mengubah pengaturan?) then (ya)
-  |Sistem|
-  :Menampilkan pilihan cepat dan kolom pengisian;
+:Membuka Pengaturan Kendaraan;
+|Sistem|
+:Menampilkan konsumsi dan harga BBM
+saat ini beserta pilihan cepat;
+repeat
   |Pelaku UMKM|
-  :Memilih preset atau mengisi manual;
-  :Memilih simpan perubahan;
+  :Memilih pilihan cepat atau
+  mengisi nilai manual;
+  :Memilih Simpan Perubahan;
   |Sistem|
-  if (Konsumsi lebih dari nol dan harga tidak negatif?) then (tidak)
-    :Menampilkan pesan perbaikan;
-    stop
-  else (ya)
-    :Menyimpan pengaturan;
-    stop
-  endif
-else (tidak)
-  |Sistem|
-  :Selesai melihat pengaturan;
-  stop
+  :Memvalidasi nilai;
+repeat while (Konsumsi > 0 dan harga >= 0?) is ([tidak])
+->[ya];
+:Menyimpan pengaturan;
+:Menampilkan konfirmasi;
+if (Dibuka dari halaman hasil?) then ([ya])
+  :Kembali ke halaman hasil;
+else ([tidak])
 endif
+stop
 @enduml
 ```
 
-### UC20 & UC21 — Profil
+### UC20 dan UC21 — Melihat dan Mengubah Profil
 
 ```plantuml
 @startuml
-title UC20, UC21 - Profil
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC20, UC21 - Melihat dan Mengubah Profil
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
-:Membuka profil;
+:Membuka menu Profil;
 |Sistem|
 :Menampilkan nama, email, dan menu;
 |Pelaku UMKM|
-if (Memilih ubah profil?) then (ya)
+if (Memilih Ubah Profil?) then ([ya])
   |Sistem|
-  :Menampilkan formulir nama;
-  |Pelaku UMKM|
-:Memperbarui nama atau kata sandi;
-:Memilih simpan perubahan;
-  |Sistem|
-  if (Valid?) then (tidak)
-    :Menampilkan pesan perbaikan;
-    stop
-  else (ya)
-    :Menyimpan perubahan;
-    stop
-  endif
-else (tidak)
-  |Sistem|
-  :Selesai melihat profil;
-  stop
+  :Menampilkan formulir profil;
+  repeat
+    |Pelaku UMKM|
+    :Mengubah nama dan, bila perlu,
+    kata sandi;
+    :Memilih Simpan Perubahan;
+    |Sistem|
+    :Memvalidasi data;
+  repeat while (Valid?) is ([tidak])
+  ->[ya];
+  :Menyimpan perubahan;
+  :Menampilkan profil terbaru;
+else ([tidak])
 endif
+stop
 @enduml
 ```
 
-### UC22–UC27 — Perencanaan Rute
+Validasi pada perubahan kata sandi mencakup pemeriksaan kata sandi saat ini melalui layanan autentikasi.
+
+### UC22–UC27 — Menyusun dan Mengonfirmasi Rencana Kunjungan
 
 ```plantuml
 @startuml
-skinparam conditionEndStyle diamond
-title UC22-UC27 - Perencanaan Rute
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC22-UC27 - Menyusun dan Mengonfirmasi Rencana Kunjungan
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
-:Membuka perencanaan rute;
+:Memilih Buat Rencana Kunjungan;
 |Sistem|
-:Menawarkan pilihan titik awal (lokasi saat ini, alamat tersimpan, peta);
+:Menyiapkan draf rencana;
+:Menampilkan pilihan titik awal;
 |Pelaku UMKM|
-:Menentukan titik awal;
+switch (Cara menentukan titik awal?)
+case ([lokasi perangkat])
+  :Mengizinkan akses lokasi;
+case ([alamat tersimpan])
+  :Memilih alamat tersimpan (UC23);
+case ([peta])
+  :Menentukan lokasi di peta (UC17);
+endswitch
 |Sistem|
+:Menetapkan titik awal pada draf;
 :Menampilkan daftar pelanggan;
-|Pelaku UMKM|
-:Memilih pelanggan yang akan dikunjungi (dapat menambah baru, mencari);
-|Sistem|
-:Menampilkan ringkasan terpilih;
-|Pelaku UMKM|
-if (Minimal satu terpilih?) then (tidak)
-  |Sistem|
-  :Menampilkan pesan untuk memilih;
-  stop
-else (ya)
-  :Melanjutkan;
-  |Sistem|
-  :Menawarkan pilihan titik akhir (kembali ke awal atau lokasi lain);
+repeat
   |Pelaku UMKM|
-  :Menentukan titik akhir;
+  :Mencentang pelanggan
+  (dapat mencari atau menambah baru);
+  :Memilih Lanjut;
   |Sistem|
-  :Menampilkan ringkasan rencana;
-  |Pelaku UMKM|
-  while (Ingin mengubah setelah meninjau?) is (ya)
-    |Pelaku UMKM|
-    :Memilih bagian yang ingin diubah (titik awal, pelanggan, atau titik akhir);
-    |Sistem|
-    :Menampilkan pilihan untuk bagian yang dipilih;
-    |Pelaku UMKM|
-    :Menentukan nilai baru untuk bagian tersebut;
-    |Sistem|
-    :Memvalidasi pilihan dan memperbarui bagian terpilih pada draf aktif yang sama;
-    :Menampilkan ringkasan terbaru;
-    |Pelaku UMKM|
-  endwhile (tidak)
-  :Meminta optimasi rute;
-  |Sistem|
-  if (Rencana lengkap?) then (tidak)
-    :Menahan aksi optimasi;
-    stop
-  else (ya)
-    :Melanjutkan ke optimasi (UC28);
-    stop
-  endif
+  :Memeriksa jumlah pelanggan terpilih;
+repeat while (Terpilih 1-50 pelanggan?) is ([tidak])
+->[ya];
+:Menyimpan pilihan pada draf;
+:Menampilkan pilihan titik akhir;
+|Pelaku UMKM|
+if (Titik akhir?) then ([sama dengan titik awal])
+else ([lokasi lain])
+  :Memilih lokasi perangkat,
+  alamat tersimpan, atau peta;
 endif
+|Sistem|
+:Menetapkan titik akhir pada draf;
+:Menampilkan ringkasan rencana;
+|Pelaku UMKM|
+while (Ingin mengubah bagian rencana?) is ([ya])
+  :Memilih bagian yang diubah
+  dan menentukan nilai baru (UC26);
+  |Sistem|
+  :Memperbarui draf yang sama;
+  :Menampilkan ringkasan terbaru;
+  |Pelaku UMKM|
+endwhile ([tidak])
+:Memilih Optimasi Rute;
+|Sistem|
+if (Rencana lengkap?) then ([ya])
+  :Menjalankan optimasi rute (UC28);
+else ([tidak])
+  :Menunjukkan bagian yang
+  belum lengkap;
+endif
+stop
 @enduml
 ```
 
-### UC28 & UC29 — Optimasi Rute
+### UC28 dan UC29 — Mengoptimalkan Rute
 
 ```plantuml
 @startuml
-title UC28, UC29 - Optimasi Rute
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC28, UC29 - Mengoptimalkan Rute
+|Pelaku UMKM|
+|Sistem|
+|Layanan Peta|
 |Pelaku UMKM|
 start
-:Meminta optimasi rute;
+:Memilih Optimasi Rute;
 |Sistem|
-:Memvalidasi kelengkapan rencana;
-if (Tidak lengkap?) then (ya)
-  :Menampilkan pesan kekurangan data;
-  stop
-else (tidak)
-  :Memperoleh jarak jalan antar titik;
-  if (Ada titik tidak terhubung jalan?) then (ya)
-    :Menyampaikan informasi kegagalan secara jelas;
-    stop
-  else (tidak)
-    :Mencari urutan kunjungan terbaik yang ditemukan;
-     :Menyusun urutan lokasi kunjungan dan menghitung estimasi;
-    :Memperoleh garis rute untuk peta;
-    if (Garis rute tidak tersedia?) then (ya)
-      :Menyampaikan informasi kegagalan;
-      stop
-    else (tidak)
-    :Menyimpan hasil sebagai rencana akun atau riwayat tamu;
-    :Menampilkan hasil (UC30);
-      stop
-    endif
+:Mengirim koordinat titik awal,
+pelanggan, dan titik akhir;
+|Layanan Peta|
+:Menghitung matriks jarak
+dan durasi jalan;
+|Sistem|
+if (Matriks tersedia dan
+semua titik terhubung?) then ([ya])
+  :Menjalankan ACO untuk mencari
+  urutan kunjungan terbaik;
+  :Menyusun lokasi kunjungan berurutan;
+  |Layanan Peta|
+  :Menghitung garis rute
+  sesuai urutan;
+  |Sistem|
+  if (Garis rute tersedia?) then ([ya])
+    :Menghitung estimasi jarak,
+    durasi, BBM, dan biaya;
+    :Menyimpan rencana kunjungan
+    sebagai riwayat;
+    :Menampilkan hasil rute (UC30);
+  else ([tidak])
+    :Menampilkan pesan gagal
+    memperoleh rute;
   endif
+else ([tidak])
+  :Menampilkan pesan lokasi
+  tidak terhubung jalan;
 endif
+stop
 @enduml
 ```
 
-### UC30 & UC31 — Hasil dan Estimasi
+Pada mode akun, riwayat disimpan di server. Pada mode tamu, riwayat disimpan di perangkat. Jika optimasi gagal, tidak ada riwayat yang disimpan.
+
+### UC30 dan UC31 — Melihat Hasil dan Estimasi
 
 ```plantuml
 @startuml
-title UC30, UC31 - Hasil dan Estimasi
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC30, UC31 - Melihat Hasil dan Estimasi
 |Pelaku UMKM|
-start
-:Melihat hasil rute optimal;
 |Sistem|
-:Menampilkan peta dengan garis rute dan penanda bernomor;
-:Menampilkan daftar urutan dan estimasi (jarak, durasi, bahan bakar, biaya);
+start
+:Menampilkan peta dengan garis rute
+dan penanda bernomor;
+:Menampilkan urutan lokasi kunjungan;
+:Menghitung dan menampilkan estimasi
+jarak, durasi, BBM, dan biaya (UC31);
 |Pelaku UMKM|
-if (Ingin menyesuaikan kendaraan?) then (ya)
-  :Membuka pengaturan;
-  |Pelaku UMKM|
-  :Mengubah pengaturan dan memilih simpan;
-  :Kembali ke hasil;
+if (Ingin mengubah pengaturan kendaraan?) then ([ya])
+  :Mengubah konsumsi atau
+  harga BBM (UC18/UC19);
   |Sistem|
-  :Memperbarui estimasi pada tampilan hasil;
-  note right: Riwayat tersimpan tetap tidak berubah
-else (tidak)
+  :Menghitung ulang estimasi tampilan;
+  note right
+    Riwayat tersimpan
+    tidak berubah.
+  end note
+else ([tidak])
 endif
-if (Ingin navigasi atau menyalin?) then (ya)
-  |Pelaku UMKM|
-  if (Kebutuhan?) then (satu tujuan)
-     :Memilih satu lokasi kunjungan;
-    |Sistem|
-    :Membuka navigasi dari lokasi saat ini ke tujuan tersebut;
-    stop
-  else (rute bertahap)
-    |Pelaku UMKM|
-    :Memilih salin tautan rute;
-    |Sistem|
-    :Menyiapkan tautan yang mempertahankan semua lokasi kunjungan;
-    :Menyalin tautan rute bertahap;
-    if (Penyalinan berhasil?) then (ya)
-      :Menampilkan konfirmasi tautan telah disalin;
-      stop
-    else (tidak)
-      :Tidak menampilkan konfirmasi keberhasilan penyalinan;
-      stop
-    endif
-  endif
-else (tidak)
-  stop
+|Pelaku UMKM|
+if (Ingin membuka navigasi?) then ([ya])
+  :Membuka navigasi eksternal (UC32);
+else ([tidak])
 endif
+stop
 @enduml
 ```
 
-Pada detail riwayat, sistem juga menampilkan perkiraan waktu tiba per lokasi kunjungan sebagai nilai turunan dari waktu pembuatan dan akumulasi durasi segmen. Nilai tersebut bukan jadwal tersimpan atau janji kunjungan. Layanan navigasi eksternal dapat memilih jalan berbeda dari hasil optimasi.
-
-### UC33–UC35 — Riwayat
+### UC32 — Membuka Rute di Navigasi Eksternal
 
 ```plantuml
 @startuml
-title UC33-UC35 - Riwayat
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC32 - Membuka Rute di Navigasi Eksternal
+|Pelaku UMKM|
+|Sistem|
 |Pelaku UMKM|
 start
-:Membuka riwayat;
+:Memilih tombol navigasi pada hasil
+atau detail riwayat;
 |Sistem|
-if (Ada riwayat?) then (tidak)
-  :Menampilkan ajakan membuat rencana;
-  stop
-else (ya)
-  :Menampilkan daftar riwayat berkelompok per tanggal;
-  |Pelaku UMKM|
-  if (Aksi yang dipilih?) then (lihat detail)
-    :Memilih salah satu riwayat;
-    |Sistem|
-    :Menampilkan detail rencana tersimpan (urutan, estimasi, peta);
-    |Pelaku UMKM|
-    if (Menghapus dari detail?) then (ya)
-      :Memilih hapus pada riwayat terpilih;
-    else (tidak)
-      stop
-    endif
-  elseif (hapus dari daftar) then (hapus)
-    |Pelaku UMKM|
-    :Memilih hapus pada daftar;
-  else (selesai melihat)
-    stop
-  endif
+:Menampilkan panel navigasi
+berisi urutan lokasi;
+|Pelaku UMKM|
+if (Pilihan?) then ([satu tujuan - UC32a])
+  :Memilih lokasi kunjungan tujuan;
   |Sistem|
-  :Meminta konfirmasi penghapusan;
+  :Membuka Google Maps dari lokasi
+  saat ini menuju lokasi tersebut;
+else ([salin tautan - UC32b])
   |Pelaku UMKM|
-  if (Mengonfirmasi?) then (ya)
-    |Sistem|
-    :Menghapus riwayat yang dipilih;
-    stop
-  else (tidak)
-    :Membatalkan penghapusan;
-    stop
+  :Memilih Salin tautan rute;
+  |Sistem|
+  :Membagi urutan lokasi menjadi
+  bagian berisi maksimal 10 titik;
+  :Menyalin tautan Google Maps
+  tiap bagian ke papan klip;
+  if (Berhasil disalin?) then ([ya])
+    :Menampilkan konfirmasi;
+  else ([tidak])
   endif
 endif
+|Pelaku UMKM|
+stop
 @enduml
 ```
 
-Pada detail riwayat, bila suatu lokasi kunjungan pada salinan data tidak memiliki identitas pelanggan tertaut, tampilan dapat menandai bahwa informasi pelanggan tidak tersedia; salinan arsip tetap utuh. Perkiraan waktu tiba per lokasi kunjungan merupakan nilai turunan dari waktu pembuatan dan akumulasi durasi segmen, bukan jadwal tersimpan atau janji kunjungan.
+Google Maps dapat memilih jalan yang berbeda dari garis rute hasil optimasi.
+
+### UC33 — Melihat Riwayat
+
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC33 - Melihat Riwayat
+|Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
+start
+:Membuka menu Riwayat;
+|Sistem|
+:Memuat rencana tersimpan;
+if (Ada riwayat?) then ([ya])
+  :Menampilkan daftar riwayat
+  per tanggal;
+  |Pelaku UMKM|
+  while (Ingin mencari?) is ([ya])
+    :Mengetik kata kunci;
+    |Sistem|
+    :Menyaring daftar riwayat;
+    |Pelaku UMKM|
+  endwhile ([tidak])
+  if (Aksi berikutnya?) then ([lihat detail])
+    :Membuka detail riwayat (UC34);
+  else ([hapus])
+    :Menghapus riwayat (UC35);
+  endif
+else ([tidak])
+  |Sistem|
+  :Menampilkan ajakan
+  membuat rencana;
+endif
+|Sistem|
+stop
+@enduml
+```
+
+### UC34 — Melihat Detail Riwayat
+
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC34 - Melihat Detail Riwayat
+|Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
+start
+:Memilih satu riwayat;
+|Sistem|
+:Memuat rencana kunjungan
+dan lokasi kunjungannya;
+if (Rencana ditemukan?) then ([ya])
+  :Menampilkan peta dan
+  urutan lokasi kunjungan;
+  :Menampilkan estimasi tersimpan;
+  :Menghitung perkiraan waktu tiba
+  per lokasi;
+  |Pelaku UMKM|
+  if (Ingin membuka navigasi?) then ([ya])
+    :Membuka navigasi eksternal (UC32);
+  else ([tidak])
+  endif
+else ([tidak])
+  |Sistem|
+  :Menampilkan pesan dan
+  kembali ke daftar;
+endif
+|Sistem|
+stop
+@enduml
+```
+
+Perkiraan waktu tiba dihitung dari waktu pembuatan rencana ditambah akumulasi durasi segmen. Nilai ini bukan jadwal tersimpan. Bila data pelanggan asal sudah dihapus, lokasi tetap ditampilkan dari salinan dengan penanda bahwa data pelanggan tidak tersedia.
+
+### UC35 — Menghapus Riwayat
+
+```plantuml
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC35 - Menghapus Riwayat
+|Pelaku UMKM|
+|Sistem|
+|Pelaku UMKM|
+start
+:Memilih hapus pada satu atau
+beberapa riwayat;
+|Sistem|
+:Meminta konfirmasi;
+|Pelaku UMKM|
+if (Mengonfirmasi?) then ([ya])
+  |Sistem|
+  :Menghapus rencana beserta
+  lokasi kunjungannya;
+  :Menampilkan daftar riwayat terbaru;
+else ([tidak])
+  |Sistem|
+  :Membatalkan penghapusan;
+endif
+|Pelaku UMKM|
+stop
+@enduml
+```
+
+Penghapusan riwayat tidak mengubah data pelanggan maupun alamat tersimpan.

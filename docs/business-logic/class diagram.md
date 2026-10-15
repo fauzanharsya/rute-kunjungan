@@ -1,16 +1,24 @@
-# Diagram Kelas Domain Konseptual
+# Class Diagram
 
-Diagram ini menggambarkan konsep domain, bukan kelas implementasi. Atribut memakai visibilitas `-` dan operasi domain publik memakai `+`.
+Class diagram ini adalah model domain konseptual. Diagram menggambarkan kelas, atribut, operasi, dan hubungan antarkelas, bukan susunan kode sumber satu per satu, karena logika optimasi diimplementasikan secara fungsional-prosedural. Notasi mengikuti Dennis, Wixom, dan Tegarden: `-` menandai atribut privat, `+` menandai operasi publik, dan setiap asosiasi diberi nama serta multiplisitas.
 
 ```plantuml
 @startuml
-skinparam classAttributeIconSize 0
+skinparam monochrome true
 skinparam shadowing false
-title Diagram Kelas Domain Konseptual
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam nodesep 110
+skinparam ranksep 60
+hide circle
+title Class Diagram Konseptual - Aplikasi Rute Kunjungan
 
 class Pengguna {
   - nama
   - email
+  + siapkanProfil()
+  + ambilProfil()
+  + ubahProfil(nama)
 }
 
 class Pelanggan {
@@ -19,6 +27,12 @@ class Pelanggan {
   - telepon
   - catatan
   - koordinat
+  + ambilDaftar()
+  + ambil(id)
+  + tambah(data)
+  + ubah(data)
+  + hapus(id)
+  + cari(kataKunci)
 }
 
 class AlamatTersimpan {
@@ -26,29 +40,54 @@ class AlamatTersimpan {
   - kategori
   - alamat
   - koordinat
+  + ambilDaftar()
+  + ambil(id)
+  + tambah(data)
+  + ubah(data)
+  + hapus(id)
 }
 
 class PengaturanKendaraan {
-  - konsumsi
+  - konsumsiKmPerLiter
   - hargaPerLiter
-  - jenisBahanBakar
-  + aturKonsumsi()
-  + aturHarga()
+  - jenisBBM
+  + ambil()
+  + simpan(data)
+  + hitungEstimasi(jarak)
+}
+
+class DrafRencana {
+  - titikAwal
+  - titikAkhir
+  - modeTitikAkhir
+  - langkahSaatIni
+  + buat()
+  + tentukanTitikAwal(titik)
+  + pilihPelanggan(daftar)
+  + tentukanTitikAkhir(titik)
+  + periksaKelengkapan()
+  + memuatPelanggan(id)
 }
 
 class RencanaKunjungan {
-  - titikAwal
-  - titikAkhir
+  - waktuDibuat
+  - totalJarak
+  - totalDurasi
+  - estimasiBBM
+  - estimasiBiaya
+  - konsumsiSaatOptimasi
+  - hargaSaatOptimasi
+  - geometriRute
   - status
-  - pelangganTerpilih [0..*]
-  - lokasiKunjungan [0..*] : hanya setelah optimasi
-  - estimasi [0..1] : hanya setelah optimasi
-  + tentukanTitikAwal()
-  + pilihPelanggan()
-  + tentukanTitikAkhir()
+  + simpan(hasil)
+  + ambilDaftar()
+  + ambil(id)
+  + hapus(daftarId)
+  + hitungPerkiraanTiba()
+  + buatTautanNavigasi(tujuan)
 }
 
-class "Lokasi Kunjungan" as LokasiKunjungan {
+class LokasiKunjungan {
   - urutan
   - tipe
   - nama
@@ -58,43 +97,44 @@ class "Lokasi Kunjungan" as LokasiKunjungan {
   - durasiSegmen
 }
 
-class RiwayatRencana {
-  - waktuPembuatan
-  - urutanSalinan
-  - estimasiSalinan
-  - konsumsiBBMSaatOptimasi
-  - hargaBBMSaatOptimasi
-  - /perkiraanTibaPerLokasi : detail riwayat saja
-}
-
 class CatatanImporTamu {
-  - guestId
+  - idTamu
   - waktuImpor
+  - sidikJariData
   - ringkasanHasil
+  + periksa(idTamu)
+  + catat(hasil)
 }
 
-Pengguna "1" -- "0..*" Pelanggan : memiliki
-Pengguna "1" -- "0..*" AlamatTersimpan : menyimpan
-Pengguna "1" -- "0..1" PengaturanKendaraan : memiliki
-Pengguna "1" -- "0..*" RencanaKunjungan : menyusun
-Pengguna "1" -- "0..*" CatatanImporTamu : mencatat
-RencanaKunjungan "1" *-- "0..*" LokasiKunjungan : hasil optimasi
-RencanaKunjungan "1" -- "0..1" RiwayatRencana : diarsipkan sebagai salinan
-Pelanggan "0..1" -- "0..*" LokasiKunjungan : data disalin
+Pengguna "1" -up- "0..*" AlamatTersimpan : menyimpan >
+Pengguna "1" -up- "0..1" PengaturanKendaraan : mengatur >
+Pengguna "1" -up- "0..*" CatatanImporTamu : mencatat >
+Pengguna "1" -down- "0..*" Pelanggan : memiliki >
+Pengguna "1" -down- "0..1" DrafRencana : menyusun >
+Pengguna "1" -down- "0..*" RencanaKunjungan : memiliki >
 
-note right of RencanaKunjungan
-  Draf menyimpan pilihan pelanggan.
-  Lokasi kunjungan berurutan hanya terbentuk setelah optimasi.
-end note
-
-note right of RiwayatRencana
-  Estimasi dan urutan merupakan
-  salinan arsip. Perkiraan tiba
-  diturunkan dari waktu pembuatan
-  dan durasi segmen saat melihat
-  detail riwayat; bukan jadwal.
-end note
+Pelanggan "0..50" -right- "0..*" DrafRencana : < memilih
+DrafRencana "1" -right- "0..*" RencanaKunjungan : dioptimasi menjadi >
+RencanaKunjungan "1" *-down- "3..*" LokasiKunjungan : terdiri atas >
+Pelanggan "0..1" -down- "0..*" LokasiKunjungan : < disalin dari
 @enduml
 ```
 
-Relasi ke Pelanggan pada Lokasi Kunjungan bersifat konseptual: data pelanggan disalin agar penghapusan data master tidak mengubah salinan rencana yang telah diarsipkan. Riwayat menyimpan salinan estimasi dan pengaturan bahan bakar saat rencana dibuat sehingga perubahan pengaturan kendaraan tidak mengubah arsip. Tanda `-` berarti atribut privat, `+` berarti operasi domain publik, dan `/` menandai atribut turunan. Notasi ini menyajikan konsep domain, bukan rancangan kelas implementasi.
+## Penjelasan Kelas
+
+| Kelas | Peran |
+| --- | --- |
+| `Pengguna` | Pemilik data. Pada mode akun, identitas berasal dari layanan autentikasi; pada mode tamu, data dimiliki oleh perangkat. |
+| `Pelanggan` | Data master tujuan kunjungan beserta koordinatnya. |
+| `AlamatTersimpan` | Lokasi yang sering dipakai, seperti rumah, toko, atau gudang, untuk titik awal atau titik akhir. |
+| `PengaturanKendaraan` | Konsumsi dan harga BBM untuk menghitung estimasi. Paling banyak satu per pengguna; bila belum diisi, sistem memakai nilai bawaan. |
+| `DrafRencana` | Rencana yang sedang disusun pada langkah 1–4: titik awal, pelanggan terpilih (1–50), titik akhir, dan langkah terakhir yang dicapai. Draf disimpan sementara di perangkat dan tidak masuk basis data. |
+| `RencanaKunjungan` | Hasil optimasi yang disimpan dan ditampilkan sebagai riwayat. Kelas ini menyimpan salinan konsumsi dan harga BBM saat optimasi sehingga perubahan pengaturan tidak mengubah riwayat. |
+| `LokasiKunjungan` | Urutan lokasi dalam satu rencana: titik awal, pelanggan, dan titik akhir, sehingga minimal tiga lokasi. Nama, alamat, dan koordinat disalin agar riwayat tetap utuh walaupun pelanggan diubah atau dihapus. |
+| `CatatanImporTamu` | Catatan penyalinan data tamu ke akun agar data yang sama tidak disalin dua kali. |
+
+## Penjelasan Hubungan
+
+- `RencanaKunjungan` dan `LokasiKunjungan` dihubungkan dengan **komposisi** karena lokasi kunjungan tidak memiliki arti tanpa rencananya dan ikut terhapus bersama rencana.
+- Hubungan `LokasiKunjungan` ke `Pelanggan` bersifat opsional (`0..1`). Lokasi titik awal dan titik akhir tidak merujuk pelanggan, dan rujukan pelanggan dapat hilang bila data pelanggan dihapus.
+- `DrafRencana` memilih paling banyak 50 pelanggan. Satu draf dapat dioptimasi lebih dari sekali, dan setiap optimasi yang berhasil menghasilkan satu `RencanaKunjungan` baru.

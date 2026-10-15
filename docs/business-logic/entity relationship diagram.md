@@ -1,104 +1,128 @@
 # Entity Relationship Diagram (ERD)
 
-ERD ini menggambarkan data akun yang disimpan. Draf perencanaan dikelola terpisah. Rencana hasil optimasi disimpan bersama urutan lokasi kunjungannya.
+ERD menggambarkan data akun yang disimpan di basis data PostgreSQL. Notasi yang digunakan adalah *crow's foot*: `||` berarti tepat satu, `o|` berarti nol atau satu, dan `o{` berarti nol atau banyak. Nama tabel fisik ditulis di bawah nama entitas. Draf rencana dan data mode tamu tidak masuk basis data karena disimpan di perangkat.
 
 ```plantuml
 @startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
 skinparam linetype ortho
-title ERD — Data Esensial Rute Kunjungan
+skinparam nodesep 130
+skinparam ranksep 70
+hide circle
+title ERD - Aplikasi Rute Kunjungan
 
-entity "Pengguna" as Pengguna {
+entity "Pengguna\n<size:10>user_profiles</size>" as Pengguna {
   * id <<PK>>
   --
-  nama
-  email
+  * nama
+  * email
+  * waktuDibuat
 }
 
-entity "Pelanggan" as Pelanggan {
+entity "Pelanggan\n<size:10>customers</size>" as Pelanggan {
   * id <<PK>>
   --
-  * userId <<FK>>
-  nama
-  alamat
+  * idPengguna <<FK>>
+  * nama
+  * alamat
   telepon
   catatan
-  koordinat
+  * latitude
+  * longitude
 }
 
-entity "Alamat Tersimpan" as Alamat {
+entity "Alamat Tersimpan\n<size:10>saved_addresses</size>" as Alamat {
   * id <<PK>>
   --
-  * userId <<FK>>
-  label
+  * idPengguna <<FK>>
+  * label
   kategori
-  alamat
-  koordinat
+  * alamat
+  * latitude
+  * longitude
 }
 
-entity "Pengaturan Kendaraan" as Pengaturan {
+entity "Pengaturan Kendaraan\n<size:10>vehicle_fuel_settings</size>" as Pengaturan {
   * id <<PK>>
   --
-  * userId <<FK, unik per pengguna>>
-  konsumsi
-  hargaPerLiter
-  jenisBahanBakar
+  * idPengguna <<FK, unik>>
+  * konsumsiKmPerLiter
+  * hargaPerLiter
+  jenisBBM
 }
 
-entity "Rencana Kunjungan" as Rencana {
+entity "Rencana Kunjungan\n<size:10>route_plans</size>" as Rencana {
   * id <<PK>>
   --
-  * userId <<FK>>
-  waktuBuat
-  titikAwal
-  titikAkhir
-  totalJarak
-  totalDurasi
+  * idPengguna <<FK>>
+  * waktuDibuat
+  * titikAwal (label, alamat, koordinat)
+  * titikAkhir (label, alamat, koordinat)
+  * totalJarak
+  * totalDurasi
+  * estimasiBBM
+  * estimasiBiaya
+  * konsumsiSaatOptimasi
+  * hargaSaatOptimasi
   geometriRute
-  konsumsiSnapshot
-  hargaPerLiterSnapshot
-  estimasiBBM
-  estimasiBiaya
-  status
+  * status
 }
 
-entity "Lokasi Kunjungan" as Lokasi {
+entity "Lokasi Kunjungan\n<size:10>route_stop_snapshots</size>" as Lokasi {
   * id <<PK>>
   --
-  * routePlanId <<FK>>
-  urutan
-  tipe
-  nama
-  alamat
-  koordinat
+  * idRencana <<FK>>
+  * urutan
+  * tipe
+  idPelanggan
+  * nama
+  * alamat
+  * latitude
+  * longitude
   jarakSegmen
   durasiSegmen
-  referensiPelanggan (opsional, bukan FK)
 }
 
-entity "Catatan Impor Tamu" as Impor {
+entity "Catatan Impor Tamu\n<size:10>guest_import_receipts</size>" as Impor {
   * id <<PK>>
   --
-  * userId <<FK>>
-  guestId
-  waktuImpor
-  ringkasanHasil
+  * idPengguna <<FK>>
+  * idTamu
+  * sidikJariData
+  * ringkasanHasil
+  * waktuImpor
 }
 
-Pengguna ||--o{ Pelanggan
-Pengguna ||--o{ Alamat
-Pengguna ||--o| Pengaturan
-Pengguna ||--o{ Rencana
-Pengguna ||--o{ Impor
-Rencana ||--o{ Lokasi
+Alamat }o-down-|| Pengguna : menyimpan
+Pengaturan |o-down-|| Pengguna : mengatur
+Pengguna ||-left-o{ Pelanggan : memiliki
+Pengguna ||-right-o{ Impor : mencatat
+Pengguna ||-down-o{ Rencana : memiliki
+Rencana ||-right-o{ Lokasi : terdiri atas
 
 legend right
   PK = kunci primer
   FK = kunci asing
-  * = wajib
+  * = wajib diisi
 endlegend
 @enduml
 ```
 
-Identitas pengguna berasal dari layanan autentikasi; tidak ada relasi FK ke tabel autentikasi. `referensiPelanggan` pada Lokasi Kunjungan adalah salinan identitas opsional, bukan FK; data arsip tetap utuh jika Pelanggan dihapus. Rencana hasil optimasi memiliki urutan lokasi kunjungan yang mencakup titik awal, pelanggan, dan titik akhir. Catatan penyalinan data tamu unik untuk kombinasi pengguna dan identitas tamu agar penyalinan yang sama tidak diulang. Data tamu yang disalin atas persetujuan tetap ada di perangkat; draf aktif tidak disalin dan pengaturan akun yang sudah ada dipertahankan.
+## Penjelasan Entitas
 
-Hubungan Pengaturan Kendaraan dengan Pengguna bersifat opsional satu-per-pengguna. Geometri, lokasi kunjungan, estimasi, serta salinan konsumsi dan harga bahan bakar saat optimasi merupakan bagian dari rencana hasil. Perubahan pengaturan kendaraan tidak mengubah arsip.
+1. **Pengguna** menyimpan profil akun. Identitas dan kata sandi dikelola layanan autentikasi, sehingga basis data aplikasi tidak menyimpan kata sandi.
+2. **Pelanggan** menyimpan data master tujuan kunjungan milik pengguna. Telepon dan catatan bersifat opsional.
+3. **Alamat Tersimpan** menyimpan lokasi yang sering dipakai, seperti rumah, toko, atau gudang. Kategori bersifat opsional.
+4. **Pengaturan Kendaraan** menyimpan konsumsi dan harga BBM. Kunci asing `idPengguna` bersifat unik sehingga setiap pengguna memiliki paling banyak satu pengaturan. Konsumsi harus lebih dari nol, sedangkan harga boleh nol.
+5. **Rencana Kunjungan** menyimpan hasil optimasi yang tampil sebagai riwayat: titik awal dan titik akhir, total jarak dan durasi, estimasi BBM dan biaya, salinan pengaturan BBM saat optimasi, serta geometri rute. Status menandakan bahwa hasil sudah tersimpan, bukan bahwa kunjungan sudah dilakukan.
+6. **Lokasi Kunjungan** menyimpan urutan lokasi dalam satu rencana, termasuk titik awal, pelanggan, dan titik akhir, beserta jarak dan durasi dari lokasi sebelumnya. `idPelanggan` hanya rujukan opsional, bukan kunci asing, sehingga riwayat tetap utuh walaupun pelanggan dihapus.
+7. **Catatan Impor Tamu** mencatat penyalinan data tamu ke akun. Kombinasi `idPengguna` dan `idTamu` bersifat unik, dan sidik jari data dipakai untuk mengenali perubahan data tamu sejak penyalinan sebelumnya.
+
+## Penjelasan Relasi
+
+- Satu pengguna memiliki nol atau banyak pelanggan, alamat tersimpan, rencana kunjungan, dan catatan impor, serta nol atau satu pengaturan kendaraan.
+- Satu rencana kunjungan terdiri atas banyak lokasi kunjungan. Bila rencana dihapus, lokasi kunjungannya ikut terhapus.
+- Bila akun pengguna dihapus, seluruh data milik pengguna ikut terhapus.
+- Perubahan data pelanggan, alamat tersimpan, atau pengaturan kendaraan tidak mengubah rencana yang sudah tersimpan, karena data yang dibutuhkan telah disalin ke rencana.
