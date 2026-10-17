@@ -923,7 +923,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Type:** External
 - **Relationships:**
   - Association: —
-  - Include: di-include oleh UC30
+  - Include: di-include oleh UC30 dan UC34
   - Extend: —
   - Generalization: —
 - **Normal Flow of Events:**
@@ -1059,12 +1059,12 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Type:** External
 - **Relationships:**
   - Association: Pelaku UMKM
-  - Include: —
+  - Include: UC31 Menampilkan Estimasi
   - Extend: diperluas oleh UC32
   - Generalization: —
 - **Normal Flow of Events:**
   1. Sistem memuat rencana kunjungan terpilih beserta lokasi kunjungannya.
-  2. Sistem menampilkan peta, urutan lokasi, dan estimasi tersimpan.
+  2. Sistem menampilkan peta dan urutan lokasi, lalu menjalankan UC31 untuk menampilkan estimasi tersimpan.
   3. Sistem menampilkan perkiraan waktu tiba per lokasi, dihitung dari waktu pembuatan ditambah akumulasi durasi segmen. Nilai ini bukan jadwal tersimpan.
 - **Subflows:**
   - S-1: pelaku membuka navigasi eksternal (UC32).

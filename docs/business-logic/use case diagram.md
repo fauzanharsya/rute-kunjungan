@@ -305,8 +305,9 @@ Pelaku -- UC34
 Pelaku -- UC35
 
 UC30 ..> UC31 : <<include>>
-UC30 <.. UC32 : <<extend>>
-UC34 <.. UC32 : <<extend>>
+UC34 ..> UC31 : <<include>>
+UC30 <... UC32 : <<extend>>
+UC34 <... UC32 : <<extend>>
 UC32 <.. UC32b : <<extend>>
 UC32 <.. UC32a : <<extend>>
 @enduml
@@ -316,7 +317,7 @@ UC32 <.. UC32a : <<extend>>
 
 - **Pelaku UMKM** adalah aktor utama yang memulai setiap use case.
 - **Layanan Peta** adalah aktor pendukung eksternal. Aktor ini mendukung `UC17 Menentukan Lokasi di Peta` (pencarian alamat dan perkiraan alamat dari titik) serta `UC29 Memperoleh Data Jarak dan Durasi Jalan`. `UC17` yang sama digunakan pada Grup B1, B2, dan C1a.
-- **`<<include>>`** dipakai bila use case dasar selalu menjalankan use case lain: `UC8` dan `UC14` selalu menentukan lokasi di peta, `UC27` selalu berlanjut ke `UC28`, `UC28` selalu memperoleh data jarak (`UC29`), dan `UC30` selalu menampilkan estimasi (`UC31`).
+- **`<<include>>`** dipakai bila use case dasar selalu menjalankan use case lain: `UC8` dan `UC14` selalu menentukan lokasi di peta, `UC27` selalu berlanjut ke `UC28`, `UC28` selalu memperoleh data jarak (`UC29`), serta `UC30` dan `UC34` selalu menampilkan estimasi (`UC31`).
 - **`<<extend>>`** dipakai bila use case hanya berjalan pada kondisi tertentu:
   - `UC5` bila ada data tamu dan pelaku setuju.
   - `UC17` pada `UC9`, `UC15`, `UC22`, dan `UC25` bila pelaku memilih peta.
