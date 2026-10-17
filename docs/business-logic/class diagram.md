@@ -110,13 +110,10 @@ Pengguna "1" -up- "0..*" AlamatTersimpan : menyimpan >
 Pengguna "1" -up- "0..1" PengaturanKendaraan : mengatur >
 Pengguna "1" -up- "0..*" CatatanImporTamu : mencatat >
 Pengguna "1" -down- "0..*" Pelanggan : memiliki >
-Pengguna "1" -down- "0..1" DrafRencana : menyusun >
 Pengguna "1" -down- "0..*" RencanaKunjungan : memiliki >
 
-Pelanggan "0..50" -right- "0..*" DrafRencana : < memilih
-DrafRencana "1" -right- "0..*" RencanaKunjungan : dioptimasi menjadi >
+Pelanggan "0..50" -down- "0..*" DrafRencana : < memilih
 RencanaKunjungan "1" *-down- "3..*" LokasiKunjungan : terdiri atas >
-Pelanggan "0..1" -down- "0..*" LokasiKunjungan : < disalin dari
 @enduml
 ```
 
@@ -135,6 +132,8 @@ Pelanggan "0..1" -down- "0..*" LokasiKunjungan : < disalin dari
 
 ## Penjelasan Hubungan
 
+- Diagram dirancang tanpa ketergantungan melingkar (*cyclic dependency*). Setiap kelas terhubung ke `Pengguna` melalui tepat satu jalur asosiasi, sehingga tidak ada asosiasi yang membentuk lingkaran tertutup.
 - `RencanaKunjungan` dan `LokasiKunjungan` dihubungkan dengan **komposisi** karena lokasi kunjungan tidak memiliki arti tanpa rencananya dan ikut terhapus bersama rencana.
-- Hubungan `LokasiKunjungan` ke `Pelanggan` bersifat opsional (`0..1`). Lokasi titik awal dan titik akhir tidak merujuk pelanggan, dan rujukan pelanggan dapat hilang bila data pelanggan dihapus.
-- `DrafRencana` memilih paling banyak 50 pelanggan. Satu draf dapat dioptimasi lebih dari sekali, dan setiap optimasi yang berhasil menghasilkan satu `RencanaKunjungan` baru.
+- `DrafRencana` memilih paling banyak 50 pelanggan. Draf tidak dihubungkan langsung ke `Pengguna` karena draf hanya disimpan sementara di perangkat, sehingga kepemilikannya mengikuti pelanggan yang dipilih.
+- Perubahan `DrafRencana` menjadi `RencanaKunjungan` adalah proses optimasi, bukan hubungan data, sehingga digambarkan pada *sequence diagram* melalui `:Layanan Optimasi`. Setiap optimasi yang berhasil menghasilkan satu `RencanaKunjungan` baru.
+- `LokasiKunjungan` tidak dihubungkan ke `Pelanggan` karena nama, alamat, dan koordinat pelanggan **disalin** ke lokasi saat rencana disimpan. Dengan begitu, riwayat tetap utuh walaupun data pelanggan diubah atau dihapus.
