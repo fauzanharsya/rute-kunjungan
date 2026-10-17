@@ -379,7 +379,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Stakeholders and Interests:**
   - Pelaku UMKM: ingin meninjau alamat yang sering dipakai, seperti rumah, toko, atau gudang.
   - Sistem: perlu menyediakan alamat yang dapat dipakai sebagai titik awal atau titik akhir.
-- **Brief Description:** Use case ini menjelaskan peninjauan daftar alamat tersimpan sebagai titik masuk untuk menambah, mengubah, dan menghapus alamat.
+- **Brief Description:** Use case ini menjelaskan peninjauan daftar alamat tersimpan sebagai titik masuk untuk mencari, menambah, mengubah, dan menghapus alamat.
 - **Trigger:** Pelaku membuka menu Alamat Tersimpan dari Profil.
 - **Type:** External
 - **Relationships:**
@@ -390,13 +390,16 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Normal Flow of Events:**
   1. Sistem memuat alamat tersimpan.
   2. Sistem menampilkan daftar berisi label dan alamat.
-  3. Sistem menyediakan tombol tambah alamat.
+  3. Sistem menyediakan kolom pencarian dan tombol tambah alamat.
 - **Subflows:**
   - S-1: pelaku memilih tambah alamat (UC14).
   - S-2: pelaku membuka detail alamat lalu memilih ubah (UC15) atau hapus (UC16).
+  - S-3 Mencari alamat: pelaku mengetik kata kunci. Sistem langsung menyaring daftar berdasarkan label, kategori, atau alamat.
 - **Alternate/Exceptional Flows:**
-  - 2a. Belum ada alamat: sistem menampilkan ajakan menambah alamat.
   - 1a. Data akun gagal dimuat: sistem menampilkan pesan dan tombol coba lagi.
+  - 2a. Belum ada alamat: sistem menampilkan ajakan menambah alamat.
+  - S-3a. Tidak ada alamat yang cocok: sistem menampilkan informasi alamat tidak ditemukan.
+  - S-3b. Kata kunci dikosongkan: sistem menampilkan kembali seluruh daftar.
 
 ### UC14 — Menambah Alamat Tersimpan
 
@@ -687,11 +690,12 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - Extend: memperluas UC22
   - Generalization: —
 - **Normal Flow of Events:**
-  1. Sistem menampilkan daftar alamat tersimpan.
+  1. Sistem menampilkan daftar alamat tersimpan beserta kolom pencarian.
   2. Pelaku memilih salah satu alamat.
   3. Sistem menetapkan alamat tersebut sebagai titik awal pada draf.
 - **Subflows:**
   - S-1 Pilih cepat: pelaku memilih alamat langsung dari daftar singkat pada halaman titik awal (langsung ke langkah 3).
+  - S-2 Mencari alamat: pada langkah 1 pelaku mengetik kata kunci. Sistem menyaring daftar berdasarkan label atau alamat (kembali ke langkah 2).
 - **Alternate/Exceptional Flows:**
   - 1a. Belum ada alamat tersimpan: pelaku dapat menambah alamat (UC14) atau memilih cara lain.
   - 2a. Pelaku membatalkan: titik awal tidak berubah.
@@ -753,7 +757,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   3. Sistem menetapkan titik awal sebagai titik akhir pada draf.
   4. Pelaku memilih "Lanjut" ke peninjauan rencana (UC27).
 - **Subflows:**
-  - S-1 Lokasi lain: pada langkah 2 pelaku memilih lokasi perangkat, alamat tersimpan, atau peta (UC17). Sistem menetapkan lokasi terpilih sebagai titik akhir (kembali ke langkah 4).
+  - S-1 Lokasi lain: pada langkah 2 pelaku memilih lokasi perangkat, alamat tersimpan (dapat dicari berdasarkan label atau alamat), atau peta (UC17). Sistem menetapkan lokasi terpilih sebagai titik akhir (kembali ke langkah 4).
 - **Alternate/Exceptional Flows:**
   - S-1a. Izin lokasi ditolak: sistem meminta pelaku memilih cara lain.
 
