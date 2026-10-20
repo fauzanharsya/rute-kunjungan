@@ -1,59 +1,71 @@
 # Use Case Diagram
 
-Use case diagram disajikan dalam satu diagram ikhtisar dan beberapa diagram rinci per kelompok fungsi agar setiap gambar tetap mudah dibaca. Notasi mengikuti Dennis, Wixom, dan Tegarden: aktor dihubungkan ke use case dengan garis asosiasi tanpa panah, `<<include>>` menunjuk ke use case yang selalu dijalankan, dan `<<extend>>` menunjuk dari use case opsional ke use case dasar yang diperluasnya.
+Sistem memiliki lebih dari sembilan use case. Sesuai Dennis, Wixom, dan Tegarden (2015, hlm. 127), use case dikelompokkan ke dalam *package* agar diagram mudah dibaca dan kompleksitas model tetap wajar. Diagram ikhtisar menampilkan batas sistem dan *package* dengan simbol map bertab (Dennis dkk., 2015, hlm. 262). Setiap *package* kemudian dirinci dalam diagram tersendiri yang memuat aktor beserta asosiasinya (Dennis dkk., 2015, hlm. 265, diadaptasi dari Ambler, 2005), dan setiap diagram rinci berisi paling banyak sembilan use case. Notasi mengikuti Dennis, Wixom, dan Tegarden: aktor dihubungkan ke use case dengan garis asosiasi tanpa panah, `<<include>>` menunjuk ke use case yang selalu dijalankan, dan `<<extend>>` menunjuk dari use case opsional ke use case dasar yang diperluasnya.
 
 ## Peta Cakupan
 
-| Diagram | Use case |
-| --- | --- |
-| Ikhtisar | Batas sistem dan lima kelompok fungsi |
-| Grup A — Akses | UC1–UC6 |
-| Grup B1 — Pelanggan | UC7–UC12, UC17 |
-| Grup B2 — Alamat Tersimpan | UC13–UC17 |
-| Grup B3 — Profil dan Pengaturan | UC18–UC21 |
-| Grup C — Inti Pembuatan Rute | UC22, UC24, UC25, UC27, UC30 |
-| Rincian C1a — Titik Awal dan Titik Akhir | UC17, UC22, UC23, UC25 |
-| Rincian C1b — Pelanggan, Peninjauan, dan Optimasi | UC24, UC26–UC29 |
-| Grup C2 — Hasil, Navigasi, dan Riwayat | UC30–UC35, UC32a, UC32b |
+| Diagram | Package di ikhtisar | Use case |
+| --- | --- | --- |
+| Ikhtisar | — | Batas sistem dan enam *package* |
+| Grup A — Akses | A | UC1–UC6 |
+| Grup B1 — Pelanggan | B1 | UC7–UC12, UC17 |
+| Grup B2 — Alamat Tersimpan | B2 | UC13–UC17 |
+| Grup B3 — Profil dan Pengaturan | B3 | UC18–UC21 |
+| Grup C — Inti Pembuatan Rute | ringkasan C1 dan C2 | UC22, UC24, UC25, UC27, UC30 |
+| Rincian C1a — Titik Awal dan Titik Akhir | C1 | UC17, UC22, UC23, UC25 |
+| Rincian C1b — Pelanggan, Peninjauan, dan Optimasi | C1 | UC24, UC26–UC29 |
+| Grup C2 — Hasil, Navigasi, dan Riwayat | C2 | UC30–UC35, UC32a, UC32b |
 
 Aktor utama adalah `Pelaku UMKM`. Aktor pendukung adalah `Layanan Peta`, yaitu layanan eksternal untuk pencarian alamat dan perhitungan jarak jalan.
 
-### Ikhtisar — Batas Sistem dan Kelompok Fungsi
+### Ikhtisar — Batas Sistem dan Package
 
 ```plantuml
 @startuml
 left to right direction
 skinparam monochrome true
 skinparam shadowing false
-skinparam packageStyle rectangle
+skinparam packageStyle folder
 skinparam defaultFontName Arial
 
 actor "Pelaku UMKM" as Pelaku
 actor "Layanan Peta" as Peta
 
 rectangle "Aplikasi Rute Kunjungan" {
-  package "Hasil, Navigasi, dan Riwayat\n(UC30–UC35)" as PkgRiwayat {
+  package "C2. Hasil, Navigasi, dan Riwayat" as PkgC2 {
+    label "UC30–UC35" as LC2
   }
-  package "Pembuatan Rute Kunjungan\n(UC22–UC29)" as PkgRencana {
+  package "C1. Pembuatan Rute Kunjungan" as PkgC1 {
+    label "UC22–UC29, UC17" as LC1
   }
-  package "Profil dan Pengaturan\n(UC18–UC21)" as PkgProfil {
+  package "B3. Profil dan Pengaturan" as PkgB3 {
+    label "UC18–UC21" as LB3
   }
-  package "Data Master\n(UC7–UC17)" as PkgMaster {
+  package "B2. Alamat Tersimpan" as PkgB2 {
+    label "UC13–UC17" as LB2
   }
-  package "Akses\n(UC1–UC6)" as PkgAkses {
+  package "B1. Pelanggan" as PkgB1 {
+    label "UC7–UC12, UC17" as LB1
+  }
+  package "A. Akses" as PkgA {
+    label "UC1–UC6" as LA
   }
 }
 
-Pelaku -- PkgAkses
-Pelaku -- PkgMaster
-Pelaku -- PkgProfil
-Pelaku -- PkgRencana
-Pelaku -- PkgRiwayat
+Pelaku -- PkgA
+Pelaku -- PkgB1
+Pelaku -- PkgB2
+Pelaku -- PkgB3
+Pelaku -- PkgC1
+Pelaku -- PkgC2
 
-PkgMaster -- Peta
-PkgRencana -- Peta
+PkgB1 -- Peta
+PkgB2 -- Peta
+PkgC1 -- Peta
 @enduml
 ```
+
+Setiap *package* diberi kode yang sama dengan judul diagram rincinya. Package `C1` dirinci dalam dua diagram (`C1a` dan `C1b`), sedangkan diagram `Grup C` merangkum lima tujuan inti yang melintasi package `C1` dan `C2`. Garis dari aktor ke *package* berarti aktor terlibat dengan use case di dalam *package* tersebut. Asosiasi ke setiap use case digambarkan pada diagram rinci.
 
 ### Grup A — Akses
 
