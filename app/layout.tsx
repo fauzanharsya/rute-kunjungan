@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
 import { AuthUiCoordinator } from "@/components/auth/AuthUiCoordinator";
@@ -46,6 +47,7 @@ export default function RootLayout({
           <PwaServiceWorkerRegistration />
           <PwaInstallPrompt />
         </AuthSessionProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
