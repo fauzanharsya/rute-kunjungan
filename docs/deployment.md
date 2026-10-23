@@ -2096,7 +2096,7 @@ Artinya:
 - Hanya `main`, `dev-1`, dan `dev-2` yang di-build dan di-deploy.
 - Semua branch lain (pola `**`) di-skip, sehingga push ke branch fitur tidak memicu preview otomatis.
 
-Presedensi aturan bersifat **OR**: jika sebuah branch cocok dengan beberapa aturan dan minimal satu aturan bernilai `true`, maka deployment terjadi. Sebagai contoh, `dev-1` cocok dengan pola `**` (bernilai `false`) sekaligus aturan `"dev-1": true`; karena ada satu nilai `true`, `dev-1` tetap di-deploy.
+Presedensi aturan bersifat **OR**: jika sebuah branch cocok dengan beberapa aturan dan minimal satu aturan bernilai `true`, maka deployment terjadi. Sebagai contoh, `dev-1` cocok dengan pola `**` (bernilai `false`) sekaligus aturan `"dev-1": true`. Karena ada satu nilai `true`, `dev-1` tetap di-deploy.
 
 ## 45.2 Fungsi `dev-1` dan `dev-2`
 

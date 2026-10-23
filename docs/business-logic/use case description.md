@@ -1,203 +1,1109 @@
 #### 3.3.2.3 Use Case Description
 
-Use case description merupakan dokumen yang digunakan untuk mendeskripsikan secara lebih rinci berbagai aspek dari setiap use case secara individual. Menurut Dennis, Wixom, dan Tegarden [(2020)](https://www.zotero.org/google-docs/?CcPc7h), use case description memuat seluruh informasi yang dibutuhkan untuk mendokumentasikan fungsionalitas dari sebuah proses bisnis dan digunakan sebagai landasan untuk membangun model struktural dan perilaku (behavioral) sistem ke depannya. Meskipun deskripsi ini menyimpan seluruh informasi perancangan yang krusial, use case description sengaja diekspresikan dalam bahasa dan format yang kurang formal agar lebih sederhana dan mudah dipahami oleh pengguna akhir (_end user_).
-
-Dennis et al. (2020) juga menjelaskan bahwa sebuah use case description pada dasarnya dibangun oleh tiga bagian utama, yaitu informasi tinjauan umum (overview information), hubungan (relationships), dan alur kejadian (flow of events) yang merincikan alur normal, subflow, dan alur alternatif. Ketiga bagian ini digunakan sebagai dasar untuk memodelkan seluruh skenario interaksi pengguna dengan aplikasi pengoptimal rute yang dikembangkan. Berikut adalah penjabaran detail dari masing-masing use case yang terdapat pada sistem dengan format use case description dari buku Dennis et al. Systems Analysis and Design An Object-Oriented Approach with UML [(2020)](https://www.zotero.org/google-docs/?6JRPZ1):
-
-1\. Use Case Description UC1: Gunakan sebagai Tamu (Guest Mode)
-
-**Tabel 3.12 Use Case Description UC1: Gunakan sebagai Tamu (Guest Mode)**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Gunakan sebagai Tamu (Guest Mode)</p></th><th colspan="2"><p>ID: UC1</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin langsung menggunakan fitur optimasi rute tanpa harus melalui proses registrasi atau login terlebih dahulu.</li><li>Sistem: Perlu memastikan User memahami bahwa data yang dibuat tidak akan tersimpan permanen di <em>server </em>dan hanya ada di perangkat saat ini.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User memilih untuk mengakses aplikasi tanpa akun. Sistem akan mengizinkan akses penuh ke fitur, namun semua data yang dibuat (pelanggan, alamat, rute, riwayat) hanya akan disimpan secara lokal di memori browser perangkat (localStorage).</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Gunakan sebagai Tamu" pada Welcome Screen.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User membuka aplikasi web dan berada di Welcome Screen.</li><li>Sistem mendeteksi bahwa User belum memiliki sesi login aktif.</li><li>User memilih opsi "Gunakan sebagai Tamu".</li><li>Sistem menampilkan pop-up informasi mengenai batasan mode Tamu: "Mode Tamu aktif. Data Anda hanya tersimpan di browser perangkat ini dan tidak bisa diakses di perangkat lain. Gunakan akun untuk menyimpan data secara permanen."</li><li>User mengklik tombol "Lanjutkan" atau "Mengerti" pada pop-up.</li><li>Sistem membuat sesi sementara (Guest Session).</li><li>Sistem mengarahkan User ke halaman Beranda (Home).</li><li>Sistem mengatur semua operasi Create, Read, Update, dan Delete (CRUD) selanjutnya agar mengarah ke localStorage browser, bukan ke <em>server </em>Database.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Membatalkan Mode Tamu</li></ul><ol><li>Pada langkah 5 di Normal Flow, User mengklik tombol "Batal" atau menutup pop-up peringatan.</li><li>Sistem membatalkan pembuatan sesi Tamu.</li><li>User tetap berada di Welcome Screen untuk memilih Login atau Register.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Browser Tidak Mendukung localStorage (Misal: Incognito Mode Strict)</li></ul><ol><li>Pada langkah 6 di Normal Flow, sistem mencoba mengakses localStorage namun gagal (misal: User membuka aplikasi di mode Incognito/Private yang memblokir storage).</li><li>Sistem membatalkan pembuatan sesi Tamu.</li><li>Sistem menampilkan pesan error: "Browser Anda tidak mendukung penyimpanan lokal. Harap nonaktifkan mode Incognito atau gunakan browser lain, atau silakan Login/Register."</li></ol><ul><li>E-2: Penyimpanan Lokal Penuh (Quota Exceeded)</li></ul><ol><li>Saat User sedang berada di mode Tamu dan melakukan operasi penyimpanan data (misal: menambah pelanggan atau menyimpan rute di riwayat), kapasitas localStorage browser telah mencapai batas maksimal (umumnya 5MB).</li><li>Sistem gagal menyimpan data baru ke localStorage.</li><li>Sistem menampilkan pesan peringatan di layar: "Penyimpanan lokal perangkat penuh. Hapus beberapa riwayat lama atau Login agar data tersimpan di <em>server</em>."</li></ol></td></tr></tbody></table></div>
-
-2\. Use Case Description UC2: Register Akun
-
-**Tabel 3.13 Use Case Description UC2: Register Akun**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Register Akun</p></th><th colspan="2"><p>ID: UC2</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin membuat akun agar data pelanggan, alamat, dan riwayat rute tersimpan secara permanen di <em>server </em>dan dapat diakses dari perangkat lain.</li><li>Sistem: Perlu memvalidasi data User baru untuk mencegah duplikasi email dan menyimpan kredensial dengan aman di Database.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pembuatan akun baru oleh User. Akun ini akan menjadi identitas digital User untuk mengakses penyimpanan data berbasis <em>server </em>(Database), menggantikan penyimpanan lokal (localStorage).</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Daftar Sekarang" pada halaman Login atau Welcome Screen.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memilih opsi "Register" di aplikasi.</li><li>Sistem menampilkan halaman Daftar Akun Baru yang berisi formulir pendaftaran.</li><li>User mengisi Nama Lengkap.</li><li>User mengisi Email.</li><li>User mengisi Kata Sandi (memenuhi syarat minimal 8 karakter).</li><li>User mengisi Konfirmasi Kata Sandi.</li><li>User mencentang checkbox "Saya setuju dengan Syarat &amp; Ketentuan dan Kebijakan Privasi".</li><li>User mengklik tombol "Daftar".</li><li>Sistem memvalidasi format input (memastikan kolom wajib terisi, format email valid, kata sandi minimal 8 karakter, dan konfirmasi kata sandi cocok).</li><li>Sistem memeriksa ke database (PostgreSQL) apakah alamat email yang didaftarkan sudah pernah digunakan atau belum.</li><li>Jika email belum terdaftar, sistem mengenkripsi kata sandi (hashing) untuk keamanan.</li><li>Sistem menyimpan data User baru ke dalam tabel User pada Database.</li><li>Sistem secara otomatis membuat sesi autentikasi (Login) untuk User yang baru saja terdaftar.</li><li>Sistem mengarahkan User ke halaman Beranda (Home) dengan status "Login".</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Migrasi Data dari Mode Tamu (Guest to Registered)</li></ul><ol><li>Pada langkah 8 di Normal Flow, sistem mendeteksi bahwa User saat ini sedang berada dalam sesi "Guest Mode" (UC1) dan memiliki data (pelanggan/riwayat) di localStorage.</li><li>Setelah akun berhasil dibuat (langkah 12), sistem menampilkan pop-up: "Kami mendeteksi Anda memiliki data di mode Tamu. Apakah ingin memindahkan data tersebut ke akun Anda?"</li><li>Jika User setuju, sistem membaca data dari localStorage dan mengirimkannya ke <em>server </em>untuk disimpan di Database terkait ID User baru.</li><li>Sistem menghapus data di localStorage setelah migrasi berhasil untuk menghindari duplikasi.</li><li>Jika User menolak, data localStorage tetap ada di perangkat, namun tidak terhubung dengan akun <em>server</em>.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Email Sudah Terdaftar</li></ul><ol><li>Pada langkah 10 di Normal Flow, sistem menemukan bahwa alamat email sudah ada di Database.</li><li>Sistem menolak pendaftaran dan menampilkan pesan error pada formulir: "Email sudah terdaftar. Silakan login atau gunakan email lain."</li><li>Fokus kembali ke kolom input Email.</li></ol><ul><li>E-2: Format Input Tidak Valid / Data Wajib Kosong</li></ul><ol><li>Pada langkah 9 di Normal Flow, sistem mendeteksi input yang tidak sesuai aturan (misal: format email salah, kata sandi kurang dari 8 karakter, kolom wajib kosong).</li><li>Sistem menolak proses submit dan menampilkan pesan error spesifik di samping kolom yang bermasalah (misal: "Kata sandi minimal 8 karakter").</li></ol><ul><li>E-3: Konfirmasi Kata Sandi Tidak Cocok</li></ul><ol><li>Pada langkah 9 di Normal Flow, sistem mendeteksi kolom "Kata Sandi" tidak sama dengan "Konfirmasi Kata Sandi".</li><li>Sistem menolak proses submit dan menampilkan pesan error: "Kata sandi dan konfirmasi tidak cocok."</li></ol><ul><li>E-4: Syarat &amp; Ketentuan Belum Dicentang</li></ul><ol><li>Pada langkah 7 di Normal Flow, User mengklik tombol "Daftar" tanpa mencentang checkbox persetujuan.</li><li>Sistem menonaktifkan (disable) tombol "Daftar", atau jika tetap dipaksa submit, menampilkan pesan error: "Anda harus menyetujui Syarat &amp; Ketentuan."</li></ol><ul><li>E-5: Gagal Koneksi ke Server Database</li></ul><ol><li>Pada langkah 10 atau 12 di Normal Flow, sistem gagal berkomunikasi dengan <em>server </em>backend (misal: jaringan terputus).</li><li>Sistem menampilkan pesan error: "Gagal mendaftar. Periksa koneksi internet Anda dan coba lagi."</li></ol></td></tr></tbody></table></div>
-
-3\. Use Case Description UC3: Login
-
-**Tabel 3.14 Use Case Description UC3: Login**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Login</p></th><th colspan="2"><p>ID: UC3</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mengakses akun yang sudah terdaftar untuk menggunakan data pelanggan, alamat, dan riwayat rute yang tersimpan di <em>server </em>dari perangkat mana pun.</li><li>Sistem: Perlu memverifikasi identitas User sebelum memberikan akses ke data privat di <em>Database Server</em>.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses autentikasi User ke dalam sistem menggunakan kredensial (Email dan Kata Sandi) atau akun pihak ketiga (Google), untuk mengalihkan penyimpanan data dari mode lokal (Tamu) ke <em>server</em> (Database).</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Masuk" pada halaman Login.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memilih opsi "Login" pada Welcome Screen.</li><li>Sistem menampilkan halaman Login yang berisi formulir input Email dan Kata Sandi, tombol "Masuk", opsi "Lupa Kata Sandi?", dan tombol "Masuk dengan Google".</li><li>User memasukkan Email.</li><li>User memasukkan Kata Sandi.</li><li>User mengklik tombol "Masuk".</li><li>Sistem memvalidasi format input (memastikan kolom tidak kosong dan format email valid).</li><li>Sistem mengirimkan kredensial ke server untuk diverifikasi.</li><li>Sistem mencocokkan Email di Database, lalu memverifikasi kecocokan Kata Sandi yang diinput dengan hash di Database.</li><li>Jika kredensial valid, sistem membuat sesi autentikasi (misal: JWT Token atau Session Cookie).</li><li>Sistem mengarahkan User ke halaman Beranda (Home) dengan status "Login". Seluruh operasi data selanjutnya akan mengambil dan menyimpan data ke Database Server terkait ID User tersebut.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Migrasi Data dari Mode Tamu (Guest to Login)</li></ul><ol><li>Pada langkah 5 di Normal Flow, sistem mendeteksi bahwa User saat ini sedang berada dalam sesi "Guest Mode" (UC1) dan memiliki data (pelanggan/riwayat) di localStorage.</li><li>Setelah login berhasil (langkah 9), sistem menampilkan pop-up: "Kami mendeteksi Anda memiliki data di mode Tamu. Apakah ingin menggabungkan data tersebut ke akun Anda?"</li><li>Jika User setuju, sistem membaca data dari localStorage dan melakukan upsert (update atau insert) ke Database terkait ID User yang login.</li><li>Sistem menghapus data di localStorage setelah migrasi berhasil agar tidak terjadi duplikasi data saat berikutnya membuka aplikasi.</li></ol><ul><li>S-2: Login Menggunakan Akun Google (Google OAuth)</li></ul><ol><li>Pada langkah 2 di Normal Flow, User mengklik tombol "Masuk dengan Google".</li><li>Sistem mengarahkan User ke halaman autentikasi Google (Google Consent Screen).</li><li>User memilih akun Google dan memberikan izin.</li><li>Sistem menerima token dari Google dan memverifikasinya.</li><li>Jika akun Google tersebut sudah terdaftar di Database sistem, sistem membuat sesi login (melanjutkan ke langkah 10 Normal Flow).</li><li>Jika akun Google tersebut belum terdaftar, sistem secara otomatis membuat akun baru (Register) menggunakan data dari Google (Nama dan Email), lalu membuat sesi login.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Kredensial Tidak Valid (Email Tidak Terdaftar atau Kata Sandi Salah)</li></ul><ol><li>Pada langkah 8 di Normal Flow, sistem menemukan bahwa email tidak ada di Database, atau kata sandi yang dimasukkan tidak cocok dengan hash di Database.</li><li>Sistem menolak akses dan menampilkan pesan error umum: "Email atau kata sandi salah." (Catatan: Pesan error digabung agar tidak memberikan informasi kepada peretas apakah suatu email sudah terdaftar atau belum).</li><li>Fokus kembali ke kolom input di formulir login.</li></ol><ul><li>E-2: Format Input Tidak Valid / Data Kosong</li></ul><ol><li>Pada langkah 6 di Normal Flow, sistem mendeteksi input kosong atau format email tidak valid.</li><li>Sistem menolak submit dan menampilkan pesan error spesifik (misal: "Kolom kata sandi wajib diisi").</li></ol><ul><li>E-3: Gagal Koneksi ke Server Database</li></ul><ol><li>Pada langkah 7 di Normal Flow, sistem gagal berkomunikasi dengan server backend (misal: jaringan terputus).</li><li>Sistem menampilkan pesan error: "Gagal masuk. Periksa koneksi internet Anda dan coba lagi."</li></ol><ul><li>E-4: User Lupa Kata Sandi</li></ul><ol><li>Pada langkah 2 di Normal Flow, User mengklik link "Lupa Kata Sandi?".</li><li>Sistem mengarahkan User ke halaman atau formulir reset kata sandi (proses selanjutnya berada di luar ruang lingkup use case ini).</li></ol><ul><li>E-5: Gagal Autentikasi Google (S-2)</li></ul><ol><li>Pada langkah 3 di Subflow S-2, User membatalkan proses di halaman Google, atau token dari Google gagal diverifikasi.</li><li>Sistem membatalkan proses login dan kembali ke halaman Login, menampilkan pesan: "Gagal masuk dengan Google."</li></ol></td></tr></tbody></table></div>
-
-4\. Use Case Description UC4: Logout
-
-**Tabel 3.15 Use Case Description UC4: Logout**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Logout</p></th><th colspan="2"><p>ID: UC4</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mengamankan akunnya dengan mengakhiri sesi saat selesai menggunakan aplikasi, terutama jika menggunakan perangkat bersama.</li><li>Sistem: Perlu memutuskan sesi autentikasi dan membersihkan data akun dari memori perangkat lokal untuk mencegah akses tidak sah.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pengakhiran sesi User yang terautentikasi (Login). Sistem akan memutuskan token/sesi dan membersihkan data akun dari memori aplikasi, lalu mengembalikan User ke halaman awal.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Keluar" pada halaman Akun/Profil Pengguna.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User membuka halaman Akun/Profil Pengguna.</li><li>User mengklik tombol "Keluar".</li><li>Sistem menampilkan pop-up dialog konfirmasi: "Apakah Anda yakin ingin keluar?".</li><li>User mengklik tombol "Ya" untuk mengkonfirmasi.</li><li>Sistem mengirimkan permintaan ke server untuk membatalkan/invalidate token sesi (jika menggunakan refresh token) atau menghancurkan sesi server (session-based).</li><li>Sistem menghapus data sesi autentikasi dari cookies atau localStorage perangkat (seperti access token, user ID).</li><li>Sistem membersihkan state global aplikasi (frontend) dari data-data spesifik akun (seperti daftar pelanggan pribadi, pengaturan kendaraan, dll) agar tidak dapat diakses lagi setelah logout.</li><li>Sistem mengarahkan User kembali ke halaman Welcome Screen.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Logout dari Mode Tamu (Guest)</li></ul><ol><li>Pada langkah 2 di Normal Flow, User yang sedang dalam status Tamu mengklik tombol "Keluar".</li><li>Sistem menampilkan konfirmasi: "Keluar akan menghapus sesi Tamu saat ini." (Data di localStorage bisa tetap tersimpan di browser tergantung konfigurasi, atau dihapus jika ingin keadaan benar-benar bersih).</li><li>Jika User mengkonfirmasi, sistem menghapus sesi Tamu dan mengarahkan ke Welcome Screen.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User Membatalkan Logout</li></ul><ol><li>Pada langkah 3 di Normal Flow, User mengklik tombol "Batal" atau menutup pop-up konfirmasi.</li><li>Sistem menutup pop-up dan User tetap berada di halaman Akun/Profil dengan status Login aktif.</li></ol><ul><li>E-2: Gagal Memutus Sesi di Server (Koneksi Terputus)</li></ul><ol><li>Pada langkah 5 di Normal Flow, sistem gagal mengirim permintaan logout ke server karena gangguan jaringan.</li><li>Sistem tetap melakukan proses pembersihan lokal (langkah 6 dan 7) demi keamanan perangkat User.</li><li>Sistem menampilkan notifikasi peringatan: "Anda telah keluar dari perangkat ini, namun sesi mungkin masih aktif di server. Jika ini bukan perangkat pribadi, hubungi admin atau ubah kata sandi Anda."</li><li>Sistem mengarahkan User ke Welcome Screen.</li></ol></td></tr></tbody></table></div>
-
-5\. Use Case Description UC5: Lihat Daftar Pelanggan
-
-**Tabel 3.16 Use Case Description UC5: Lihat Daftar Pelanggan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Daftar Pelanggan</p></th><th colspan="2"><p>ID: UC5</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat seluruh daftar pelanggan yang terdaftar dan mengakses kelola data pelanggan dengan cepat.</li><li>Sistem: Perlu menampilkan data secara terstruktur dari sumber penyimpanan yang sesuai (Server DB atau Local Storage).</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat sistem menampilkan daftar seluruh pelanggan yang telah didaftarkan oleh User. Halaman ini juga berfungsi sebagai pusat navigasi untuk mencari, menambah, melihat detail, mengedit, dan menghapus data pelanggan.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tab "Pelanggan" pada Bottom Navigation atau menekan aksi cepat "Pelanggan" di Halaman Utama.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Diextend oleh: UC6 (Tambah Pelanggan), UC7 (Edit Pelanggan), UC8 (Hapus Pelanggan), UC9 (Lihat Detail Pelanggan), UC10 (Cari Pelanggan)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memilih menu "Pelanggan".</li><li>Sistem mengambil data daftar pelanggan dari penyimpanan (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem menampilkan halaman "Daftar Pelanggan".</li><li>Sistem menampilkan search bar di bagian atas halaman.</li><li>Sistem menampilkan daftar pelanggan dalam format kartu (card). Setiap kartu menampilkan: ikon profil, Nama Pelanggan, Alamat Lengkap, estimasi jarak garis lurus (Haversine) dari lokasi GPS User saat ini (jika diizinkan), dan tombol more options (⋮).<br><br>*(Catatan: Perhitungan jarak pada halaman list menggunakan rumus Haversine secara lokal di frontend untuk menghindari beban berlebih pada pemanggilan API OSRM. Jarak rute jalan raya yang sebenarnya baru dihitung pada saat proses optimasi rute).</li><li>Sistem menampilkan tombol "+" (Tambah Pelanggan) di layar.</li><li>Use case selesai. User dapat melihat daftar dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Melihat Detail Pelanggan</li></ul><ol><li>User mengetuk area kartu pelanggan pada daftar.</li><li>Sistem memicu use case Lihat Detail Pelanggan (UC9).</li></ol><ul><li>S-2: Mengakses Opsi Edit/Hapus</li></ul><ol><li>User mengetuk tombol more options (⋮) pada kartu pelanggan tertentu.</li><li>Sistem menampilkan menu pop-up berisi opsi "Edit" dan "Hapus".</li><li>Jika User memilih "Edit", sistem memicu use case Edit Pelanggan (UC7).</li><li>Jika User memilih "Hapus", sistem memicu use case Hapus Pelanggan (UC8).</li></ol><ul><li>S-3: Menambah Pelanggan Baru</li></ul><ol><li>User mengetuk tombol "+" di halaman Daftar Pelanggan.</li><li>Sistem memicu use case Tambah Pelanggan (UC6).</li></ol><ul><li>S-4: Mencari Pelanggan</li></ul><ol><li>User mengetuk search bar dan memasukkan kata kunci.</li><li>Sistem memicu use case Cari Pelanggan (UC10).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Daftar Pelanggan Kosong (Empty State)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem tidak menemukan satupun data pelanggan yang tersimpan.</li><li>Sistem tidak menampilkan daftar kartu, melainkan menampilkan halaman empty state dengan ilustrasi dan pesan: "Belum ada pelanggan."</li><li>Sistem menampilkan tombol call-to-action: "Tambah Pelanggan" yang jika diklik akan memicu UC6.</li></ol><ul><li>E-2: Gagal Memuat Data (Khusus User Login)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem gagal mengambil data dari server Database karena gangguan jaringan internet.</li><li>Sistem menampilkan pesan error di layar: "Gagal memuat daftar pelanggan. Periksa koneksi internet Anda."</li><li>Sistem menyediakan tombol "Coba Lagi" untuk memicu ulang pengambilan data..</li></ol></td></tr></tbody></table></div>
-
-6\. Use Case Description UC6: Tambah Pelanggan
-
-**Tabel 3.17 Use Case Description UC6: Tambah Pelanggan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Tambah Pelanggan</p></th><th colspan="2"><p>ID: UC6</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mendaftarkan pelanggan baru dengan cepat dan lokasi yang akurat tanpa harus mengetik alamat secara manual dari nol.</li><li>Sistem (ACO): Membutuhkan data koordinat (latitude &amp; longitude) yang valid untuk keperluan perhitungan rute.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pencatatan data pelanggan baru. Proses dimulai dengan memilih titik lokasi di peta digital secara presisi, kemudian sistem akan mengisi otomatis (autofill) alamat lengkap ke dalam form pengisian data untuk mempermudah User.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "+" di halaman Daftar Pelanggan (UC5) ATAU menekan tombol "Tambah Pelanggan Baru" di halaman Pilih Pelanggan untuk Dikunjungi (UC22).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include: Pilih Lokasi di Peta (UC15)</li><li>Extend: Lihat Daftar Pelanggan (UC5), Pilih Pelanggan untuk Dikunjungi (UC22)</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi Tambah Pelanggan.</li><li>Sistem langsung menampilkan halaman Pilih Lokasi di Peta dan mengeksekusi use case Pilih Lokasi di Peta (UC15). (Include)</li><li>User mencari lokasi atau mengetuk/geser pin pada peta di lokasi pelanggan.</li><li>User menekan tombol "Konfirmasi Lokasi" di halaman peta.</li><li>Sistem menangkap koordinat (latitude &amp; longitude) yang dipilih.</li><li>Sistem melakukan reverse geocoding (mengubah koordinat menjadi teks alamat perkiraan).</li><li>Sistem mengarahkan User ke halaman Form Tambah Pelanggan.</li><li>Sistem secara otomatis mengisi (autofill) kolom Alamat Lengkap dengan hasil reverse geocoding tersebut.</li><li>Sistem menampilkan mini-map dengan pin lokasi pada bagian "Lokasi Pelanggan" di form sebagai konfirmasi visual.</li><li>User mengisi Nama Pelanggan (wajib).</li><li>User memeriksa dan dapat mengubah/melengkapi Alamat Lengkap yang sudah terisi otomatis (wajib).</li><li>User mengisi No. Telepon dan Catatan (opsional).</li><li>User menekan tombol "Simpan Pelanggan".</li><li>Sistem memvalidasi bahwa data wajib (Nama, Alamat, dan Koordinat Lokasi) telah terisi.</li><li>Sistem menyimpan data pelanggan baru ke penyimpanan data (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem mengarahkan User kembali ke halaman sebelumnya dan menampilkan notifikasi sukses.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mengubah Lokasi yang Sudah Dipilih</li></ul><ol><li>Pada langkah 9 di Normal Flow, User merasa pin lokasi kurang tepat dan menekan tombol "Ubah Lokasi di Peta" di form.</li><li>Sistem kembali menampilkan halaman Peta (UC15).</li><li>User memilih titik baru, dan sistem mengupdate koordinat serta teks alamat pada form.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Data Wajib Tidak Lengkap</li></ul><ol><li>Pada langkah 14 di Normal Flow, sistem mendeteksi kolom Nama atau Alamat dikosongkan oleh User.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error validasi pada field yang kosong.</li></ol><ul><li>E-2: User Membatalkan Pemilihan Lokasi di Peta</li></ul><ol><li>Pada langkah 2 di Normal Flow, User menekan tombol "Batal" atau kembali di halaman peta tanpa memilih titik.</li><li>Sistem membatalkan proses Tambah Pelanggan secara keseluruhan dan kembali ke halaman sebelumnya (Daftar Pelanggan/Pilih Pelanggan).</li></ol><ul><li>E-3: Gagal Melakukan Reverse Geocoding (Alamat Tidak Terdeteksi)</li></ul><ol><li>Pada langkah 6 di Normal Flow, sistem gagal mendapatkan teks alamat dari koordinat yang dipilih (misal: lokasi di area persawahan atau gang kecil yang belum terpetakan).</li><li>Sistem tetap melanjutkan ke halaman Form (langkah 7).</li><li>Kolom Alamat Lengkap dibiarkan kosong, dan sistem menampilkan pesan: "Alamat tidak terdeteksi secara otomatis. Silakan isi secara manual."</li></ol><ul><li>E-4: User Membatalkan Pengisian Form</li></ul><ol><li>Pada langkah berapapun di halaman form, User menekan tombol "Batal".</li><li>Sistem membuang data yang sudah diisi dan kembali ke halaman sebelumnya.</li></ol><ul><li>E-5: Penyimpanan Lokal Penuh (Khusus Mode Tamu)</li></ul><ol><li>Pada langkah 15 di Normal Flow, sistem gagal menyimpan karena kapasitas localStorage penuh.</li><li>Sistem menampilkan pesan: "Penyimpanan perangkat penuh. Login untuk menyimpan data di cloud."</li></ol></td></tr></tbody></table></div>
-
-7\. Use Case Description UC7: Edit Pelanggan
-
-**Tabel 3.18 Use Case Description UC7: Edit Pelanggan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Edit Pelanggan</p></th><th colspan="2"><p>ID: UC7</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin memperbaiki atau memperbarui data pelanggan yang sudah kedaluwarsa, salah input, atau pindah lokasi.</li><li>Sistem (ACO): Membutuhkan data koordinat yang paling mutakhir agar perhitungan rute di masa mendatang tetap akurat.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pengubahan data pelanggan yang sudah tersimpan. User dapat mengubah informasi teks maupun mengubah titik koordinat lokasi pelanggan melalui peta. Jika lokasi diubah, alamat teks akan terisi otomatis berdasarkan lokasi baru.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan opsi "Edit" pada menu more options (⋮) di Daftar Pelanggan (UC5) ATAU menekan tombol "Edit" di halaman Detail Pelanggan (UC9).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>- Include: Pilih Lokasi di Peta (UC15)</li><li>- Extend: Lihat Daftar Pelanggan (UC5), Lihat Detail Pelanggan (UC9)</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi Edit Pelanggan.</li><li>Sistem menampilkan halaman Edit Pelanggan yang berisi form pre-filled (sudah terisi otomatis) dengan data pelanggan saat ini (Nama, Alamat, Telepon, Catatan).</li><li>Sistem menampilkan mini-map dengan pin lokasi pelanggan saat ini di bagian "Lokasi Pelanggan".</li><li>User melakukan perubahan pada data teks yang diinginkan (Nama, Alamat, Telepon, Catatan).</li><li>Jika User ingin mengubah lokasi, User menekan tombol "Ubah Lokasi di Peta".</li><li>Sistem mengeksekusi use case Pilih Lokasi di Peta (UC15). (Include)</li><li>User memilih titik lokasi baru di peta dan menekan "Konfirmasi Lokasi".</li><li>Sistem menangkap koordinat baru dan melakukan reverse geocoding.</li><li>Sistem mengubah isi kolom Alamat Lengkap secara otomatis (autofill) berdasarkan alamat lokasi baru tersebut.</li><li>Sistem memperbarui mini-map dengan pin lokasi baru.</li><li>User menekan tombol "Simpan Perubahan".</li><li>Sistem memvalidasi bahwa data wajib (Nama, Alamat, dan Koordinat Lokasi) telah terisi.</li><li>Sistem memperbarui data pelanggan di penyimpanan (Database/Local Storage).</li><li>Sistem mengarahkan User kembali ke halaman sebelumnya dan menampilkan notifikasi sukses.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Edit Hanya Informasi Teks (Tanpa Ubah Lokasi)</li></ul><ol><li>Pada langkah 4 di Normal Flow, User hanya mengubah Nomor Telepon atau Nama, tanpa menekan tombol "Ubah Lokasi di Peta".</li><li>User langsung menekan "Simpan Perubahan".</li><li>Sistem menyimpan perubahan teks saja, sementara data koordinat lokasi tetap menggunakan data lama.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Data Wajib Tidak Lengkap</li></ul><ol><li>Pada langkah 12 di Normal Flow, sistem mendeteksi kolom wajib (Nama atau Alamat) dikosongkan oleh User.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error validasi.</li></ol><ul><li>E-2: User Membatalkan Pemilihan Lokasi Baru di Peta</li></ul><ol><li>Pada langkah 6 di Normal Flow (saat eksekusi UC15), User menekan "Batal" atau kembali tanpa memilih titik baru.</li><li>Sistem menutup halaman peta dan kembali ke form Edit Pelanggan.</li><li>Koordinat dan alamat lokasi tetap menunjuk ke data yang lama (sebelum diedit).</li></ol><ul><li>E-3: Gagal Melakukan Reverse Geocoding pada Lokasi Baru</li></ul><ol><li>Pada langkah 8 di Normal Flow, sistem gagal mendapatkan teks alamat dari koordinat baru yang dipilih.</li><li>Sistem tetap memperbarui pin di mini-map.</li><li>Kolom Alamat Lengkap dikosongkan atau diisi dengan teks sebelumnya, dan sistem menampilkan pesan: "Alamat tidak terdeteksi secara otomatis. Silakan isi secara manual."</li></ol><p>E-4: User Membatalkan Edit</p><ol><li>Pada langkah berapapun sebelum menyimpan, User menekan tombol "Batal" atau tombol kembali.</li><li>Sistem menutup form dan membuang semua perubahan. Data pelanggan tetap menggunakan versi sebelumnya.</li></ol></td></tr></tbody></table></div>
-
-8\. Use Case Description UC8: Hapus Pelanggan
-
-**Tabel 3.19 Use Case Description UC8: Hapus Pelanggan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Hapus Pelanggan</p></th><th colspan="2"><p>ID: UC8</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menghapus data pelanggan yang sudah tidak aktif, pindah alamat secara permanen, atau salah input ganda agar daftar pelanggan tetap rapi.</li><li>Sistem: Perlu memastikan penghapusan data master pelanggan tidak merusak integritas data riwayat kunjungan di masa lalu.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses penghapusan data pelanggan secara permanen dari sistem dengan konfirmasi dari User.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan opsi "Hapus" pada menu more options (⋮) di Daftar Pelanggan (UC5) ATAU menekan tombol "Hapus" di halaman Detail Pelanggan (UC9).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Merupakan extend dari: UC5 (Lihat Daftar Pelanggan), UC9 (Lihat Detail Pelanggan)</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi "Hapus" pada pelanggan tertentu.</li><li>Sistem menampilkan pop-up dialog konfirmasi: "Apakah Anda yakin ingin menghapus pelanggan ini? Tindakan ini tidak dapat dibatalkan."</li><li>User menekan tombol "Hapus" untuk mengkonfirmasi.</li><li>Sistem memvalidasi apakah pelanggan tersebut sedang berada dalam status "Terpilih" pada sesi draft rencana kunjungan aktif (UC22/UC25).</li><li>Jika tidak ada rencana aktif, sistem menghapus data pelanggan dari penyimpanan (Database/Local Storage).</li><li>Sistem memperbarui tampilan daftar pelanggan (jika dipicu dari UC5) atau mengarahkan User kembali ke daftar pelanggan (jika dipicu dari UC9).</li><li>Sistem menampilkan notifikasi sukses: "Data pelanggan berhasil dihapus."</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Soft Delete pada Riwayat Lampau (Opsional)</li></ul><ol><li>Pada langkah 5 di Normal Flow, pelanggan yang dihapus mungkin memiliki catatan riwayat kunjungan di masa lalu (UC31/UC32).</li><li>Untuk menjaga integritas laporan biaya operasional di riwayat, sistem tidak menghapus catatan riwayat lampau tersebut. Sistem hanya mengubah tampilan nama pelanggan di riwayat menjadi "[Pelanggan Dihapus]" atau menyimpan snapshot data saat itu agar laporan tetap akurat.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User Membatalkan Penghapusan</li></ul><ol><li>Pada langkah 2 di Normal Flow, User menekan tombol "Batal" atau menutup pop-up konfirmasi.</li><li>Sistem menutup pop-up dan data pelanggan tetap aman.</li></ol><ul><li>E-2: Pelanggan Sedang Ada di Rencana Kunjungan Aktif</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem mendeteksi bahwa pelanggan ini sedang berada dalam daftar terpilih pada sesi rencana kunjungan yang sedang dibuat (Step 2: Pilih Pelanggan / UC22).</li><li>Sistem membatalkan proses hapus dan menampilkan peringatan: "Gagal menghapus. Pelanggan ini sedang dijadwalkan dalam rencana kunjungan aktif. Hapus pelanggan dari rencana terlebih dahulu."</li></ol><ul><li>E-3: Gagal Menghapus Data (Error Penyimpanan)</li></ul><ol><li>Pada langkah 5 di Normal Flow, sistem gagal menghapus data karena gangguan koneksi atau masalah pada Database.</li><li>Sistem menampilkan pesan error: "Gagal menghapus pelanggan. Silakan coba lagi nanti."</li></ol></td></tr></tbody></table></div>
-
-9\. Use Case Description UC9: Lihat Detail Pelanggan
-
-**Tabel 3.20 Use Case Description UC9: Lihat Detail Pelanggan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Detail Pelanggan</p></th><th colspan="2"><p>ID: UC9</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat informasi lengkap dan lokasi spesifik pelanggan untuk memastikan data sudah benar sebelum melakukan aksi edit/hapus atau sekadar mengecek alamat.</li><li>Sistem: Menyajikan data pelanggan secara komprehensif termasuk visualisasi titik koordinatnya.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User melihat informasi lengkap seorang pelanggan, termasuk detail teks dan posisi pin lokasi pada peta. Halaman ini juga menjadi pintu masuk untuk mengedit atau menghapus data pelanggan tersebut.</p></td></tr><tr><td colspan="4"><p>Trigger: User mengetuk area kartu pelanggan pada halaman Daftar Pelanggan (UC5).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC5 (Lihat Daftar Pelanggan)</li><li>Di-extend oleh: UC7 (Edit Pelanggan), UC8 (Hapus Pelanggan)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User mengetuk kartu pelanggan di halaman Daftar Pelanggan (UC5).</li><li>Sistem menampilkan halaman Detail Pelanggan.</li><li>Sistem menampilkan bagian Informasi Pelanggan yang berisi: Nama Pelanggan, Alamat Lengkap, No. Telepon (jika ada), dan Catatan (jika ada).</li><li>Sistem menampilkan bagian Lokasi Pelanggan yang berisi: Mini-map dengan pin lokasi, koordinat (latitude &amp; longitude), dan tombol "Buka di Peta".</li><li>Sistem menampilkan tombol aksi "Edit" dan "Hapus" (biasanya di bagian header atau bawah halaman).</li><li>Use case selesai. User dapat melihat informasi detail dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Membuka Lokasi di Peta Eksternal</li></ul><ol><li>Pada langkah 4 di Normal Flow, User menekan tombol "Buka di Peta".</li><li>Sistem membuka aplikasi peta default di perangkat User (seperti Google Maps) dan menandai lokasi koordinat pelanggan tersebut.</li></ol><ul><li>S-2: Melakukan Edit Data</li></ul><ol><li>Pada langkah 5 di Normal Flow, User menekan tombol "Edit".</li><li>Sistem memicu use case Edit Pelanggan (UC7).</li></ol><ul><li>S-3: Melakukan Penghapusan Data</li></ul><ol><li>Pada langkah 5 di Normal Flow, User menekan tombol "Hapus".</li><li>Sistem memicu use case Hapus Pelanggan (UC8).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Data Pelanggan Tidak Ditemukan</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem gagal menemukan data pelanggan di penyimpanan (misalnya, data baru saja dihapus oleh User lain pada akun yang sama, atau cache aplikasi sudah usang).</li><li>Sistem menampilkan pesan error: "Data pelanggan tidak ditemukan."</li><li>Sistem mengarahkan User kembali ke halaman Daftar Pelanggan (UC5).</li></ol><ul><li>E-2: Gagal Memuat Peta (Mini-map)</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem gagal me-render mini-map karena koneksi internet lambat atau API peta error.</li><li>Sistem hanya menampilkan teks koordinat latitude &amp; longitude tanpa visualisasi peta, dan menampilkan pesan: "Gagal memuat peta."</li></ol></td></tr></tbody></table></div>
-
-10\. Use Case Description UC10: Cari Pelanggan
-
-**Tabel 3.21 Use Case Description UC10: Cari Pelanggan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Cari Pelanggan</p></th><th colspan="2"><p>ID: UC10</p></th><th><p>Importance Level: Low</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Subordinate</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menemukan data pelanggan tertentu dengan cepat dari daftar yang panjang tanpa harus menggulir layar secara manual.</li><li>Sistem: Perlu memfilter data di memori secara cepat dan responsif berdasarkan kata kunci yang dimasukkan.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pencarian pelanggan berdasarkan nama atau alamat melalui search bar. Sistem akan memfilter dan menampilkan daftar pelanggan yang cocok dengan kata kunci secara real-time.</p></td></tr><tr><td colspan="4"><p>Trigger: User mengetuk search bar dan mengetikkan kata kunci pada halaman Daftar Pelanggan (UC5) atau halaman Pilih Pelanggan (UC22).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC5 (Lihat Daftar Pelanggan), UC22 (Pilih Pelanggan untuk Dikunjungi)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User mengetuk search bar (misal: "Cari nama pelanggan atau alamat...").</li><li>Sistem menampilkan keyboard pada perangkat User dan memfokuskan kursor ke kolom input.</li><li>User mengetikkan kata kunci pencarian (misal: "Toko").</li><li>Sistem memfilter daftar pelanggan secara real-time (saat User mengetik) dengan mencocokkan kata kunci pada atribut Nama Pelanggan atau Alamat Lengkap.</li><li>Sistem langsung menampilkan daftar pelanggan yang cocok dengan kata kunci tersebut, menyembunyikan pelanggan yang tidak cocok.</li><li>User dapat mengetuk kartu pelanggan dari hasil pencarian untuk melihat detail (UC9), mengedit (UC7), atau mencentangnya (jika di halaman UC22).</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Melanjutkan Pencarian dengan Kata Kunci Baru</li></ul><ol><li>Setelah langkah 5 di Normal Flow, User menghapus kata kunci sebelumnya dan mengetikkan kata kunci baru.</li><li>Sistem memperbarui daftar hasil filter secara real-time sesuai kata kunci baru.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Tidak Ada Hasil yang Cocok</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem tidak menemukan satupun pelanggan yang namanya atau alamatnya mengandung kata kunci yang dimasukkan.</li><li>Sistem menampilkan empty state pada area daftar dengan pesan: "Pelanggan tidak ditemukan".</li></ol><ul><li>E-2: User Menghapus Kata Kunci / Mengosongkan Search Bar</li></ul><ol><li>Pada langkah 5 di Normal Flow, User menghapus semua teks di search bar.</li><li>Sistem menghapus filter pencarian dan menampilkan kembali seluruh daftar pelanggan secara utuh.</li></ol></td></tr></tbody></table></div>
-
-11\. Use Case Description UC11: Lihat Daftar Alamat
-
-**Tabel 3.22 Use Case Description UC11: Lihat Daftar Alamat**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Daftar Alamat</p></th><th colspan="2"><p>ID: UC11</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat dan mengelola daftar alamat tersimpan (seperti Rumah, Toko, atau Gudang) untuk mempermudah set titik awal/akhir saat perencanaan rute.</li><li>Sistem: Menyajikan data alamat tersimpan yang nantinya akan direferensikan pada saat proses pembuatan rencana kunjungan.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User melihat daftar alamat yang telah disimpan. Halaman ini juga berfungsi sebagai pusat navigasi untuk menambah, mengedit, atau menghapus alamat.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan menu "Alamat Tersimpan" pada halaman Akun/Profil Pengguna (UC18).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: -</li><li>Diextend oleh: UC12 (Tambah Alamat), UC13 (Edit Alamat), UC14 (Hapus Alamat)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User membuka menu "Alamat Tersimpan" dari halaman Profil.</li><li>Sistem mengambil data alamat tersimpan dari penyimpanan (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem menampilkan halaman "Alamat Tersimpan".</li><li>Sistem menampilkan daftar alamat dalam format kartu/bento. Setiap kartu menampilkan: Label/Nama Lokasi (misal: "Rumah", "Toko Utama") dan Alamat Lengkap.</li><li>Sistem menampilkan tombol "Tambah Alamat Baru".</li><li>Use case selesai. User dapat melihat daftar dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menambah Alamat Baru</li></ul><ol><li>User menekan tombol "Tambah Alamat Baru".</li><li>Sistem memicu use case Tambah Alamat (UC12).</li></ol><ul><li>S-2: Melihat Detail dan Opsi Kelola</li></ul><ol><li>User mengetuk salah satu kartu alamat pada daftar.</li><li>Sistem menampilkan halaman Detail Alamat yang berisi informasi lengkap lokasi, kategori, peta mini, serta tombol aksi "Edit" dan "Hapus".</li><li>Jika User menekan "Edit", sistem memicu use case Edit Alamat (UC13).</li><li>Jika User menekan "Hapus", sistem memicu use case Hapus Alamat (UC14).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Daftar Alamat Kosong (Empty State)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem tidak menemukan satupun data alamat yang tersimpan.</li><li>Sistem tidak menampilkan daftar kartu, melainkan menampilkan halaman empty state dengan pesan: "Belum ada alamat tersimpan."</li><li>Sistem tetap menampilkan tombol "Tambah Alamat Baru" agar User dapat langsung menambahkan alamat pertama mereka (UC12).</li></ol><ul><li>E-2: Gagal Memuat Data (Khusus User Login)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem gagal mengambil data dari server Database karena gangguan jaringan.</li><li>Sistem menampilkan pesan error: "Gagal memuat daftar alamat. Periksa koneksi internet Anda."</li><li>Sistem menyediakan tombol "Coba Lagi".</li></ol></td></tr></tbody></table></div>
-
-12\. Use Case Description UC12: Tambah Alamat
-
-**Tabel 3.23 Use Case Description UC12: Tambah Alamat**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Tambah Alamat</p></th><th colspan="2"><p>ID: UC12</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menambah alamat basecamp baru (Rumah, Toko, Gudang) dengan cepat dan lokasi yang akurat tanpa harus mengetik alamat manual dari nol.</li><li>Sistem (ACO): Membutuhkan data koordinat (latitude &amp; longitude) yang valid untuk keperluan perhitungan rute.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses penambahan alamat tersimpan baru. Proses dimulai dengan memilih titik lokasi di peta digital secara presisi, kemudian sistem akan mengisi otomatis (autofill) alamat lengkap ke dalam form pengisian data untuk mempermudah User.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Tambah Alamat Baru" di halaman Daftar Alamat (UC11).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC11 (Lihat Daftar Alamat)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi Tambah Alamat.</li><li>Sistem langsung menampilkan halaman Pilih Lokasi di Peta dan mengeksekusi use case Pilih Lokasi di Peta (UC15). (Include)</li><li>User mencari lokasi atau mengetuk/gestes pin pada peta di lokasi yang dimaksud.</li><li>User menekan tombol "Konfirmasi Lokasi" di halaman peta.</li><li>Sistem menangkap koordinat (latitude &amp; longitude) yang dipilih.</li><li>Sistem melakukan reverse geocoding (mengubah koordinat menjadi teks alamat perkiraan).</li><li>Sistem mengarahkan User ke halaman Form Tambah Alamat.</li><li>Sistem secara otomatis mengisi (autofill) kolom Alamat Lengkap dengan hasil reverse geocoding tersebut.</li><li>Sistem menampilkan mini-map dengan pin lokasi di form sebagai konfirmasi visual.</li><li>User mengisi Nama Lokasi / Label (misal: "Rumah", "Toko Utama", "Gudang Pusat").</li><li>User memilih Kategori Lokasi (Toko, Rumah, Gudang, Lainnya).</li><li>User memeriksa dan dapat mengubah/melengkapi Alamat Lengkap yang sudah terisi otomatis.</li><li>User menekan tombol "Simpan Perubahan".</li><li>Sistem memvalidasi bahwa data wajib (Nama Lokasi, Alamat, Kategori, dan Koordinat Lokasi) telah terisi.</li><li>Sistem menyimpan data alamat baru ke penyimpanan data (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem mengarahkan User kembali ke halaman Daftar Alamat dan menampilkan notifikasi sukses.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mengubah Lokasi yang Sudah Dipilih</li></ul><ol><li>Pada langkah 9 di Normal Flow, User merasa pin lokasi kurang tepat dan menekan tombol "Ubah Lokasi di Peta" di form.</li><li>Sistem kembali menampilkan halaman Peta (UC15).</li><li>User memilih titik baru, dan sistem mengupdate koordinat serta meng-autofill ulang teks alamat pada form.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><p>E-1: Data Wajib Tidak Lengkap</p><ol><li>Pada langkah 14 di Normal Flow, sistem mendeteksi kolom wajib (Nama Lokasi, Alamat, atau Kategori) dikosongkan oleh User.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error validasi pada field yang kosong.</li></ol><p>E-2: User Membatalkan Pemilihan Lokasi di Peta</p><ol><li>Pada langkah 2 di Normal Flow, User menekan tombol "Batal" atau kembali di halaman peta tanpa memilih titik.</li><li>Sistem membatalkan proses Tambah Alamat secara keseluruhan dan kembali ke halaman Daftar Alamat (UC11).</li></ol><p>E-3: Gagal Melakukan Reverse Geocoding (Alamat Tidak Terdeteksi)</p><ol><li>Pada langkah 6 di Normal Flow, sistem gagal mendapatkan teks alamat dari koordinat yang dipilih.</li><li>Sistem tetap melanjutkan ke halaman Form (langkah 7).</li><li>Kolom Alamat Lengkap dibiarkan kosong, dan sistem menampilkan pesan: "Alamat tidak terdeteksi secara otomatis. Silakan isi secara manual."</li></ol><p>E-4: User Membatalkan Pengisian Form</p><ol><li>Pada langkah berapapun di halaman form, User menekan tombol "Batal".</li><li>Sistem membuang data yang sudah diisi dan kembali ke halaman Daftar Alamat.</li></ol></td></tr></tbody></table></div>
-
-13\. Use Case Description UC13: Edit Alamat
-
-**Tabel 3.24 Use Case Description UC13: Edit Alamat**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Edit Alamat</p></th><th colspan="2"><p>ID: UC13</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin memperbarui data alamat tersimpan, baik itu label, kategori, maupun lokasi pin point-nya yang sudah bergeser.</li><li>Sistem (ACO): Membutuhkan data koordinat yang paling mutakhir agar perhitungan rute di masa mendatang tetap akurat.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pengubahan data alamat yang sudah tersimpan. User dapat mengubah informasi teks maupun mengubah titik koordinat lokasi melalui peta. Jika lokasi diubah, alamat teks akan diperbarui secara otomatis berdasarkan lokasi baru.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan opsi "Edit" pada halaman Detail Alamat atau dari daftar alamat (UC11).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: Pilih Lokasi di Peta (UC15)</li><li>Extend:<ul><li>Merupakan extend dari: UC11 (Lihat Daftar Alamat)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi Edit Alamat.</li><li>Sistem menampilkan halaman Edit Alamat yang berisi form pre-filled (sudah terisi otomatis) dengan data alamat saat ini (Nama Lokasi, Alamat Lengkap, Kategori Lokasi).</li><li>Sistem menampilkan mini-map dengan pin lokasi alamat saat ini di bagian "Titik Lokasi PIN AKURAT".</li><li>User melakukan perubahan pada data teks yang diinginkan (Nama Lokasi, Kategori, atau Alamat Lengkap).</li><li>Jika User ingin mengubah lokasi, User menekan tombol "Ubah Lokasi di Peta".</li><li>Sistem mengeksekusi use case Pilih Lokasi di Peta (UC15). (Include)</li><li>User memilih titik lokasi baru di peta dan menekan "Konfirmasi Lokasi".</li><li>Sistem menangkap koordinat baru dan melakukan reverse geocoding.</li><li>Sistem mengubah isi kolom Alamat Lengkap secara otomatis (autofill) berdasarkan alamat lokasi baru tersebut.</li><li>Sistem memperbarui mini-map dengan pin lokasi baru.</li><li>User menekan tombol "Simpan Perubahan".</li><li>Sistem memvalidasi bahwa data wajib (Nama Lokasi, Alamat, Kategori, dan Koordinat Lokasi) telah terisi.</li><li>Sistem memperbarui data alamat di penyimpanan (Database/Local Storage).</li><li>Sistem mengarahkan User kembali ke halaman sebelumnya dan menampilkan notifikasi sukses.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Edit Hanya Informasi Teks (Tanpa Ubah Lokasi)</li></ul><ol><li>Pada langkah 4 di Normal Flow, User hanya mengubah Nama Lokasi atau Kategori, tanpa menekan tombol "Ubah Lokasi di Peta".</li><li>User langsung menekan "Simpan Perubahan".</li><li>Sistem menyimpan perubahan teks saja, sementara data koordinat lokasi tetap menggunakan data lama.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><p>E-1: Data Wajib Tidak Lengkap</p><ol><li>Pada langkah 12 di Normal Flow, sistem mendeteksi kolom wajib (Nama Lokasi, Alamat, atau Kategori) dikosongkan oleh User.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error validasi.</li></ol><p>E-2: User Membatalkan Pemilihan Lokasi Baru di Peta</p><ol><li>Pada langkah 6 di Normal Flow (saat eksekusi UC15), User menekan "Batal" atau kembali tanpa memilih titik baru.</li><li>Sistem menutup halaman peta dan kembali ke form Edit Alamat.</li><li>Koordinat dan alamat lokasi tetap menunjuk ke data yang lama (sebelum diedit).</li></ol><p>E-3: Gagal Melakukan Reverse Geocoding pada Lokasi Baru</p><ol><li>Pada langkah 8 di Normal Flow, sistem gagal mendapatkan teks alamat dari koordinat baru yang dipilih.</li><li>Sistem tetap memperbarui pin di mini-map.</li><li>Kolom Alamat Lengkap dikosongkan atau diisi dengan teks sebelumnya, dan sistem menampilkan pesan: "Alamat tidak terdeteksi secara otomatis. Silakan isi secara manual."</li></ol><p>E-4: User Membatalkan Edit</p><ol><li>Pada langkah berapapun sebelum menyimpan, User menekan tombol "Batal" atau tombol kembali.</li><li>Sistem menutup form dan membuang semua perubahan. Data alamat tetap menggunakan versi sebelumnya.</li></ol></td></tr></tbody></table></div>
-
-14\. Use Case Description UC14: Hapus Alamat
-
-**Tabel 3.25 Use Case Description UC14: Hapus Alamat**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Hapus Alamat</p></th><th colspan="2"><p>ID: UC14</p></th><th><p>Importance Level: Low</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menghapus alamat tersimpan yang sudah tidak diperlukan atau salah input agar daftar alamat tetap rapi.</li><li>Sistem: Perlu memastikan penghapusan alamat tidak merusak alur perencanaan rute jika alamat tersebut sedang digunakan.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses penghapusan data alamat tersimpan dari sistem dengan konfirmasi dari User.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Hapus" pada halaman Detail Alamat atau memilih opsi "Hapus" dari daftar alamat (UC11).</p><p>Type: Internal</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association:</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC11 (Lihat Daftar Alamat)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi "Hapus" pada alamat tertentu.</li><li>Sistem menampilkan pop-up dialog konfirmasi: "Apakah Anda yakin ingin menghapus alamat ini? Tindakan ini tidak dapat dibatalkan."</li><li>User menekan tombol "Hapus" untuk mengkonfirmasi.</li><li>Sistem memvalidasi apakah alamat tersebut sedang digunakan sebagai Titik Awal atau Titik Akhir pada sesi draft rencana kunjungan (UC25) yang belum selesai.</li><li>Jika tidak sedang digunakan dalam draft aktif, sistem menghapus data alamat dari penyimpanan (Database/Local Storage).</li><li>Sistem memperbarui tampilan daftar alamat (jika dipicu dari UC11) atau mengarahkan User kembali ke daftar alamat (jika dipicu dari Detail).</li><li>Sistem menampilkan notifikasi sukses: "Alamat berhasil dihapus."</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menghapus Alamat yang Sedang Dipakai di Draft Rute</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem mendeteksi bahwa alamat ini sedang terpilih sebagai Titik Awal/Titik Akhir di halaman Konfirmasi Rencana (UC25).</li><li>Sistem tetap mengizinkan penghapusan, namun secara otomatis mereset/mengosongkan Titik Awal atau Titik Akhir pada draft rencana kunjungan tersebut.</li><li>Sistem menampilkan peringatan tambahan: "Alamat yang dihapus sedang digunakan dalam rencana kunjungan aktif. Titik awal/akhir pada rencana tersebut telah direset."</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User Membatalkan Penghapusan</li></ul><ol><li>Pada langkah 2 di Normal Flow, User menekan tombol "Batal" atau menutup pop-up konfirmasi.</li><li>Sistem menutup pop-up dan data alamat tetap aman.</li></ol><ul><li>E-2: Gagal Menghapus Data (Error Penyimpanan)</li></ul><ol><li>Pada langkah 5 di Normal Flow, sistem gagal menghapus data karena gangguan koneksi atau masalah pada Database.</li><li>Sistem menampilkan pesan error: "Gagal menghapus alamat. Silakan coba lagi nanti."</li></ol></td></tr></tbody></table></div>
-
-15\. Use Case Description UC15: Pilih Lokasi di Peta
-
-**Tabel 3.26 Use Case Description UC15: Pilih Lokasi di Peta**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Pilih Lokasi di Peta</p></th><th colspan="2"><p>ID: UC15</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menandai titik lokasi secara presisi di peta digital, baik dengan mengetuk, mencari alamat, atau memasukkan koordinat manual.</li><li>Sistem: Menangkap data koordinat (latitude &amp; longitude) yang valid untuk disimpan ke data pelanggan, alamat, atau sebagai titik awal perjalanan.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses interaksi User dengan peta digital untuk menandai satu titik lokasi spesifik. Hasil dari use case ini adalah sepasang koordinat dan alamat perkiraan yang akan dikembalikan ke use case pemanggil.</p></td></tr><tr><td colspan="4"><p>Trigger: Use case lain (UC6, UC7, UC12, UC13, UC20) membutuhkan input lokasi dan menampilkan komponen peta.</p><p>Type: Internal</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include:<ul><li>Merupakan include oleh: UC6 (Tambah Pelanggan), UC7 (Edit Pelanggan), UC12 (Tambah Alamat), UC13 (Edit Alamat), UC20 (Set Titik Awal Perjalanan)</li></ul></li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menampilkan halaman "Pilih/Cari Lokasi di Peta GPS" yang berisi peta interaktif dan search bar.</li><li>Sistem mencoba mendapatkan lokasi GPS perangkat User. Jika diizinkan, sistem memusatkan peta pada lokasi User saat ini.</li><li>Sistem me-render pin lokasi di tengah peta.</li><li>User melakukan navigasi pada peta (zoom in/out, drag/gulir) untuk menemukan area lokasi.</li><li>User mengetuk (tap) pada peta atau menggeser (drag) pin ke titik lokasi yang dimaksud.</li><li>Sistem memperbarui posisi pin sesuai sentuhan User.</li><li>Sistem melakukan reverse geocoding untuk membaca koordinat pin tersebut dan menampilkan alamat perkiraannya di bagian "Lokasi Terpilih".</li><li>User menekan tombol "Konfirmasi Lokasi".</li><li>Sistem mengambil koordinat (latitude &amp; longitude) dan alamat teks dari pin tersebut.</li><li>Sistem mengirimkan data koordinat dan alamat kembali ke use case pemanggil dan menutup halaman peta.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menggunakan Fitur Pencarian Alamat (Geocoding Search)</li></ul><ol><li>Pada langkah 4 di Normal Flow, User mengetikkan nama jalan atau tempat di search bar.</li><li>Sistem memanggil API geocoding dan menampilkan daftar saran lokasi.</li><li>User memilih salah satu saran.</li><li>Sistem secara otomatis menggeser dan men-zoom peta ke lokasi saran tersebut, serta memindahkan pin ke titik paling tepat.</li><li>User dapat melanjutkan ke langkah 7 (melihat alamat) atau menggeser pin untuk penyesuaian halus.</li></ol><ul><li>S-2: Input Manual Koordinat (Latitude &amp; Longitude)</li></ul><ol><li>Pada langkah 4 di Normal Flow, User memilih opsi "Input Koordinat Manual".</li><li>Sistem menampilkan kolom input untuk Latitude dan Longitude.</li><li>User memasukkan nilai Latitude dan Longitude (contoh: -6.2345, 106.8810) yang didapat dari sumber lain (seperti WhatsApp pelanggan).</li><li>Sistem memvalidasi format input (memastikan berupa angka dan di rentang valid: Lat -90 s/d 90, Lng -180 s/d 180).</li><li>Jika valid, sistem menggeser peta dan memindahkan pin ke titik koordinat tersebut.</li><li>Sistem menampilkan alamat perkiraan (langkah 7 Normal Flow).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User Membatalkan Pemilihan Peta</li></ul><ol><li>Pada langkah berapapun sebelum konfirmasi, User menekan tombol "Batal" atau tombol kembali di halaman peta.</li><li>Sistem menutup halaman peta tanpa mengirimkan data koordinat apapun ke use case pemanggil.</li></ol><ul><li>E-2: Izin Lokasi/GPS Ditolak atau Tidak Tersedia</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem gagal mendapatkan lokasi GPS (User menolak izin atau sinyal tidak ada).</li><li>Sistem menampilkan peta dengan default view (misal: pusat kota atau view negara) tanpa memusatkan pada lokasi User.</li><li>Sistem menampilkan pesan non-blocking: "GPS tidak tersedia. Silakan cari atau pilih lokasi secara manual."</li></ol><ul><li>E-3: Gagal Melakukan Reverse Geocoding (Alamat Tidak Terdeteksi)</li></ul><ol><li>Pada langkah 7 di Normal Flow, sistem gagal mendapatkan alamat teks dari koordinat yang dipilih (misal: lokasi di area persawatan terpencil).</li><li>Sistem tetap me-render pin dan menampilkan koordinatnya, namun pada bagian "Lokasi Terpilih" menampilkan teks: "Alamat tidak terdeteksi (Koordinat: lat, lng)".</li><li>User tetap dapat mengkonfirmasi lokasi tersebut berdasarkan penglihatannya di peta visual.</li></ol><ul><li>E-4: Format Koordinat Tidak Valid (Dari S-2)</li></ul><ol><li>Pada langkah 4 di Subflow S-2, User memasukkan koordinat di luar rentang valid atau memasukkan karakter huruf.</li><li>Sistem menolak input dan menampilkan pesan error: "Format koordinat tidak valid."</li></ol></td></tr></tbody></table></div>
-
-16\. Use Case Description UC16: Atur Konsumsi BBM (km/Liter)
-
-**Tabel 3.27 Use Case Description UC16: Atur Konsumsi BBM (km/Liter)**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Atur Konsumsi BBM (km/Liter)</p></th><th colspan="2"><p>ID: UC16</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mengatur nilai konsumsi bahan bakar kendaraan agar estimasi biaya operasional yang ditampilkan akurat sesuai kondisi kendaraan yang digunakan.</li><li>Sistem: Membutuhkan variabel angka konsumsi BBM sebagai pembagi dari total jarak untuk menghitung estimasi liter BBM yang terpakai.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pengaturan atau pembaruan nilai efisiensi bahan bakar kendaraan dalam satuan kilometer per liter (km/L). Sistem menyediakan opsi preset untuk mempercepat pengisian.</p></td></tr><tr><td colspan="4"><p>Trigger: User membuka menu "Pengaturan Kendaraan &amp; Bensin" dari halaman Profil (UC18) ATAU menekan tombol "Ubah Kendaraan" dari panel Estimasi Biaya di halaman Hasil Rute Optimal (UC29).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC29 (Lihat Estimasi: Jarak, Waktu, BBM)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User mengakses halaman "Pengaturan Kendaraan &amp; Bensin".</li><li>Sistem menampilkan form pengaturan, termasuk bagian Konsumsi BBM.</li><li>Sistem menampilkan kolom input angka yang sudah terisi (pre-filled) dengan nilai konsumsi BBM yang tersimpan sebelumnya, atau nilai default sistem (misal: 45 km/L).</li><li>Sistem menampilkan opsi Pilih Cepat (Presets): Motor Matic (45 km/L), Motor Bebek (55 km/L), Mobil (12 km/L), Mobil Box (8 km/L).</li><li>User memasukkan nilai konsumsi BBM baru, baik dengan mengetik manual di kolom input ATAU menekan salah satu tombol Preset (yang akan otomatis mengisi kolom input sesuai angka preset).</li><li>User menekan tombol "Simpan Perubahan".</li><li>Sistem memvalidasi bahwa input berupa angka positif dan lebih dari 0.</li><li>Sistem menyimpan nilai konsumsi BBM ke penyimpanan data (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem menampilkan notifikasi sukses: "Pengaturan kendaraan berhasil disimpan."</li><li>Jika use case ini dipicu dari halaman Hasil Rute Optimal (UC29), sistem secara otomatis menghitung ulang estimasi biaya BBM menggunakan nilai yang baru dan memperbarui tampilan panel estimasi.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menggunakan Preset Kendaraan</li></ul><ol><li>Pada langkah 5 di Normal Flow, User menekan salah satu tombol Preset (misal: "Motor Matic (45 km/L)").</li><li>Sistem secara otomatis mengisi kolom input konsumsi BBM dengan angka 45.</li><li>User dapat langsung menyimpan atau mengubah angkanya terlebih dahulu jika merasa perlu penyesuaian.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Format Input Tidak Valid</li></ul><ol><li>Pada langkah 7 di Normal Flow, sistem mendeteksi input kosong, mengandung huruf/simbol, atau bernilai 0 dan negatif.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error: "Nilai konsumsi BBM harus berupa angka lebih dari 0."</li><li>Fokus kursor dipindahkan ke kolom input.</li></ol><ul><li>E-2: User Membatalkan Pengaturan</li></ul><ol><li>Pada langkah berapapun sebelum menyimpan, User menekan tombol kembali di halaman pengaturan.</li><li>Sistem menutup halaman pengaturan tanpa menyimpan perubahan apapun. Nilai konsumsi BBM tetap menggunakan pengaturan sebelumnya.</li></ol></td></tr></tbody></table></div>
-
-17\. Use Case Description UC17: Atur Harga BBM per Liter
-
-**Tabel 3.28 Use Case Description UC17: Atur Harga BBM per Liter**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Atur Harga BBM per Liter</p></th><th colspan="2"><p>ID: UC17</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin memasukkan harga BBM terkini agar estimasi biaya operasional rute akurat dan selaras dengan kondisi riil di pom bensin.</li><li>Sistem: Membutuhkan variabel angka harga BBM sebagai pengali dari estimasi liter BBM untuk menghasilkan output estimasi biaya dalam Rupiah.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pengaturan harga bahan bakar per liter yang akan digunakan oleh sistem sebagai dasar perhitungan estimasi biaya perjalanan. Sistem menyediakan opsi preset jenis BBM untuk mempercepat pengisian.</p></td></tr><tr><td colspan="4"><p>Trigger: User membuka menu "Pengaturan Kendaraan &amp; Bensin" dari halaman Profil (UC18) ATAU menekan tombol "Ubah Kendaraan" dari panel Estimasi Biaya di halaman Hasil Rute Optimal (UC29).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association:</li><li>Include:</li><li>Extend:<ul><li>Merupakan extend dari: UC29 (Lihat Estimasi: Jarak, Waktu, BBM)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User mengakses halaman "Pengaturan Kendaraan &amp; Bensin".</li><li>Sistem menampilkan form pengaturan, termasuk bagian Harga BBM.</li><li>Sistem menampilkan kolom input angka yang sudah terisi (pre-filled) dengan nilai harga BBM yang tersimpan sebelumnya, atau nilai default sistem (misal: Rp 10.000).</li><li>Sistem menampilkan opsi Jenis BBM (Presets): Pertalite, Pertamax, Biosolar, Dexlite.</li><li>User memasukkan nilai harga BBM baru, baik dengan mengetik manual di kolom input ATAU menekan salah satu tombol Preset (yang akan otomatis mengisi kolom input sesuai harga standar jenis BBM tersebut).</li><li>User menekan tombol "Simpan Perubahan".</li><li>Sistem memvalidasi bahwa input berupa angka positif dan lebih dari 0.</li><li>Sistem menyimpan nilai harga BBM ke penyimpanan data (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem menampilkan notifikasi sukses: "Pengaturan kendaraan berhasil disimpan."</li><li>Jika use case ini dipicu dari halaman Hasil Rute Optimal (UC29), sistem secara otomatis menghitung ulang estimasi biaya BBM menggunakan nilai yang baru dan memperbarui tampilan panel estimasi.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menggunakan Preset Jenis BBM</li></ul><ol><li>Pada langkah 5 di Normal Flow, User menekan salah satu tombol Preset (misal: "Pertalite").</li><li>Sistem secara otomatis mengisi kolom input harga BBM dengan angka standar Pertalite (misal: Rp 10.000).</li><li>User dapat langsung menyimpan atau mengubah angkanya terlebih dahulu jika di daerahnya harga tersebut berbeda.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Format Input Tidak Valid</li></ul><ol><li>Pada langkah 7 di Normal Flow, sistem mendeteksi input kosong, mengandung huruf/simbol, atau bernilai 0 dan negatif.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error: "Nilai harga BBM harus berupa angka lebih dari 0."</li><li>Fokus kursor dipindahkan ke kolom input.</li></ol><ul><li>E-2: User Membatalkan Pengaturan</li></ul><ol><li>Pada langkah berapapun sebelum menyimpan, User menekan tombol kembali di halaman pengaturan.</li><li>Sistem menutup halaman pengaturan tanpa menyimpan perubahan apapun. Nilai harga BBM tetap menggunakan pengaturan sebelumnya.</li></ol></td></tr></tbody></table></div>
-
-18\. Use Case Description UC18: Lihat Profil Pengguna
-
-**Tabel 3.29 Use Case Description UC18: Lihat Profil Pengguna**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Profil Pengguna</p></th><th colspan="2"><p>ID: UC18</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat informasi akunnya dan mengakses berbagai menu pengaturan aplikasi secara terpusat.</li><li>Sistem: Menyediakan halaman pengelolaan akun yang terstruktur.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User melihat halaman profil yang berisi informasi pribadi dan daftar menu pengaturan. Halaman ini menjadi pintu navigasi utama untuk mengelola data akun, kendaraan, alamat, dan sesi login.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tab "Akun" pada Bottom Navigation.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Diextend oleh: UC19 (Edit Profil Pengguna), UC16 (Atur Konsumsi BBM), UC17 (Atur Harga BBM), UC11 (Lihat Daftar Alamat), dan UC4 (Logout)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User menekan tab "Akun" di Bottom Navigation.</li><li>Sistem mengambil data profil User dari sesi login aktif (nama dan email).</li><li>Sistem menampilkan halaman "Akun / Profil Pengguna".</li><li>Sistem menampilkan bagian Informasi Profil yang berisi: Foto Profil (jika ada), Nama Pengguna, dan Email.</li><li>Sistem menampilkan daftar menu PROFIL &amp; USAHA, yang mencakup opsi: "Edit Profil".</li><li>Sistem menampilkan daftar menu PENGATURAN, yang mencakup opsi: "Pengaturan Kendaraan &amp; Bensin", dan "Alamat Tersimpan".</li><li>Sistem menampilkan tombol "Keluar" di bagian bawah halaman.</li><li>Use case selesai. User dapat melihat profilnya dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mengakses Halaman Edit Profil</li></ul><ol><li>Pada langkah 5 di Normal Flow, User menekan menu "Edit Profil".</li><li>Sistem memicu use case Edit Profil Pengguna (UC19).</li></ol><ul><li>S-2: Mengakses Pengaturan Kendaraan</li></ul><ol><li>Pada langkah 6 di Normal Flow, User menekan menu "Pengaturan Kendaraan &amp; Bensin".</li><li>Sistem memicu use case Atur Konsumsi BBM (UC16) dan Atur Harga BBM (UC17).</li></ol><ul><li>S-3: Mengakses Daftar Alamat</li></ul><ol><li>Pada langkah 6 di Normal Flow, User menekan menu "Alamat Tersimpan".</li><li>Sistem memicu use case Lihat Daftar Alamat (UC11).</li></ol><ul><li>S-4: Melakukan Logout</li></ul><ol><li>Pada langkah 7 di Normal Flow, User menekan tombol "Keluar".</li><li>Sistem memicu use case Logout (UC4).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User dalam Mode Tamu (Guest)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem mendeteksi bahwa User sedang berada dalam sesi Tamu (tidak memiliki data profil di server).</li><li>Sistem menampilkan halaman Akun yang disesuaikan: bagian Informasi Profil menampilkan teks "Pengguna Tamu" dan tombol call-to-action "Login / Daftar untuk menyimpan data".</li><li>Menu "Edit Profil" disembunyikan atau dinonaktifkan.</li><li>Jika User menekan tombol "Login / Daftar", sistem mengarahkan User ke Welcome Screen.</li><li>Opsi "Alamat Tersimpan", "Pengaturan Kendaraan", dan "Keluar" tetap tersedia karena fitur tersebut dapat digunakan oleh User Tamu melalui localStorage.</li></ol></td></tr></tbody></table></div>
-
-19\. Use Case Description UC19: Edit Profil Pengguna
-
-**Tabel 3.30 Use Case Description UC19: Edit Profil Pengguna**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Edit Profil Pengguna</p></th><th colspan="2"><p>ID: UC19</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin memperbarui data diri atau mengubah kata sandi untuk keamanan akun.</li><li>Sistem: Perlu memvalidasi identitas lama (kata sandi saat ini) sebelum mengizinkan perubahan data sensitif.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses pengubahan data profil User, khususnya Nama Lengkap dan Kata Sandi. Email tidak dapat diubah melalui halaman ini.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan menu "Edit Profil" di halaman Akun/Profil Pengguna (UC18).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC18 (Lihat Profil Pengguna)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User menekan menu "Edit Profil" dari halaman Akun.</li><li>Sistem menampilkan halaman "Edit Profil Pengguna".</li><li>Sistem menampilkan form yang sudah terisi (pre-filled) dengan Nama Lengkap saat ini.</li><li>Sistem menampilkan kolom Email yang terisi namun dalam keadaan disabled (tidak dapat diedit).</li><li>Sistem menampilkan bagian Keamanan yang berisi kolom: Kata Sandi Saat Ini, Kata Sandi Baru, dan Konfirmasi Kata Sandi Baru (kosong).</li><li>User mengubah Nama Lengkap sesuai keinginan.</li><li>Jika User ingin mengubah kata sandi, User mengisi kolom Kata Sandi Saat Ini, Kata Sandi Baru, dan Konfirmasi Kata Sandi Baru. (Jika tidak ingin mengubah kata sandi, kolom keamanan dibiarkan kosong).</li><li>User menekan tombol "Simpan Perubahan".</li><li>Sistem memvalidasi input: memastikan Nama Lengkap tidak kosong, dan jika kolom kata sandi diisi, sistem memvalidasi bahwa Kata Sandi Saat Ini cocok dengan database, Kata Sandi Baru memenuhi syarat minimal (misal: 8 karakter), dan Konfirmasi Kata Sandi Baru cocok.</li><li>Jika validasi berhasil, sistem memperbarui data profil di Database.</li><li>Sistem mengenkripsi (hash) kata sandi baru jika ada perubahan kata sandi.</li><li>Sistem mengarahkan User kembali ke halaman Profil Pengguna (UC18) dan menampilkan notifikasi sukses.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Hanya Mengubah Nama Tanpa Ubah Kata Sandi</li></ul><ol><li>Pada langkah 7 di Normal Flow, User hanya mengubah nama dan membiarkan kolom keamanan kosong.</li><li>Sistem hanya memperbarui Nama Lengkap di Database tanpa melakukan pengecekan atau update kata sandi.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Nama Lengkap Kosong</li></ul><ol><li>Pada langkah 9 di Normal Flow, sistem mendeteksi kolom Nama Lengkap dikosongkan.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error: "Nama Lengkap wajib diisi."</li></ol><ul><li>E-2: Kata Sandi Saat Ini Salah</li></ul><ol><li>Pada langkah 9 di Normal Flow, User mengisi kolom kata sandi, tetapi Kata Sandi Saat Ini yang dimasukkan tidak cocok dengan yang ada di Database.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error: "Kata sandi saat ini salah."</li></ol><ul><li>E-3: Kata Sandi Baru dan Konfirmasi Tidak Cocok</li></ul><ol><li>Pada langkah 9 di Normal Flow, User mengisi Kata Sandi Baru dan Konfirmasi Kata Sandi Baru, tetapi keduanya tidak sama.</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error: "Kata sandi baru dan konfirmasi tidak cocok."</li></ol><ul><li>E-4: Format Kata Sandi Baru Tidak Valid</li></ul><ol><li>Pada langkah 9 di Normal Flow, User memasukkan Kata Sandi Baru yang tidak memenuhi syarat minimal (misal: kurang dari 8 karakter).</li><li>Sistem membatalkan penyimpanan dan menampilkan pesan error: "Kata sandi baru minimal 8 karakter."</li></ol><ul><li>E-5: User Membatalkan Edit</li></ul><ol><li>Pada langkah berapapun sebelum menyimpan, User menekan tombol "Batal" atau tombol kembali di halaman Edit Profil.</li><li>Sistem menutup halaman form dan membuang semua perubahan. Profil tetap menggunakan versi sebelumnya.</li></ol><ul><li>E-6: Gagal Menyimpan ke Server</li></ul><ol><li>Pada langkah 10 di Normal Flow, sistem gagal mengupdate data ke Database karena gangguan jaringan.</li><li>Sistem menampilkan pesan error: "Gagal menyimpan perubahan. Periksa koneksi internet Anda dan coba lagi."</li></ol></td></tr></tbody></table></div>
-
-20\. Use Case Description UC20: Set Titik Awal Perjalanan (GPS/Pilih di Peta)
-
-**Tabel 3.31 Use Case Description UC20: Set Titik Awal Perjalanan (GPS/Pilih di Peta)**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Set Titik Awal Perjalanan (GPS/Pilih di Peta)</p></th><th colspan="2"><p>ID: UC20</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menentukan titik keberangkatan (lokasi awal) dengan cepat dan akurat sebelum memulai perencanaan rute kunjungan.</li><li>Sistem (ACO): Membutuhkan data koordinat (latitude &amp; longitude) titik awal yang valid sebagai titik mulai (start node) dalam perhitungan algoritma optimasi rute.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User menetapkan lokasi keberangkatan (titik awal) sebelum memulai perencanaan rute kunjungan. User dapat menggunakan lokasi GPS perangkat saat ini secara otomatis, memilih lokasi secara manual melalui peta digital, atau memilih dari daftar alamat yang telah tersimpan sebelumnya (Pilih Cepat).</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Buat Rencana Kunjungan" pada halaman Beranda atau memulai langkah pertama (Step 1) pada halaman Rencana.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Diextend oleh: UC15 (Pilih Lokasi di Peta), UC21 (Pilih Alamat Tersimpan sebagai Titik Awal)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User membuka halaman pembuatan rencana kunjungan (Step 1: Tentukan Titik Awal).</li><li>Sistem menampilkan halaman "Tentukan Titik Awal" yang berisi pilihan metode penentuan lokasi: "Gunakan GPS Saat Ini", pilihan "Pilih Cepat" (alamat favorit), dan tombol "Pilih dari Alamat Tersimpan".</li><li>User memilih metode "Gunakan GPS Saat Ini".</li><li>Sistem meminta izin lokasi kepada browser/perangkat User (jika belum diberikan).</li><li>Sistem membaca koordinat lokasi GPS perangkat User saat ini.</li><li>Sistem menetapkan koordinat GPS tersebut sebagai Titik Awal dan menampilkan informasi alamat lokasinya pada halaman.</li><li>User menekan tombol "Lanjutkan".</li><li>Sistem menyimpan titik awal pada sesi rencana kunjungan dan mengarahkan User ke langkah berikutnya (Step 2: Pilih Pelanggan).</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Memilih Alamat Tersimpan / Pilih Cepat</li></ul><ol><li>Pada langkah 3 di Normal Flow, alih-alih memilih GPS, User memilih opsi "Pilih Cepat" (seperti: Rumah, Toko Utama) atau menekan tombol "Pilih dari Alamat Tersimpan".</li><li>Sistem mengeksekusi use case Pilih Alamat Tersimpan sebagai Titik Awal (UC21).</li><li>User memilih salah satu alamat dari daftar alamat yang tersimpan.</li><li>Sistem menetapkan alamat yang dipilih sebagai Titik Awal.</li><li>Kembali ke langkah 6 di Normal Flow.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><p>E-1: Izin Lokasi/GPS Ditolak oleh User</p><ol><li>Pada langkah 4 di Normal Flow, User menolak permintaan izin akses lokasi dari browser.</li><li>Sistem gagal membaca koordinat GPS.</li><li>Sistem menampilkan pesan peringatan bahwa GPS tidak tersedia dan menonaktifkan opsi "Gunakan GPS Saat Ini".</li><li>Sistem meminta User untuk memilih titik awal secara manual menggunakan Subflows S-1 (Memilih Alamat Tersimpan / Pilih cepat)</li></ol><p>E-2: Sistem Gagal Mendeteksi Sinyal GPS</p><ol><li>Pada langkah 5 di Normal Flow, sistem tidak dapat menemukan sinyal GPS (misal: User berada di dalam ruangan tertutup atau perangkat error).</li><li>Sistem menampilkan pesan error: "Gagal mendeteksi lokasi GPS saat ini."</li><li>Sistem menyarankan User untuk memasukkan lokasi secara manual melalui peta (S-1) atau memilih alamat tersimpan (S-2).</li></ol><p>E-3: User Membatalkan Penentuan Titik Awal</p><ol><li>Pada langkah berapapun sebelum menekan "Lanjutkan", User menekan tombol "Batal" atau tombol kembali.</li><li>Sistem membuang sesi draft rencana kunjungan dan mengarahkan User kembali ke halaman Beranda.</li></ol></td></tr></tbody></table></div>
-
-21\. Use Case Description UC21: Pilih Alamat Tersimpan sebagai Titik Awal
-
-**Tabel 3.32 Use Case Description UC21: Pilih Alamat Tersimpan sebagai Titik Awal**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Pilih Alamat Tersimpan sebagai Titik Awal</p></th><th colspan="2"><p>ID: UC21</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menggunakan lokasi basecamp yang sudah sering dipakai (seperti Rumah, Toko, atau Gudang) sebagai titik awal perjalanan tanpa harus mengetuk peta atau menunggu GPS.</li><li>Sistem (ACO): Membutuhkan data koordinat (latitude &amp; longitude) dari alamat tersimpan yang sudah pasti valid untuk dijadikan start node dalam perhitungan algoritma optimasi rute.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User memilih lokasi keberangkatan (titik awal) dari daftar alamat yang telah tersimpan sebelumnya di dalam sistem, baik melalui fitur "Pilih Cepat" maupun membuka halaman daftar alamat.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Pilih dari Alamat Tersimpan" atau menekan salah satu item di bagian "Pilih Cepat" pada halaman Set Titik Awal Perjalanan (UC20).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC20 (Set Titik Awal Perjalanan)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi pemilihan alamat tersimpan dari halaman Set Titik Awal (UC20).</li><li>Sistem menampilkan halaman daftar "Alamat Tersimpan" yang berisi koleksi alamat milik User.</li><li>Sistem menampilkan setiap alamat dalam format kartu yang memuat Label/Nama Lokasi (misal: "Rumah", "Toko Utama", "Gudang Pusat") dan Alamat Lengkap.</li><li>User mengetuk (tap) salah satu kartu alamat yang ingin dijadikan titik awal perjalanan.</li><li>Sistem menangkap data koordinat (latitude &amp; longitude) dari alamat yang dipilih.</li><li>Sistem mengirimkan data koordinat dan informasi alamat tersebut kembali ke use case pemanggil (UC20) untuk ditetapkan sebagai Titik Awal.</li><li>Sistem menutup halaman daftar alamat dan mengarahkan User kembali ke halaman Set Titik Awal dengan lokasi yang sudah terpilih otomatis.</li><li>User lanjut ke flow berikutnya yaitu Pilih pelanggan</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Memilih melalui Fitur "Pilih Cepat" (Quick Pick)</li></ul><ol><li>Pada langkah 1 di Normal Flow, alih-alih membuka halaman daftar penuh, User menekan salah satu item di bagian "Pilih Cepat" (misal: "Rumah" atau "Toko Utama") yang tampil langsung di halaman utama Set Titik Awal.</li><li>Sistem langsung menangkap koordinat dari item tersebut (melompat ke langkah 5 di Normal Flow).</li></ol><ul><li>S-2: Menambah Alamat Baru dari Halaman Pemilihan</li></ul><ol><li>Pada langkah 2 di Normal Flow, User tidak menemukan alamat yang dicari dan menekan tombol "Tambah Alamat Baru".</li><li>Sistem memicu use case Tambah Alamat (UC12).</li><li>Setelah User selesai menyimpan alamat baru, sistem secara otomatis menetapkan alamat yang baru saja disimpan tersebut sebagai Titik Awal yang dipilih (melanjutkan ke langkah 5 di Normal Flow).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Daftar Alamat Tersimpan Kosong (Empty State)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem tidak menemukan satupun data alamat yang tersimpan.</li><li>Sistem menampilkan halaman empty state dengan pesan: "Belum ada alamat tersimpan."</li><li>Sistem menampilkan tombol "Tambah Alamat Baru" yang jika diklik akan memicu Subflow S-2.</li></ol><ul><li>E-2: User Membatalkan Pemilihan Alamat</li></ul><ol><li>Pada langkah berapapun di halaman daftar alamat, User menekan tombol "Batal" atau tombol kembali tanpa memilih alamat.</li><li>Sistem menutup halaman daftar alamat dan kembali ke halaman Set Titik Awal (UC20) tanpa mengubah status titik awal.</li></ol><ul><li>E-3: Data Koordinat Alamat Tidak Valid (Missing Lat/Lng)</li></ul><ol><li>Pada langkah 5 di Normal Flow, sistem mendeteksi bahwa alamat yang dipilih tidak memiliki data koordinat (latitude &amp; longitude) yang valid (misal: data lama yang error saat disimpan).</li><li>Sistem menolak menetapkan alamat tersebut sebagai titik awal.</li><li>Sistem menampilkan pesan error: "Lokasi alamat ini tidak valid. Silakan edit alamat untuk memperbarui titik lokasi di peta."</li></ol></td></tr></tbody></table></div>
-
-22\. Use Case Description UC22: Pilih Pelanggan untuk Dikunjungi
-
-**Tabel 3.33 Use Case Description UC22: Pilih Pelanggan untuk Dikunjungi**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Pilih Pelanggan untuk Dikunjungi</p></th><th colspan="2"><p>ID: UC22</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin memilih dan mencentang beberapa pelanggan yang akan dikunjungi hari ini dari daftar yang sudah ada, dengan cepat dan tanpa input manual yang rumit.</li><li>Sistem (ACO): Mengumpulkan daftar node tujuan (koordinat pelanggan) yang akan dijadikan parameter masukan dalam perhitungan algoritma Ant Colony Optimization (ACO).</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User memilih satu atau beberapa pelanggan yang akan dimasukkan ke dalam rencana kunjungan. User dapat mencentang pelanggan dari daftar, mencari pelanggan tertentu, atau menambah pelanggan baru jika belum terdaftar.</p></td></tr><tr><td colspan="4"><p>Trigger: User menyelesaikan penentuan Titik Awal (UC20) dan masuk ke Step 2 (Pilih Pelanggan) pada halaman Rencana.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: Lihat Rute di Peta (UC17)</li><li>Extend:<ul><li>Diextend oleh: UC6 (Tambah Pelanggan), UC10 (Cari Pelanggan)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menampilkan halaman "Pilih Pelanggan" (Step 2) yang berisi daftar kartu pelanggan yang telah tersimpan.</li><li>Setiap kartu pelanggan menampilkan komponen checkbox, Nama Pelanggan, dan Alamat Lengkap.</li><li>User mencentang checkbox pada pelanggan yang ingin dikunjungi.</li><li>Sistem menampilkan tanda centang (check) pada kartu dan memperbarui state pemilihan.</li><li>Sistem menampilkan floating bar (bar terapung) di bagian bawah layar yang menampilkan jumlah pelanggan yang terpilih (misal: "Terpilih: 2 Pelanggan") dan tombol "Lanjutkan".</li><li>User menekan tombol "Lanjutkan" pada floating bar.</li><li>Sistem memvalidasi bahwa minimal 1 pelanggan dan maksimal 50 pelanggan telah terpilih.</li><li>Sistem menyimpan daftar pelanggan terpilih sebagai destination nodes pada sesi rencana kunjungan.</li><li>Sistem mengarahkan User ke langkah selanjutnya (Step 3: Tentukan Titik Akhir / UC23)...</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mencari Pelanggan Tertentu</li></ul><ol><li>Pada langkah 1 di Normal Flow, User mengetuk search bar ("Cari nama atau alamat...") dan mengetikkan kata kunci.</li><li>Sistem memicu use case Cari Pelanggan (UC10).</li><li>Sistem memfilter daftar pelanggan secara real-time sesuai kata kunci.</li><li>User mencentang pelanggan dari hasil pencarian (kembali ke langkah 3 di Normal Flow).</li></ol><ul><li>S-2: Menambah Pelanggan Baru secara Instan</li></ul><ol><li>Pada langkah 1 di Normal Flow, User tidak menemukan pelanggan yang dicari dan menekan tombol "Tambah Pelanggan Baru".</li><li>Sistem memicu use case Tambah Pelanggan (UC6).</li><li>Setelah User selesai menyimpan pelanggan baru, sistem secara otomatis menutup halaman form dan menampilkan kembali daftar pelanggan.</li><li>Pelanggan yang baru saja ditambahkan secara otomatis berstatus tercentang (checked) dan masuk ke dalam daftar terpilih.</li><li>Alternate/Exceptional Flows:</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Belum Ada Pelanggan yang Dicentang saat Lanjut</li></ul><ol><li>Pada langkah 6 di Normal Flow, User menekan tombol "Lanjutkan" tanpa mencentang satupun pelanggan.</li><li>Sistem membatalkan navigasi dan menampilkan pesan error: "Pilih minimal 1 pelanggan untuk melanjutkan."</li></ol><ul><li>E-2: Batas Maksimal Titik Kunjungan Tercapai (Hard Limit 50 Titik)</li></ul><ol><li>Pada langkah 3 di Normal Flow, User mencentang pelanggan hingga jumlah yang tercentang mencapai batas maksimal yaitu 50 titik.</li><li>Sistem secara otomatis menonaktifkan (disable) checkbox pada seluruh kartu pelanggan yang belum tercentang.</li><li>Sistem menampilkan teks informasi pada floating bar atau area daftar: "Batas maksimal 50 titik kunjungan tercapai."</li><li>User tidak dapat menambah pelanggan lagi, namun User masih dapat melepas centang (uncheck) pelanggan yang sudah dipilih jika ingin menggantinya.</li></ol><ul><li>E-3: Daftar Pelanggan Kosong (Empty State)</li></ul><ol><li>Pada langkah 1 di Normal Flow, sistem tidak menemukan data pelanggan yang tersimpan.</li><li>Sistem menampilkan halaman empty state dengan pesan: "Belum ada pelanggan." dan menampilkan tombol "Tambah Pelanggan Baru" yang memicu Subflow S-2.</li></ol><ul><li>E-4: User Menekan Tombol Kembali</li></ul><ol><li>Pada langkah berapapun, User menekan tombol kembali.</li><li>Sistem menyimpan state pelanggan yang sudah dicentang sementara, dan kembali ke halaman Set Titik Awal (UC20).</li></ol></td></tr></tbody></table></div>
-
-23\. Use Case Description UC23: Set Titik Akhir Perjalanan
-
-**Tabel 3.34 Use Case Description UC23: Set Titik Akhir Perjalanan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Set Titik Akhir Perjalanan</p></th><th colspan="2"><p>ID: UC23</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menentukan lokasi tujuan akhir (titik akhir) setelah seluruh pelanggan selesai dikunjungi, baik itu kembali ke tempat asal (basecamp) atau ke lokasi lain.</li><li>Sistem (ACO): Membutuhkan data koordinat (latitude &amp; longitude) titik akhir yang valid sebagai end node dalam perhitungan algoritma Ant Colony Optimization (ACO), untuk menentukan apakah rute bersifat open atau closed (round-trip).</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User menetapkan lokasi tujuan akhir setelah semua kunjungan selesai. Pilihan paling umum adalah kembali ke titik awal keberangkatan, namun User juga bisa memilih lokasi lain menggunakan GPS atau memilih dari alamat tersimpan.</p></td></tr><tr><td colspan="4"><p>Trigger: User menyelesaikan pemilihan pelanggan (UC22) dan masuk ke Step 3 (Tentukan Titik Akhir) pada halaman Rencana.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Diextend oleh: UC24 (Ubah Titik Akhir Perjalanan)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menampilkan halaman "Tentukan Titik Akhir" (Step 3) yang berisi pilihan metode penentuan lokasi akhir.</li><li>Sistem menampilkan opsi utama: "Kembali ke Keberangkatan" (Jadikan titik awal sebagai tujuan).</li><li>User memilih opsi "Kembali ke Keberangkatan".</li><li>Sistem secara otomatis mengambil data koordinat titik awal yang sudah disimpan pada sesi UC20.</li><li>Sistem menetapkan koordinat titik awal tersebut sebagai Titik Akhir dan menampilkan informasi alamatnya dengan label "SAMA DENGAN AWAL".</li><li>User menekan tombol "Lanjut".</li><li>Sistem menyimpan titik akhir pada sesi rencana kunjungan.</li><li>Sistem mengarahkan User ke langkah selanjutnya (Step 4: Konfirmasi Rencana / UC25).</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menggunakan Lokasi GPS Saat Ini sebagai Titik Akhir</li></ul><ol><li>Pada langkah 2 di Normal Flow, alih-alih memilih kembali ke keberangkatan, User memilih metode "Gunakan GPS Saat Ini".</li><li>Sistem meminta izin lokasi dan membaca koordinat GPS perangkat User.</li><li>Sistem menetapkan koordinat GPS tersebut sebagai Titik Akhir.</li><li>Kembali ke langkah 6 di Normal Flow.</li></ol><ul><li>S-2: Memilih Alamat Tersimpan sebagai Titik Akhir</li></ul><ol><li>Pada langkah 2 di Normal Flow, User menekan tombol "Pilih dari Alamat Tersimpan".</li><li>Sistem mengeksekusi use case Pilih Alamat Tersimpan (UC21).</li><li>User memilih salah satu alamat dari daftar.</li><li>Sistem menetapkan alamat yang dipilih sebagai Titik Akhir.</li><li>Kembali ke langkah 6 di Normal Flow.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Izin Lokasi/GPS Ditolak (Khusus S-1)</li></ul><ol><li>Pada langkah 2 di Subflow S-1, User menolak permintaan izin akses lokasi dari browser.</li><li>Sistem gagal mendeteksi GPS dan menampilkan pesan peringatan.</li><li>Sistem meminta User untuk memilih titik akhir menggunakan opsi "Kembali ke Keberangkatan" atau "Pilih dari Alamat Tersimpan".</li></ol><ul><li>E-2: User Menekan Tombol Kembali</li></ul><ol><li>Pada langkah berapapun, User menekan tombol kembali.</li><li>Sistem menyimpan state titik akhir (jika sudah dipilih) dan kembali ke halaman Pilih Pelanggan (UC22).</li></ol></td></tr></tbody></table></div>
-
-24\. Use Case Description UC24: Ubah Titik Akhir Perjalanan
-
-**Tabel 3.35 Use Case Description UC24: Ubah Titik Akhir Perjalanan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Ubah Titik Akhir Perjalanan</p></th><th colspan="2"><p>ID: UC24</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Subordinate</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mengubah lokasi tujuan akhir (titik akhir) setelah melihat ringkasan rencana di halaman konfirmasi, misalnya karena tiba-tiba ingin langsung pulang ke rumah alih-alih kembali ke toko.</li><li>Sistem (ACO): Perlu memperbarui data end node pada sesi rencana kunjungan agar perhitungan rute saat optimasi nanti mencerminkan tujuan terbaru yang diinginkan User.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User mengubah titik akhir perjalanan yang sudah ditetapkan sebelumnya (pada UC23). Proses ini dipicu dari halaman ringkasan Konfirmasi Rencana (Step 4) ketika User ingin merevisi tujuan akhir sebelum melakukan optimasi rute.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan area/kartu "Titik Akhir" pada halaman Konfirmasi Rencana Kunjungan (UC25).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC23 (Set Titik Akhir Perjalanan)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menampilkan halaman "Ubah Titik Akhir" yang tampilannya identik dengan halaman Set Titik Akhir (Step 3).</li><li>Sistem menampilkan state titik akhir saat ini (misal: opsi "Kembali ke Keberangkatan" aktif/terpilih).</li><li>User memilih titik akhir baru (misal: beralih dari "Kembali ke Keberangkatan" ke "Pilih dari Alamat Tersimpan").</li><li>Sistem memperbarui data koordinat titik akhir pada sesi rencana kunjungan.</li><li>User menekan tombol "Lanjut".</li><li>Sistem menutup halaman pemilihan dan mengarahkan User kembali ke halaman Konfirmasi Rencana (UC25) dengan informasi Titik Akhir yang sudah diperbarui.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menggunakan Lokasi GPS Saat Ini sebagai Titik Akhir Baru</li></ul><ol><li>Pada langkah 3 di Normal Flow, User memilih metode "Gunakan GPS Saat Ini".</li><li>Sistem membaca koordinat GPS perangkat User dan menetapkannya sebagai Titik Akhir baru.</li><li>Kembali ke langkah 5 di Normal Flow.</li></ol><ul><li>S-2: Memilih Alamat Tersimpan sebagai Titik Akhir Baru</li></ul><ol><li>Pada langkah 3 di Normal Flow, User menekan tombol "Pilih dari Alamat Tersimpan".</li><li>Sistem mengeksekusi use case Pilih Alamat Tersimpan (UC21).</li><li>User memilih salah satu alamat dari daftar.</li><li>Sistem menetapkan alamat yang dipilih sebagai Titik Akhir baru.</li><li>Kembali ke langkah 5 di Normal Flow.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User Membatalkan Perubahan</li></ul><ol><li>Pada langkah berapapun di halaman "Ubah Titik Akhir", User menekan tombol "Batal" atau tombol kembali.</li><li>Sistem menutup halaman dan membuang perubahan.</li><li>Titik akhir tetap menggunakan data sebelum user memicu UC24, dan User kembali ke halaman Konfirmasi Rencana (UC25).</li></ol><ul><li>E-2: Izin Lokasi/GPS Ditolak (Khusus S-1)</li></ul><ol><li>Pada langkah 2 di Subflow S-1, User menolak permintaan izin akses lokasi dari browser.</li><li>Sistem gagal mendeteksi GPS dan menampilkan pesan peringatan.</li><li>Sistem meminta User untuk memilih titik akhir menggunakan opsi lain (Kembali ke Keberangkatan atau Alamat Tersimpan).</li></ol></td></tr></tbody></table></div>
-
-25\. Use Case Description UC25: Konfirmasi Rencana Kunjungan
-
-**Tabel 3.36 Use Case Description UC25: Konfirmasi Rencana Kunjungan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Konfirmasi Rencana Kunjungan</p></th><th colspan="2"><p>ID: UC25</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat ringkasan final dari rencana kunjungan (titik awal, daftar pelanggan, titik akhir) sebelum sistem menjalankan proses optimasi, guna memastikan tidak ada kesalahan input.</li><li>Sistem (ACO): Membutuhkan persetujuan final dari User sebelum mengeksekusi algoritma optimasi yang membutuhkan daya komputasi dan pemanggilan API jarak (OSRM).</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User meninjau (review) seluruh rangkaian rencana kunjungan yang telah disusun pada langkah sebelumnya. Pada halaman ini, User masih dapat melakukan perubahan titik akhir atau menambah pelanggan sebelum akhirnya memicu proses Optimasi Rute (ACO).</p></td></tr><tr><td colspan="4"><p>Trigger: User menyelesaikan penentuan Titik Akhir (UC23) atau menyelesaikan perubahan Titik Akhir (UC24), dan sistem menampilkan Step 4.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: UC26 (Optimasi Rute / ACO)</li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menampilkan halaman "Konfirmasi Rencana" (Step 4).</li><li>Sistem menampilkan ringkasan TITIK AWAL yang berisi nama/label lokasi dan alamat lengkap.</li><li>Sistem menampilkan DAFTAR KUNJUNGAN yang berisi daftar pelanggan yang telah dipilih (UC22), masing-masing dengan nama dan alamat.</li><li>Sistem menampilkan tombol "Tambah Pelanggan" di bawah daftar kunjungan.</li><li>Sistem menampilkan ringkasan TITIK AKHIR yang berisi alamat dan statusnya (misal: "Kembali ke Keberangkatan / Sama dengan Awal" atau alamat spesifik lainnya).</li><li>User memeriksa seluruh ringkasan dan menekan tombol "Optimasi Rute".</li><li>Sistem memvalidasi bahwa data wajib (Titik Awal, minimal 1 Pelanggan, dan Titik Akhir) terisi lengkap.</li><li>Sistem mengeksekusi use case Optimasi Rute / ACO (UC26). (Include)</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mengubah Titik Awal dari Halaman Konfirmasi</li></ul><ol><li>Pada bagian TITIK AWAL, User menekan area kartu titik awal.</li><li>Sistem memicu kembali use case Set Titik Awal (UC20).</li><li>Setelah User selesai, sistem memperbarui tampilan TITIK AWAL pada halaman konfirmasi.</li></ol><ul><li>S-2: Mengubah Daftar Kunjungan dari Halaman Konfirmasi</li></ul><ol><li>Pada bagian DAFTAR KUNJUNGAN, User menekan tombol "Tambah Pelanggan" atau menekan area daftar pelanggan.</li><li>Sistem memicu kembali use case Pilih Pelanggan (UC22).</li><li>Setelah User selesai menambah/mengurangi, sistem memperbarui DAFTAR KUNJUNGAN.</li></ol><ul><li>S-3: Mengubah Titik Akhir dari Halaman Konfirmasi</li></ul><ol><li>Pada bagian TITIK AKHIR, User menekan area kartu titik akhir.</li><li>Sistem memicu use case Ubah Titik Akhir (UC24).</li><li>Setelah User selesai, sistem memperbarui tampilan TITIK AKHIR.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Data Rencana Tidak Lengkap</li></ul><ol><li>Pada langkah 7 di Normal Flow, sistem mendeteksi ada data yang hilang (misal: sesi titik awal hilang karena timeout, atau daftar pelanggan kosong karena bug state).</li><li>Sistem menonaktifkan tombol "Optimasi Rute" dan menampilkan pesan error spesifik: "Data rencana tidak lengkap. Harap tentukan titik awal dan pilih pelanggan terlebih dahulu."</li></ol><ul><li>E-2: User Menekan Tombol Kembali</li></ul><ol><li>Pada langkah berapapun sebelum menekan "Optimasi Rute", User menekan tombol kembali.</li><li>Sistem menyimpan state rencana sementara dan mengarahkan User kembali ke halaman Set Titik Akhir (UC23).</li></ol></td></tr></tbody></table></div>
-
-26\. Use Case Description UC26: Optimasi Rute (ACO)
-
-**Tabel 3.37 Use Case Description UC26: Optimasi Rute (ACO)**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Optimasi Rute (ACO)</p></th><th colspan="2"><p>ID: UC26</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: System</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mendapatkan urutan kunjungan yang paling efisien (jarak terpendek) secara otomatis tanpa harus menyusunnya manual.</li><li>Sistem (ACO): Bertanggung jawab untuk memproses data koordinat dan matriks jarak untuk menghasilkan solusi rute optimal berdasarkan perhitungan heuristik.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses komputasi di sisi backend saat sistem menjalankan Algoritma Ant Colony Optimization (ACO). Sistem akan mengambil data jarak nyata dari OSRM, menginisialisasi parameter semut, melakukan iterasi pencarian jalur, dan mengembalikan urutan rute dengan jarak terpendek ke frontend.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Optimasi Rute" pada halaman Konfirmasi Rencana (UC25) dan sistem memvalidasi data lengkap.</p><p>Type: Internal</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include:<ul><li>Menginclude: UC27 (Ambil Matriks Jarak Real dari OSRM)</li><li>Merupakan include oleh: UC25 (Konfirmasi Rencana Kunjungan)</li></ul></li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menerima parameter rencana kunjungan dari UC25 yang berisi daftar koordinat (Titik Awal, Daftar Pelanggan, Titik Akhir).</li><li>Sistem menampilkan loading state (animasi spinner) pada frontend dengan teks "Sedang mengoptimasi rute...".</li><li>Sistem mengeksekusi use case Ambil Matriks Jarak Real dari OSRM (UC27) untuk mendapatkan jarak tempuh asli antar semua titik. (Include)</li><li>Sistem menerima data matriks jarak dari OSRM.</li><li>Sistem menginisialisasi parameter algoritma ACO (jumlah semut/populasi, iterasi maksimal, evaporation rate / tingkat penguapan feromon, konstanta pengaruh jarak β).</li><li>Sistem memulai proses iterasi ACO: meletakkan semut secara acak, menghitung probabilitas transisi antar kota, memperbarui jejak feromon, dan mencatat rute terpendek pada iterasi tersebut.</li><li>Sistem mengulang proses iterasi hingga mencapai batas iterasi maksimal.</li><li>Sistem mengekstrak rute dengan total jarak terpendek dari seluruh hasil iterasi sebagai solusi optimal.</li><li>Sistem menghitung estimasi total jarak, estimasi waktu tempuh, dan estimasi biaya BBM berdasarkan rute terpilih dan pengaturan kendaraan User (UC16, UC17).</li><li>Sistem mengirimkan hasil akhir (urutan rute optimal dan data estimasi) kembali ke frontend.</li><li>Sistem mengarahkan User ke halaman Hasil Rute Optimal (UC28).</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menggunakan Matriks Jarak Cadangan (Fallback Haversine)</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem gagal mendapatkan data matriks jarak dari OSRM (misal: API down atau timeout).</li><li>Sistem melakukan perhitungan jarak alternatif menggunakan rumus Haversine (garis lurus) berdasarkan koordinat local database.</li><li>Sistem melanjutkan proses ACO menggunakan matriks Haversine (langkah 5), namun menandai hasil akhir bahwa jarak bersifat estimasi lurus, bukan jalan raya.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Gagal Total Memproses ACO (Error Server)</li></ul><ol><li>Pada langkah berapapun selama proses komputasi (langkah 5-8), terjadi error pada server Node.js (misal: Out of Memory karena kompleksitas tak terduga).</li><li>Sistem menghentikan proses komputasi.</li><li>Sistem menghapus loading state dan menampilkan pesan error pada frontend: "Gagal memproses optimasi rute. Silakan coba lagi atau kurangi jumlah titik kunjungan."</li></ol><ul><li>E-2: Titik Lokasi Tidak Terjangkau OSRM</li></ul><ol><li>Pada langkah 3 di Normal Flow, OSRM mengembalikan nilai jarak "Infinity" atau "N/A" untuk salah satu pasangan titik (misal: lokasi pelanggan di pulau terpencil yang tidak ada jalan raya).</li><li>Sistem membatalkan proses ACO.</li><li>Sistem menampilkan pesan error spesifik: "Terdapat lokasi yang tidak dapat dijangkau oleh jalan raya. Harap periksa kembali titik lokasi pelanggan."</li></ol></td></tr></tbody></table></div>
-
-27\. Use Case Description UC27: Ambil Matriks Jarak Real dari OSRM
-
-**Tabel 3.38 Use Case Description UC27: Ambil Matriks Jarak Real dari OSRM**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Ambil Matriks Jarak Real dari OSRM</p></th><th colspan="2"><p>ID: UC27</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: System</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin perhitungan rute didasarkan pada jarak jalan raya yang sebenarnya, bukan sekadar jarak garis lurus (Haversine), agar estimasi waktu dan BBM akurat.</li><li>Sistem (ACO): Membutuhkan matriks jarak tempuh asli (real-road distance) antar semua titik sebagai input utama untuk menghitung probabilitas pemilihan jalur pada Algoritma ACO (UC26).</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses di mana sistem backend mengirimkan kumpulan koordinat (titik awal, pelanggan, titik akhir) ke Open Source Routing Machine (OSRM) API, dan menerima kembalian berupa matriks jarak serta durasi perjalanan antar semua titik tersebut.</p></td></tr><tr><td colspan="4"><p>Trigger: Use case Optimasi Rute / ACO (UC26) membutuhkan data matriks jarak untuk memulai iterasi.</p><p>Type: Internal</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: -</li><li>Include:<ul><li>Merupakan include oleh: UC26 (Optimasi Rute / ACO)</li></ul></li><li>Extend: -</li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menerima daftar koordinat (latitude &amp; longitude) dari UC26 yang terdiri dari Titik Awal, Daftar Pelanggan, dan Titik Akhir.</li><li>Sistem menggabungkan seluruh koordinat tersebut menjadi satu array berurutan.</li><li>Sistem memformat array koordinat sesuai dengan standar parameter URL API OSRM Table Service (misal: lat1,lon1;lat2,lon2;...).</li><li>Sistem mengirimkan HTTP GET Request ke endpoint OSRM Table API (/table/v1/driving/...).</li><li>Server OSRM memproses permintaan dan menghitung jarak serta durasi rute jalan raya antar semua pasangan titik.</li><li>Sistem menerima respons JSON dari OSRM yang berisi distance matrix (dalam meter) dan duration matrix (dalam detik).</li><li>Sistem memvalidasi bahwa respons tersebut tidak mengandung nilai null atau error (yang berarti semua titik berhasil terhubung oleh jalan raya).</li><li>Sistem mengekstrak matriks jarak dan matriks durasi dari respons JSON.</li><li>Sistem mengirimkan data matriks yang sudah bersih dan terstruktur kembali ke UC26 untuk diproses oleh algoritma ACO.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mengambil Matriks Durasi Waktu (Time Matrix)</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem menambahkan parameter annotations=duration pada request API.</li><li>OSRM mengembalikan matriks durasi waktu tempuh antar titik.</li><li>Sistem menggunakan matriks ini sebagai alternatif atau pelengkap matriks jarak</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Gagal Koneksi ke Server OSRM (Timeout / Network Error)</li></ul><ol><li>Pada langkah 4 atau 6 di Normal Flow, sistem gagal mengirim request atau tidak menerima respons karena jaringan terputus atau server OSRM down.</li><li>Sistem menghentikan proses pengambilan matriks.</li><li>Sistem mengirimkan sinyal error ke UC26 untuk memicu fallback menggunakan perhitungan jarak Haversine (Subflow S-1 pada UC26).</li></ol><ul><li>E-2: Terdapat Titik yang Tidak Dapat Dijangkau (Unreachable Location)</li></ul><ol><li>Pada langkah 7 di Normal Flow, sistem mendeteksi ada nilai null atau Infinity pada matriks respons OSRM (misal: titik pelanggan ada di pulau terpencil yang tidak ada jembatan/jalan untuk kendaraan bermotor).</li><li>Sistem membatalkan proses optimasi dan mengembalikan error ke UC26.</li><li>Sistem mendeteksi indeks titik yang gagal dan menyampaikan pesan ke frontend: "Lokasi [Nama Pelanggan] tidak dapat dijangkau melalui jalan raya."</li></ol></td></tr></tbody></table></div>
-
-28\. Use Case Description UC28: Lihat Hasil Rute Optimal
-
-**Tabel 3.39 Use Case Description UC28: Lihat Hasil Rute Optimal**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Hasil Rute Optimal</p></th><th colspan="2"><p>ID: UC28</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat visualisasi rute terbaik di peta dan urutan kunjungan yang sudah disusun sistem agar bisa langsung dieksekusi di lapangan.</li><li>Sistem: Perlu menyajikan hasil algoritma ACO secara intuitif (gabungan peta dan daftar teks) agar User mudah memahami urutan perjalanan yang kompleks.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat sistem menampilkan hasil akhir dari proses optimasi rute. Sistem merender visualisasi jalur di peta digital (Leaflet), menampilkan daftar urutan kunjungan, serta menampilkan ringkasan estimasi biaya dan waktu.</p></td></tr><tr><td colspan="4"><p>Trigger: Sistem berhasil menyelesaikan proses Optimasi Rute / ACO (UC26) dan mengarahkan User ke halaman Hasil.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include:<ul><li>Menginclude: UC29 (Lihat Estimasi: Jarak, Waktu, BBM)</li></ul></li><li>Extend:<ul><li>Diextend oleh: UC30 (Buka Rute di Google Maps)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem mengarahkan User ke halaman "Rute Optimal" (Step 5).</li><li>Sistem me-render peta interaktif (Leaflet) di bagian atas layar.</li><li>Sistem menggambar garis rute (polyline) pada peta yang menghubungkan Titik Awal ke setiap pelanggan sesuai urutan ACO, hingga Titik Akhir.</li><li>Sistem menampilkan marker (penanda) bernomor pada peta di setiap titik lokasi sesuai urutan kunjungan (1, 2, 3, dst).</li><li>Sistem menampilkan panel "Detail Perjalanan" di bawah peta yang berisi daftar urutan kunjungan secara tekstual (misal: Titik Awal -&gt; 1. Toko Maju Jaya -&gt; 2. Warung Bu Siti -&gt; Titik Akhir).</li><li>Sistem menampilkan estimasi jarak antar titik pada setiap transisi daftar kunjungan.</li><li>Sistem mengeksekusi use case Lihat Estimasi (UC29) untuk menampilkan ringkasan Total Jarak, Estimasi Waktu, dan Estimasi BBM. (Include)</li><li>Sistem menampilkan tombol aksi "Buka di Google Maps" dan "Kembali Ke Halaman Utama".</li><li>Use case selesai. User dapat melihat visualisasi rute dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Membuka Navigasi di Google Maps</li></ul><ol><li>Pada langkah 8 di Normal Flow, User menekan tombol "Buka di Google Maps".</li><li>Sistem memicu use case Buka Rute di Google Maps (UC30).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Gagal Me-render Peta / Polyline (Leaflet Error)</li></ul><ol><li>Pada langkah 2 atau 3 di Normal Flow, library peta gagal memuat tile atau gagal menggambar polyline karena koneksi internet sangat lambat.</li><li>Sistem tetap menampilkan panel "Detail Perjalanan" secara tekstual (langkah 5) dan ringkasan estimasi (langkah 7).</li><li>Pada area peta, sistem menampilkan pesan error: "Gagal memuat visualisasi peta. Silakan gunakan daftar detail di bawah atau buka langsung di Google Maps."</li></ol><ul><li>E-2: Hasil Optimasi Tidak Valid (Data Kosong dari Backend)</li></ul><ol><li>Pada langkah 1 di Normal Flow, sistem menerima data hasil ACO yang tidak lengkap atau error dari backend (misal: array urutan rute kosong).</li><li>Sistem menampilkan halaman error state dengan pesan: "Gagal menemukan rute optimal. Silakan buat rencana kunjungan baru."</li><li>Sistem menyediakan tombol "Kembali Ke Halaman Utama".</li></ol></td></tr></tbody></table></div>
-
-29\. Use Case Description UC29: Lihat Estimasi Jarak, Waktu, BBM
-
-**Tabel 3.40 Use Case Description UC29: Lihat Estimasi Jarak, Waktu, BBM**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Estimasi Jarak, Waktu, BBM</p></th><th colspan="2"><p>ID: UC29</p></th><th><p>Importance Level: High</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mengetahui proyeksi total jarak tempuh, lama perjalanan, dan estimasi biaya bahan bakar yang diperlukan untuk rencana kunjungan hari itu agar bisa mengatur keuangan dan jadwal.</li><li>Sistem: Perlu menghitung dan menyajikan data estimasi secara transparan berdasarkan hasil algoritma ACO dan pengaturan profil kendaraan User.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses kalkulasi dan visualisasi ringkasan biaya operasional serta waktu tempuh dari rute optimal yang telah dihasilkan. Sistem mengambil data jarak/durasi dari OSRM dan mengkalkulasinya dengan pengaturan konsumsi BBM serta harga BBM milik User.</p></td></tr><tr><td colspan="4"><p>Trigger: Use case Lihat Hasil Rute Optimal (UC28) memicu include untuk menampilkan panel estimasi.</p><p>Type: Internal</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include:<ul><li>Diinclude oleh: UC28 (Lihat Hasil Rute Optimal)</li></ul></li><li>Extend:<ul><li>Diextend oleh: UC16 (Atur Konsumsi BBM), UC17 (Atur Harga BBM per Liter)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem mengambil total jarak tempuh (dalam kilometer) dan total durasi waktu (dalam detik/menit) dari hasil matriks OSRM yang digunakan oleh ACO (UC27).</li><li>Sistem mengambil data pengaturan kendaraan User dari profil, yaitu: Konsumsi BBM (km/Liter) dan Harga BBM per Liter (Rp).</li><li>Sistem menghitung Estimasi BBM Dibutuhkan dengan rumus: Total Jarak / Konsumsi BBM.</li><li>Sistem menghitung Estimasi Biaya Operasional (BBM) dengan rumus: Estimasi BBM Dibutuhkan × Harga BBM per Liter.</li><li>Sistem mengonversi total durasi waktu ke dalam format yang mudah dibaca (misal: "1 j 15 mnt").</li><li>Sistem menampilkan panel "Estimasi" pada halaman Hasil Rute Optimal yang berisi:<ul><li>Total Jarak (misal: 24.5 km)</li><li>Estimasi Waktu (misal: 1 j 15 mnt)</li><li>BBM Dibutuhkan (misal: 2.5 Liter)</li><li>Estimasi Biaya (misal: Rp 32.500)</li></ul></li><li>Sistem menampilkan tombol/link "Ubah Kendaraan" di samping atau di bawah panel estimasi.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Mengubah Pengaturan Kendaraan dari Halaman Hasil</li></ul><ol><li>Pada langkah 7 di Normal Flow, User merasa estimasi biaya tidak sesuai dengan kondisi motor/mobilnya hari ini dan menekan tombol "Ubah Kendaraan".</li><li>Sistem memicu use case Atur Konsumsi BBM (UC16) atau Atur Harga BBM (UC17)</li><li>User memperbarui nilai Konsumsi BBM atau Harga BBM, lalu menyimpannya.</li><li>Sistem menangkap perubahan state pengaturan kendaraan tersebut.</li><li>Sistem secara otomatis menghitung ulang Estimasi BBM dan Biaya (kembali ke langkah 3 di Normal Flow) tanpa perlu menjalankan ulang algoritma ACO.</li><li>Sistem memperbarui tampilan panel estimasi dengan angka yang baru secara real-time.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Pengaturan Kendaraan Belum Pernah Diatur (Default Value)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem mendeteksi bahwa User baru pertama kali menggunakan aplikasi dan belum mengatur profil kendaraannya (data konsumsi/harga BBM kosong).</li><li>Sistem menggunakan nilai default bawaan aplikasi (misal: Motor Matic 45 km/L, Pertalite Rp 10.000/Liter).</li><li>Sistem menampilkan badge keterangan atau teks helper di bawah estimasi: "Menggunakan estimasi kendaraan default. Ubah pengaturan untuk hasil akurat."</li></ol><ul><li>E-2: Gagal Mengambil Data Durasi OSRM (Fallback Waktu)</li></ul><ol><li>Pada langkah 1 di Normal Flow, sistem hanya berhasil mendapatkan matriks jarak namun gagal mendapatkan durasi dari OSRM (atau menggunakan fallback Haversine dari UC26).</li><li>Sistem menghitung estimasi waktu secara perkiraan menggunakan rumus: Total Jarak / Kecepatan Rata-rata Kendaraan (misal: 30 km/jam di perkotaan).</li><li>Sistem menampilkan keterangan di samping estimasi waktu: "Estimasi waktu dihitung berdasarkan kecepatan rata-rata."</li></ol></td></tr></tbody></table></div>
-
-30\. Use Case Description UC30: Buka Rute di Google Maps
-
-**Tabel 3.41 Use Case Description UC30: Buka Rute di Google Maps**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Buka Rute di Google Maps</p></th><th colspan="2"><p>ID: UC30</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Subordinate</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin mendapatkan panduan navigasi belokan (turn-by-turn) secara real-time di jalan menggunakan aplikasi peta yang sudah familier (Google Maps).</li><li>Sistem: Perlu meneruskan data koordinat rute optimal ke Google Maps dengan mematuhi batasan teknis API Google Maps (maksimal 10 titik per URL).</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User mengekspor hasil urutan rute optimal dari sistem ke aplikasi Google Maps. Karena Google Maps memiliki batasan maksimal 10 waypoints (titik singgah) dalam satu URL rute, sistem akan melakukan pemotongan atau pembagian rute secara otomatis jika jumlah kunjungan melebihi batas tersebut.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tombol "Buka di Google Maps" pada halaman Hasil Rute Optimal (UC28) atau halaman Detail Riwayat (UC32).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC28 (Lihat Hasil Rute Optimal), UC32 (Lihat Detail Rencana dari Riwayat)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem menampilkan pop-up/modal informasi berjudul "Navigasi" dengan pesan: "Rute Anda siap diluncurkan. Kami akan mengirimkan titik kunjungan ke aplikasi navigasi Anda."</li><li>Sistem mengambil data koordinat rute optimal (Titik Awal, urutan Pelanggan, Titik Akhir).</li><li>Sistem memvalidasi jumlah titik kunjungan (tidak termasuk titik awal dan akhir).</li><li>Jika jumlah titik kunjungan kurang dari atau sama dengan 10, sistem memetakan semua koordinat ke dalam format URL Google Maps Directions API.</li><li>Sistem menampilkan daftar "Titik yang Dikirim" di dalam modal.</li><li>User menekan tombol "Mulai Navigasi Sekarang".</li><li>Sistem membuka link URL Google Maps tersebut pada tab browser baru atau langsung mengalihkan ke aplikasi Google Maps di perangkat mobile User.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menangani Rute Lebih dari 10 Titik (Auto-Split)</li></ul><ol><li>Pada langkah 3 di Normal Flow, sistem mendeteksi jumlah titik kunjungan melebihi 10 (misal: 15 pelanggan).</li><li>Sistem hanya mengambil 10 titik kunjungan pertama (ditambah titik awal dan titik akhir sementara di pelanggan ke-11) untuk dimasukkan ke dalam URL.</li><li>Sistem menampilkan peringatan di dalam modal: "Batas 10 Titik per Rute. Google Maps hanya mendukung maksimal 10 titik per rute. Selesaikan 10 kunjungan pertama, lalu kembali ke aplikasi ini untuk melanjutkan rute sisa."</li><li>Sistem menampilkan label "Titik yang Dikirim (10)".</li><li>Kembali ke langkah 6 di Normal Flow.</li></ol><ul><li>S-2: Menyalin Link Rute (Copy Link)</li></ul><ol><li>Pada langkah 6 di Normal Flow, alih-alih menekan "Mulai Navigasi Sekarang", User menekan tombol "Salin Link Rute".</li><li>Sistem menyalin URL Google Maps yang sudah diformat ke clipboard perangkat User.</li><li>Sistem menampilkan notifikasi sukses: "Link rute berhasil disalin."</li><li>User dapat membagikan link tersebut secara manual ke aplikasi chatting (WhatsApp) atau membukanya di perangkat lain.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: User Membatalkan Navigasi</li></ul><ol><li>Pada langkah 6 di Normal Flow, User menekan tombol "Batal" atau menutup modal.</li><li>Sistem menutup modal dan User tetap berada di halaman Hasil Rute Optimal (UC28).</li></ol><ul><li>E-2: Gagal Membuka Aplikasi Google Maps (Khusus Perangkat Mobile)</li></ul><ol><li>Pada langkah 7 di Normal Flow, perangkat User tidak memiliki aplikasi Google Maps atau browser gagal melakukan redirection.</li><li>Sistem tetap membuka rute melalui Google Maps versi Web di browser perangkat tersebut.</li></ol></td></tr></tbody></table></div>
-
-31\. Use Case Description UC31: Lihat Riwayat Rencana Kunjungan
-
-**Tabel 3.42 Use Case Description UC31: Lihat Riwayat Rencana Kunjungan**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Riwayat Rencana Kunjungan</p></th><th colspan="2"><p>ID: UC31</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat catatan rencana kunjungan yang telah dilakukan di masa lalu untuk evaluasi performa, rekap biaya operasional, atau sekadar mengecek kembali rute yang pernah dipakai.</li><li>Sistem: Perlu mengambil dan menyajikan data histori dari penyimpanan (Server DB atau localStorage) secara terstruktur berdasarkan kronologi waktu.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User melihat daftar rencana kunjungan yang sudah pernah dibuat dan diselesaikan. Sistem menampilkan daftar ini secara terurut berdasarkan tanggal, lengkap dengan ringkasan jumlah pelanggan, jarak tempuh, dan durasi waktu.</p></td></tr><tr><td colspan="4"><p>Trigger: User menekan tab "Riwayat" pada Bottom Navigation bar atau aksi cepat "Riwayat" di halaman Beranda.</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Diextend oleh: UC32 (Lihat Detail Rencana dari Riwayat), UC33 (Hapus Rencana Lampau)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User membuka halaman "Riwayat".</li><li>Sistem mengambil data histori rencana kunjungan dari penyimpanan (Database untuk User Login, Local Storage untuk User Tamu).</li><li>Sistem menampilkan halaman "Riwayat" yang berisi search bar di bagian atas.</li><li>Sistem menampilkan daftar rencana dalam format kartu yang dikelompokkan berdasarkan tanggal (misal: header "12 Juni 2026").</li><li>Setiap kartu rencana menampilkan ringkasan informasi: Tanggal pembuatan, Jumlah Pelanggan (misal: "5 Pelanggan"), Estimasi Waktu Tempuh (misal: "1j 16 mnt"), Total Jarak (misal: "32.9 km"), dan Status (misal: "Selesai").</li><li>Use case selesai. User dapat melihat daftar riwayat dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Melihat Detail Rencana Lampau</li></ul><ol><li>User mengetuk salah satu kartu riwayat pada daftar.</li><li>Sistem memicu use case Lihat Detail Rencana dari Riwayat (UC32).</li></ol><ul><li>S-2: Mencari Riwayat Tertentu</li></ul><ol><li>User mengetuk search bar dan memasukkan kata kunci (bisa berupa tanggal atau nama pelanggan).</li><li>Sistem memfilter daftar riwayat secara real-time berdasarkan kata kunci yang cocok dengan data di dalam rencana tersebut.</li></ol><ul><li>S-3: Menghapus Rencana Lampau</li></ul><ol><li>User melakukan gestur swipe atau menekan ikon opsi pada kartu riwayat tertentu.</li><li>Sistem memicu use case Hapus Rencana Lampau (UC33).</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Daftar Riwayat Kosong (Empty State)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem tidak menemukan satupun data rencana kunjungan yang tersimpan.</li><li>Sistem menampilkan halaman empty state dengan ilustrasi dan pesan: "Belum ada riwayat rencana."</li></ol><ul><li>E-2: Gagal Memuat Data (Khusus User Login)</li></ul><ol><li>Pada langkah 2 di Normal Flow, sistem gagal mengambil data dari server Database karena gangguan jaringan internet.</li><li>Sistem menampilkan pesan error di layar: "Gagal memuat riwayat. Periksa koneksi internet Anda."</li><li>Sistem menyediakan tombol "Coba Lagi" untuk memicu ulang pengambilan data.</li></ol></td></tr></tbody></table></div>
-
-32\. Use Case Description UC32: Lihat Detail Rencana dari Riwayat
-
-**Tabel 3.43 Use Case Description UC32: Lihat Detail Rencana dari Riwayat**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Lihat Detail Rencana dari Riwayat</p></th><th colspan="2"><p>ID: UC32</p></th><th><p>Importance Level: Medium</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Essential</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin melihat rekapitulasi lengkap mengenai urutan kunjungan, estimasi biaya, dan jarak tempuh dari rencana kunjungan masa lalu untuk keperluan evaluasi atau re-trace (menjalankan ulang rute yang sama).</li><li>Sistem: Perlu menyajikan snapshot (rekaman data) rencana yang sudah tersimpan tanpa terpengaruh oleh perubahan data master (seperti edit/hapus pelanggan) yang terjadi setelah rencana tersebut dibuat.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses saat User melihat informasi komprehensif dari sebuah rencana kunjungan yang telah selesai atau disimpan di masa lalu. Halaman ini menampilkan ID Rencana, ringkasan estimasi, hingga urutan kunjungan detail beserta estimasi waktu tiba di setiap titik.</p></td></tr><tr><td colspan="4"><p>Trigger: User mengetuk salah satu kartu riwayat pada halaman Lihat Riwayat Rencana Kunjungan (UC31).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC31 (Lihat Riwayat Rencana Kunjungan)</li><li>Diextend oleh: UC30 (Buka Rute di Google Maps)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>Sistem mengambil data detail rencana lampau dari penyimpanan (Database/localStorage) berdasarkan ID Rencana yang dipilih User.</li><li>Sistem menampilkan halaman "Detail Rencana".</li><li>Sistem menampilkan header yang memuat Tanggal pembuatan rencana dan ID Unik (misal: "ID: RT-8892").</li><li>Sistem menampilkan panel ringkasan yang berisi Total Jarak, Estimasi Biaya BBM, dan Estimasi Waktu Tempuh berdasarkan snapshot saat rencana tersebut disimpan.</li><li>Sistem menampilkan bagian "Daftar Kunjungan" secara tekstual yang berisi urutan rute dari Titik Awal, daftar pelanggan (sesuai urutan hasil ACO di masa lalu), hingga Titik Akhir.</li><li>Pada setiap baris pelanggan dalam daftar, sistem menampilkan estimasi waktu tiba (misal: "Tiba: 08:45 AM").</li><li>Sistem menampilkan tombol "Buka di Google Maps" di bagian bawah halaman.</li><li>Use case selesai. User dapat melihat detail riwayat dan memicu aksi lain melalui SubFlows.</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Menjalankan Ulang Navigasi Rute Lampau (Re-trace)</li></ul><ol><li>Pada langkah 7 di Normal Flow, User menekan tombol "Buka di Google Maps".</li><li>Sistem memicu use case Buka Rute di Google Maps (UC30) menggunakan data koordinat dari rencana lampau tersebut.</li><li>Alternate/Exceptional Flows:</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Data Rencana Lampau Tidak Ditemukan</li></ul><ol><li>Pada langkah 1 di Normal Flow, sistem gagal menemukan data rencana (misal: data di localStorage terhapus karena clear cache, atau di database terhapus oleh admin).</li><li>Sistem menampilkan pesan error: "Data rencana tidak ditemukan."</li><li>Sistem mengarahkan User kembali ke halaman Daftar Riwayat (UC31).</li></ol><ul><li>E-2: Pelanggan dalam Riwayat Telah Dihapus (Data Ghost)</li></ul><ol><li>Pada langkah 5 di Normal Flow, sistem mendeteksi bahwa salah satu pelanggan yang ada di dalam urutan rute lampau tersebut telah dihapus dari daftar master pelanggan (UC8).</li><li>Sistem tetap menampilkan urutan rute lampau secara utuh sebagai snapshot sejarah, namun memberikan tanda visual (misal: teks berwarna merah atau abu-abu) dan label "[Pelanggan Dihapus]" di samping nama pelanggan tersebut.</li><li>Jika User memicu Subflow S-1 (Buka di Google Maps), sistem tetap mengirimkan koordinat snapshot lama ke Google Maps (karena koordinat historisnya masih tersimpan di tabel riwayat).</li></ol></td></tr></tbody></table></div>
-
-33\. Use Case Description UC33: Hapus Rencana Lampau
-
-**Tabel 3.44 Use Case Description UC33: Hapus Rencana Lampau**
-
-<div class="joplin-table-wrapper"><table><tbody><tr><th><p>Use Case Name: Hapus Rencana Lampau</p></th><th colspan="2"><p>ID: UC33</p></th><th><p>Importance Level: Low</p></th></tr><tr><td colspan="2"><p>Primary Actor: User (Pelaku UMKM)</p></td><td colspan="2"><p>Use Case Type: Detail, Subordinate</p></td></tr><tr><td colspan="4"><p>Stake Holder and Interest:</p><ul><li>User (Pelaku UMKM): Ingin menghapus catatan riwayat rencana yang sudah tidak relevan, salah dibuat, atau sekadar merapikan tampilan daftar riwayat agar tidak terlalu panjang.</li><li>Sistem: Perlu memastikan penghapusan data riwayat tidak berdampak pada data master (seperti data pelanggan yang masih aktif) dan memastikan User tidak menghapus data secara tidak sengaja.</li></ul></td></tr><tr><td colspan="4"><p>Brief Description: Use case ini mendeskripsikan proses penghapusan permanen sebuah rencana kunjungan dari halaman Riwayat. Sistem akan meminta konfirmasi terlebih dahulu karena data yang sudah dihapus tidak dapat dikembalikan lagi.</p></td></tr><tr><td colspan="4"><p>Trigger: User melakukan gestur swipe pada kartu riwayat atau menekan ikon opsi "Hapus" pada halaman Riwayat (UC31) / Detail Riwayat (UC32).</p><p>Type: External</p></td></tr><tr><td colspan="4"><p>Relationship:</p><ul><li>Association: User</li><li>Include: -</li><li>Extend:<ul><li>Merupakan extend dari: UC31 (Lihat Riwayat Rencana Kunjungan), UC32 (Lihat Detail Rencana dari Riwayat)</li></ul></li></ul></td></tr><tr><td colspan="4"><p>Normal Flow Of Event:</p><ol><li>User memicu aksi "Hapus" pada rencana lampau tertentu.</li><li>Sistem menampilkan pop-up dialog konfirmasi: "Apakah Anda yakin ingin menghapus rencana ini? Tindakan ini tidak dapat dibatalkan."</li><li>User menekan tombol "Hapus" untuk mengkonfirmasi.</li><li>Sistem menghapus data rencana lampau beserta seluruh snapshot rute dan estimasinya dari penyimpanan (Database/Local Storage).</li><li>Sistem memperbarui tampilan daftar riwayat dengan menghilangkan kartu tersebut (jika dipicu dari UC31) atau mengarahkan User kembali ke daftar riwayat (jika dipicu dari UC32).</li><li>Sistem menampilkan notifikasi sukses: "Rencana berhasil dihapus."</li></ol></td></tr><tr><td colspan="4"><p>Subflows:</p><ul><li>S-1: Membatalkan Penghapusan</li></ul><ol><li>Pada langkah 2 di Normal Flow, User menekan tombol "Batal" atau menutup pop-up konfirmasi.</li><li>Sistem menutup pop-up dan data riwayat tetap aman terimpan.</li></ol></td></tr><tr><td colspan="4"><p>Alternate/Exceptional Flows:</p><ul><li>E-1: Gagal Menghapus Data (Error Penyimpanan)</li></ul><ol><li>Pada langkah 4 di Normal Flow, sistem gagal menghapus data karena gangguan koneksi ke server Database.</li><li>Sistem menampilkan pesan error: "Gagal menghapus rencana. Silakan coba lagi nanti."</li><li>Kartu riwayat tetap ditampilkan di layar.</li></ol></td></tr></tbody></table></div>
+Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri atas tiga bagian: informasi umum (*overview*), relasi (*relationships*), dan alur kejadian (*flow of events*) yang memuat alur normal, subflow, serta alur alternatif/pengecualian. Langkah pada alur normal diberi nomor agar alur alternatif dapat merujuk langkah yang menjadi titik percabangannya. Pada mode tamu, data disimpan di perangkat. Pada mode akun, data disimpan di server.
+
+---
+
+### UC1 — Menggunakan Aplikasi sebagai Tamu
+
+- **Use Case Name:** Menggunakan Aplikasi sebagai Tamu
+- **ID:** UC1
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin mencoba seluruh fitur aplikasi tanpa membuat akun.
+  - Sistem: perlu menjelaskan bahwa data tamu hanya tersimpan di perangkat dan tidak tersinkron ke perangkat lain.
+- **Brief Description:** Use case ini menjelaskan cara pelaku memakai aplikasi tanpa akun. Pelanggan, alamat tersimpan, pengaturan kendaraan, draf rencana, dan riwayat disimpan di perangkat.
+- **Trigger:** Pelaku memilih "Lanjut sebagai Tamu" pada halaman awal.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan pilihan masuk, daftar, atau lanjut sebagai tamu.
+  2. Pelaku memilih lanjut sebagai tamu.
+  3. Sistem menjelaskan bahwa data tamu hanya tersimpan di perangkat.
+  4. Pelaku menyetujui penjelasan tersebut.
+  5. Sistem menyiapkan ruang kerja tamu di perangkat.
+  6. Sistem menampilkan Beranda.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 4a. Pelaku membatalkan: sistem tetap menampilkan halaman awal.
+  - 5a. Penyimpanan perangkat tidak tersedia: sistem menjelaskan keterbatasan tersebut dan menyarankan penggunaan akun.
+
+### UC2 — Mendaftar Akun
+
+- **Use Case Name:** Mendaftar Akun
+- **ID:** UC2
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin membuat akun agar data tersimpan di server dan dapat diakses dari perangkat lain.
+  - Sistem: perlu memvalidasi data pendaftaran sebelum akun dibuat oleh layanan autentikasi.
+- **Brief Description:** Use case ini menjelaskan pembuatan akun dengan nama, email, dan kata sandi.
+- **Trigger:** Pelaku memilih "Daftar" pada halaman awal atau halaman masuk.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: diperluas oleh UC5 bila ada data tamu di perangkat
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan formulir nama, email, kata sandi, dan konfirmasi kata sandi.
+  2. Pelaku mengisi formulir dan memilih "Daftar".
+  3. Sistem memvalidasi kelengkapan dan format data.
+  4. Sistem mendaftarkan akun melalui layanan autentikasi.
+  5. Jika verifikasi email diperlukan, pelaku membuka tautan verifikasi yang dikirim ke email.
+  6. Sistem menyiapkan sesi dan profil pengguna.
+  7. Jika ada data tamu di perangkat, sistem menjalankan UC5.
+  8. Sistem menampilkan Beranda dalam keadaan masuk.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 3a. Data tidak lengkap atau tidak valid: sistem menandai bagian yang perlu diperbaiki.
+  - 4a. Email sudah terdaftar atau pendaftaran gagal: sistem menampilkan pesan agar pelaku memeriksa kembali atau masuk.
+
+### UC3 — Masuk ke Akun
+
+- **Use Case Name:** Masuk ke Akun
+- **ID:** UC3
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin mengakses pelanggan, alamat, pengaturan, dan riwayat di akunnya.
+  - Sistem: perlu memverifikasi identitas sebelum memberi akses ke data akun.
+- **Brief Description:** Use case ini menjelaskan proses masuk dengan email dan kata sandi atau dengan akun Google.
+- **Trigger:** Pelaku memilih "Masuk".
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: diperluas oleh UC5 bila ada data tamu di perangkat
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan formulir email dan kata sandi serta pilihan masuk dengan Google.
+  2. Pelaku memasukkan email dan kata sandi lalu memilih "Masuk".
+  3. Sistem memverifikasi kredensial melalui layanan autentikasi.
+  4. Sistem menyiapkan sesi dan profil pengguna.
+  5. Jika ada data tamu di perangkat, sistem menjalankan UC5.
+  6. Sistem menampilkan Beranda.
+- **Subflows:**
+  - S-1 Masuk dengan Google: pada langkah 2 pelaku memilih Google, lalu menyelesaikan persetujuan di halaman Google. Alur berlanjut ke langkah 4.
+- **Alternate/Exceptional Flows:**
+  - 3a. Kredensial tidak sesuai: sistem menampilkan pesan untuk memeriksa kembali.
+  - S-1a. Otorisasi Google gagal atau dibatalkan: sistem menampilkan pesan kegagalan dan tetap di halaman masuk.
+  - 2a. Pelaku memilih "Lupa kata sandi": sistem menjalankan UC4.
+
+### UC4 — Memulihkan Kata Sandi
+
+- **Use Case Name:** Memulihkan Kata Sandi
+- **ID:** UC4
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin mendapatkan kembali akses akun saat lupa kata sandi.
+  - Sistem: perlu mengirim tautan pemulihan tanpa mengungkapkan apakah suatu email terdaftar.
+- **Brief Description:** Use case ini menjelaskan permintaan tautan pemulihan melalui email dan penetapan kata sandi baru.
+- **Trigger:** Pelaku memilih "Lupa kata sandi" pada halaman masuk.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan formulir email.
+  2. Pelaku memasukkan email dan mengirim permintaan.
+  3. Sistem meneruskan permintaan ke layanan autentikasi dan menampilkan konfirmasi netral.
+  4. Pelaku membuka tautan pemulihan dari email.
+  5. Sistem memeriksa keabsahan tautan dan menampilkan formulir kata sandi baru.
+  6. Pelaku mengisi kata sandi baru dan konfirmasinya.
+  7. Sistem memvalidasi lalu menyimpan kata sandi baru.
+  8. Sistem menampilkan konfirmasi keberhasilan.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Format email tidak valid: sistem meminta pelaku memperbaikinya.
+  - 5a. Tautan kedaluwarsa atau tidak valid: sistem menjelaskannya dan menawarkan permintaan tautan baru (kembali ke langkah 1).
+  - 7a. Kata sandi baru tidak memenuhi syarat atau konfirmasi tidak cocok: sistem menampilkan pesan perbaikan.
+
+### UC5 — Menyalin Data Tamu ke Akun
+
+- **Use Case Name:** Menyalin Data Tamu ke Akun
+- **ID:** UC5
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin data yang dibuat sebagai tamu tersedia di akunnya.
+  - Sistem: perlu menyalin data tanpa duplikasi dan tanpa menimpa pengaturan akun yang sudah ada.
+- **Brief Description:** Use case ini menjelaskan penyalinan pelanggan, alamat tersimpan, riwayat, dan pengaturan kendaraan dari perangkat ke akun setelah pelaku mendaftar atau masuk.
+- **Trigger:** Sistem mendeteksi data tamu di perangkat setelah UC2 atau UC3 berhasil.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: memperluas UC2 dan UC3 bila ada data tamu
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menawarkan penyalinan data tamu ke akun.
+  2. Pelaku menyetujui penawaran.
+  3. Sistem menyalin pelanggan, alamat tersimpan, dan riwayat sebagai data akun dengan identitas baru.
+  4. Sistem menyalin pengaturan kendaraan hanya jika akun belum memilikinya.
+  5. Sistem mencatat penyalinan dalam Catatan Impor Tamu.
+  6. Sistem menampilkan konfirmasi keberhasilan.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Pelaku menolak: data tamu tetap terpisah dan tidak ada data yang disalin.
+  - 3a. Data yang sama sudah pernah disalin: sistem tidak mengulang penyalinan.
+  - 3b. Data tamu berubah setelah penyalinan sebelumnya: sistem menolak penyalinan dan menjelaskan alasannya.
+  - 3c. Penyalinan gagal: tidak ada data yang tersalin sebagian. Sistem menampilkan pesan dan data tamu tetap di perangkat.
+- **Catatan:** Draf rencana yang sedang aktif tidak ikut disalin. Data tamu tetap ada di perangkat setelah penyalinan.
+
+### UC6 — Keluar dari Akun
+
+- **Use Case Name:** Keluar dari Akun
+- **ID:** UC6
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin mengakhiri penggunaan aplikasi di perangkat dengan aman.
+  - Sistem: perlu mengakhiri sesi akun atau membersihkan data tamu dari perangkat.
+- **Brief Description:** Use case ini menjelaskan proses keluar, baik dari sesi akun maupun dari mode tamu.
+- **Trigger:** Pelaku memilih "Keluar" pada halaman Profil.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem meminta konfirmasi keluar.
+  2. Pelaku mengonfirmasi.
+  3. Pada mode akun, sistem mengakhiri sesi. Pada mode tamu, sistem menghapus data tamu dari perangkat.
+  4. Sistem menampilkan halaman awal.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Pelaku membatalkan: sistem tetap menampilkan Profil.
+  - 3a. Sesi akun gagal diakhiri karena gangguan jaringan: sistem menampilkan pesan dan menawarkan coba lagi. Sesi tetap aktif.
+
+### UC7 — Melihat Daftar Pelanggan
+
+- **Use Case Name:** Melihat Daftar Pelanggan
+- **ID:** UC7
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin meninjau pelanggan yang sudah tercatat.
+  - Sistem: perlu menampilkan data dari penyimpanan sesuai mode tamu atau akun.
+- **Brief Description:** Use case ini menjelaskan peninjauan daftar pelanggan sebagai titik masuk untuk mencari, menambah, mengubah, menghapus, dan melihat detail pelanggan.
+- **Trigger:** Pelaku membuka menu Pelanggan.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem memuat data pelanggan.
+  2. Sistem menampilkan daftar pelanggan berisi nama dan alamat.
+  3. Sistem menyediakan kolom pencarian dan tombol tambah pelanggan.
+- **Subflows:**
+  - S-1: pelaku mencari pelanggan (UC12).
+  - S-2: pelaku memilih pelanggan untuk melihat detail (UC11).
+  - S-3: pelaku memilih tambah pelanggan (UC8).
+- **Alternate/Exceptional Flows:**
+  - 2a. Belum ada pelanggan: sistem menampilkan ajakan menambah pelanggan.
+  - 1a. Data akun gagal dimuat: sistem menampilkan pesan dan tombol coba lagi.
+
+### UC8 — Menambah Pelanggan
+
+- **Use Case Name:** Menambah Pelanggan
+- **ID:** UC8
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin mencatat pelanggan baru dengan lokasi yang akurat tanpa mengetik alamat dari nol.
+  - Sistem: membutuhkan koordinat pelanggan yang valid untuk perhitungan rute.
+- **Brief Description:** Use case ini menjelaskan pencatatan pelanggan baru. Lokasi dipilih terlebih dahulu di peta, lalu alamat perkiraan mengisi formulir secara otomatis.
+- **Trigger:** Pelaku memilih tambah pelanggan pada Daftar Pelanggan (UC7) atau pada Pemilihan Pelanggan (UC24).
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: UC17 Menentukan Lokasi di Peta
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menjalankan UC17 untuk menentukan lokasi pelanggan.
+  2. Sistem menampilkan formulir dengan alamat dan pratinjau lokasi terisi.
+  3. Pelaku mengisi nama, memeriksa alamat, serta mengisi telepon dan catatan bila perlu.
+  4. Pelaku memilih "Simpan".
+  5. Sistem memvalidasi nama, alamat, dan koordinat.
+  6. Sistem menyimpan pelanggan dan menampilkan daftar terbaru.
+- **Subflows:**
+  - S-1: bila dipanggil dari UC24, pelanggan baru langsung terpilih pada draf rencana.
+- **Alternate/Exceptional Flows:**
+  - 1a. Pelaku membatalkan pemilihan lokasi: proses tambah dibatalkan tanpa menyimpan.
+  - 2a. Alamat tidak terdeteksi dari koordinat: kolom alamat dibiarkan kosong untuk diisi manual.
+  - 4a. Pelaku membatalkan formulir: tidak ada data yang disimpan.
+  - 5a. Data wajib belum lengkap: sistem menampilkan pesan perbaikan.
+
+### UC9 — Mengubah Data Pelanggan
+
+- **Use Case Name:** Mengubah Data Pelanggan
+- **ID:** UC9
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memperbarui informasi atau lokasi pelanggan yang berubah.
+  - Sistem: perlu menjaga data lokasi tetap benar untuk rencana berikutnya.
+- **Brief Description:** Use case ini menjelaskan perubahan data pelanggan. Lokasi hanya diubah bila pelaku memilih peta.
+- **Trigger:** Pelaku memilih ubah pada Detail Pelanggan (UC11).
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: diperluas oleh UC17 bila pelaku mengubah lokasi
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan formulir berisi data pelanggan saat ini dan pratinjau lokasi.
+  2. Pelaku mengubah nama, alamat, telepon, atau catatan.
+  3. Pelaku memilih "Simpan".
+  4. Sistem memvalidasi lalu menyimpan perubahan.
+  5. Sistem menampilkan detail pelanggan terbaru.
+- **Subflows:**
+  - S-1 Mengubah lokasi: pada langkah 2 pelaku memilih ubah lokasi. Sistem menjalankan UC17 dan memperbarui pratinjau serta alamat.
+- **Alternate/Exceptional Flows:**
+  - 3a. Pelaku membatalkan: data pelanggan tidak berubah.
+  - 4a. Data wajib belum lengkap: sistem menampilkan pesan perbaikan.
+
+### UC10 — Menghapus Pelanggan
+
+- **Use Case Name:** Menghapus Pelanggan
+- **ID:** UC10
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin menghapus pelanggan yang tidak lagi dilayani.
+  - Sistem: perlu menjaga isi riwayat tetap utuh walaupun data pelanggan dihapus.
+- **Brief Description:** Use case ini menjelaskan penghapusan data pelanggan setelah konfirmasi. Salinan data pelanggan pada riwayat tidak ikut terhapus.
+- **Trigger:** Pelaku memilih hapus pada Detail Pelanggan (UC11).
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem meminta konfirmasi penghapusan.
+  2. Pelaku mengonfirmasi.
+  3. Sistem menghapus data pelanggan.
+  4. Sistem menampilkan daftar pelanggan terbaru.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Pelaku membatalkan: data tidak berubah.
+  - 3a. Mode tamu dan pelanggan masih terpilih pada draf aktif: sistem menolak penghapusan dan menjelaskan alasannya.
+  - 3b. Penghapusan gagal: sistem menampilkan pesan dan data tetap ada.
+
+### UC11 — Melihat Detail Pelanggan
+
+- **Use Case Name:** Melihat Detail Pelanggan
+- **ID:** UC11
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memastikan data dan lokasi pelanggan sudah benar.
+  - Sistem: perlu menampilkan data lengkap beserta titik lokasinya.
+- **Brief Description:** Use case ini menjelaskan peninjauan data lengkap satu pelanggan beserta pratinjau peta. Halaman ini juga menjadi titik masuk untuk mengubah atau menghapus pelanggan.
+- **Trigger:** Pelaku memilih salah satu pelanggan pada daftar (UC7).
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem memuat data pelanggan terpilih.
+  2. Sistem menampilkan nama, alamat, telepon, catatan, dan pratinjau lokasi.
+  3. Sistem menyediakan tombol ubah dan hapus.
+- **Subflows:**
+  - S-1: pelaku memilih ubah (UC9).
+  - S-2: pelaku memilih hapus (UC10).
+- **Alternate/Exceptional Flows:**
+  - 1a. Pelanggan tidak ditemukan: sistem menampilkan pesan dan kembali ke daftar.
+
+### UC12 — Mencari Pelanggan
+
+- **Use Case Name:** Mencari Pelanggan
+- **ID:** UC12
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin menemukan pelanggan dengan cepat dari daftar yang panjang.
+  - Sistem: perlu menyaring daftar secara langsung saat kata kunci diketik.
+- **Brief Description:** Use case ini menjelaskan penyaringan pelanggan berdasarkan nama atau alamat.
+- **Trigger:** Pelaku mengetik kata kunci pada kolom pencarian di Daftar Pelanggan (UC7) atau Pemilihan Pelanggan (UC24).
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Pelaku mengetik kata kunci.
+  2. Sistem menyaring pelanggan yang nama atau alamatnya cocok.
+  3. Sistem menampilkan hasil saringan.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Tidak ada hasil: sistem menampilkan informasi pelanggan tidak ditemukan.
+  - 1a. Kata kunci dikosongkan: sistem menampilkan kembali seluruh daftar.
+
+### UC13 — Melihat Daftar Alamat Tersimpan
+
+- **Use Case Name:** Melihat Daftar Alamat Tersimpan
+- **ID:** UC13
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin meninjau alamat yang sering dipakai, seperti rumah, toko, atau gudang.
+  - Sistem: perlu menyediakan alamat yang dapat dipakai sebagai titik awal atau titik akhir.
+- **Brief Description:** Use case ini menjelaskan peninjauan daftar alamat tersimpan sebagai titik masuk untuk mencari, menambah, mengubah, dan menghapus alamat.
+- **Trigger:** Pelaku membuka menu Alamat Tersimpan dari Profil.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem memuat alamat tersimpan.
+  2. Sistem menampilkan daftar berisi label dan alamat.
+  3. Sistem menyediakan kolom pencarian dan tombol tambah alamat.
+- **Subflows:**
+  - S-1: pelaku memilih tambah alamat (UC14).
+  - S-2: pelaku membuka detail alamat lalu memilih ubah (UC15) atau hapus (UC16).
+  - S-3 Mencari alamat: pelaku mengetik kata kunci. Sistem langsung menyaring daftar berdasarkan label, kategori, atau alamat.
+- **Alternate/Exceptional Flows:**
+  - 1a. Data akun gagal dimuat: sistem menampilkan pesan dan tombol coba lagi.
+  - 2a. Belum ada alamat: sistem menampilkan ajakan menambah alamat.
+  - S-3a. Tidak ada alamat yang cocok: sistem menampilkan informasi alamat tidak ditemukan.
+  - S-3b. Kata kunci dikosongkan: sistem menampilkan kembali seluruh daftar.
+
+### UC14 — Menambah Alamat Tersimpan
+
+- **Use Case Name:** Menambah Alamat Tersimpan
+- **ID:** UC14
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin menyimpan lokasi yang sering dipakai sebagai titik awal atau akhir.
+  - Sistem: membutuhkan koordinat alamat yang valid.
+- **Brief Description:** Use case ini menjelaskan penambahan alamat tersimpan. Lokasi dipilih di peta, lalu pelaku melengkapi label dan kategori.
+- **Trigger:** Pelaku memilih tambah alamat pada Daftar Alamat (UC13) atau saat memilih alamat untuk titik awal/akhir.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: UC17 Menentukan Lokasi di Peta
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menjalankan UC17 untuk menentukan lokasi.
+  2. Sistem menampilkan formulir dengan alamat dan pratinjau lokasi terisi.
+  3. Pelaku mengisi label, memilih kategori (opsional), dan memeriksa alamat.
+  4. Pelaku memilih "Simpan".
+  5. Sistem memvalidasi label, alamat, dan koordinat.
+  6. Sistem menyimpan alamat dan menampilkan daftar terbaru.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 1a. Pelaku membatalkan pemilihan lokasi: tidak ada alamat baru.
+  - 4a. Pelaku membatalkan formulir: tidak ada data yang disimpan.
+  - 5a. Data wajib belum lengkap: sistem menampilkan pesan perbaikan.
+
+### UC15 — Mengubah Alamat Tersimpan
+
+- **Use Case Name:** Mengubah Alamat Tersimpan
+- **ID:** UC15
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memperbarui label, kategori, alamat, atau lokasi.
+  - Sistem: perlu menjaga lokasi tetap akurat untuk rencana berikutnya.
+- **Brief Description:** Use case ini menjelaskan perubahan alamat tersimpan. Lokasi hanya diubah bila pelaku memilih peta.
+- **Trigger:** Pelaku memilih ubah pada detail alamat.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: diperluas oleh UC17 bila pelaku mengubah lokasi
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan formulir terisi dan pratinjau lokasi.
+  2. Pelaku mengubah label, kategori, atau alamat.
+  3. Pelaku memilih "Simpan".
+  4. Sistem memvalidasi lalu menyimpan perubahan.
+  5. Sistem menampilkan daftar alamat terbaru.
+- **Subflows:**
+  - S-1 Mengubah lokasi: pada langkah 2 pelaku memilih ubah lokasi. Sistem menjalankan UC17 dan memperbarui pratinjau serta alamat.
+- **Alternate/Exceptional Flows:**
+  - 3a. Pelaku membatalkan: alamat tidak berubah.
+  - 4a. Data wajib belum lengkap: sistem menampilkan pesan perbaikan.
+
+### UC16 — Menghapus Alamat Tersimpan
+
+- **Use Case Name:** Menghapus Alamat Tersimpan
+- **ID:** UC16
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin merapikan daftar alamat.
+  - Sistem: perlu menjaga titik awal/akhir pada riwayat tetap utuh.
+- **Brief Description:** Use case ini menjelaskan penghapusan alamat tersimpan setelah konfirmasi. Titik yang sudah disalin ke rencana atau riwayat tidak berubah.
+- **Trigger:** Pelaku memilih hapus pada detail alamat.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem meminta konfirmasi penghapusan.
+  2. Pelaku mengonfirmasi.
+  3. Sistem menghapus alamat.
+  4. Sistem menampilkan daftar alamat terbaru.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Pelaku membatalkan: alamat tidak berubah.
+  - 3a. Penghapusan gagal: sistem menampilkan pesan dan alamat tetap ada.
+
+### UC17 — Menentukan Lokasi di Peta
+
+- **Use Case Name:** Menentukan Lokasi di Peta
+- **ID:** UC17
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Supporting Actor:** Layanan Peta
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memilih titik yang tepat untuk pelanggan, alamat, titik awal, atau titik akhir.
+  - Sistem: membutuhkan koordinat dan alamat perkiraan untuk proses yang memanggilnya.
+- **Brief Description:** Use case ini menjelaskan pemilihan titik melalui peta interaktif, pencarian alamat, atau lokasi perangkat. Hasilnya dikembalikan ke use case pemanggil.
+- **Trigger:** Use case pemanggil (UC8, UC9, UC14, UC15, UC22, UC25) membutuhkan lokasi dari peta.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM, Layanan Peta
+  - Include: di-include oleh UC8 dan UC14
+  - Extend: memperluas UC9, UC15, UC22, dan UC25 bila pelaku memilih peta
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan peta dan kolom pencarian.
+  2. Pelaku menggeser pin, mencari alamat, atau memakai lokasi perangkat.
+  3. Sistem meminta alamat perkiraan untuk titik terpilih ke Layanan Peta.
+  4. Sistem menampilkan pin dan alamat perkiraan.
+  5. Pelaku mengonfirmasi lokasi.
+  6. Sistem mengembalikan koordinat dan alamat ke use case pemanggil.
+- **Subflows:**
+  - S-1 Mencari alamat: pelaku mengetik nama tempat. Layanan Peta mengembalikan saran lokasi, lalu pelaku memilih salah satunya (kembali ke langkah 3).
+- **Alternate/Exceptional Flows:**
+  - 2a. Lokasi perangkat tidak tersedia atau izin ditolak: pelaku tetap dapat mencari atau menggeser pin.
+  - 4a. Alamat tidak ditemukan: pin tetap dipakai dan alamat dapat diisi manual.
+  - 5a. Pelaku membatalkan: tidak ada titik yang dikembalikan.
+
+### UC18 — Mengatur Konsumsi BBM
+
+- **Use Case Name:** Mengatur Konsumsi BBM (km/liter)
+- **ID:** UC18
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin estimasi BBM sesuai kendaraan yang dipakai.
+  - Sistem: membutuhkan nilai konsumsi BBM sebagai pembagi jarak tempuh.
+- **Brief Description:** Use case ini menjelaskan pengaturan konsumsi BBM kendaraan dalam km/liter, dengan pilihan cepat untuk jenis kendaraan umum.
+- **Trigger:** Pelaku membuka Pengaturan Kendaraan dari Profil atau dari halaman Hasil Rute.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan konsumsi BBM tersimpan atau nilai bawaan (45 km/liter).
+  2. Sistem menampilkan pilihan cepat: Motor Matic (45), Motor Bebek (55), Mobil (12), dan Mobil Box (8) km/liter.
+  3. Pelaku memilih pilihan cepat atau mengisi nilai manual, lalu memilih "Simpan Perubahan".
+  4. Sistem memvalidasi bahwa konsumsi lebih dari 0.
+  5. Sistem menyimpan pengaturan dan menampilkan konfirmasi.
+- **Subflows:**
+  - S-1: bila dibuka dari halaman hasil, sistem kembali ke halaman hasil dan menghitung ulang estimasi tampilan (lihat UC31).
+- **Alternate/Exceptional Flows:**
+  - 4a. Nilai tidak valid: sistem menampilkan pesan perbaikan.
+  - 3a. Pelaku kembali tanpa menyimpan: pengaturan tidak berubah.
+
+### UC19 — Mengatur Harga BBM per Liter
+
+- **Use Case Name:** Mengatur Harga BBM per Liter
+- **ID:** UC19
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin estimasi biaya sesuai harga BBM terkini.
+  - Sistem: membutuhkan harga BBM per liter sebagai pengali kebutuhan BBM.
+- **Brief Description:** Use case ini menjelaskan pengaturan jenis dan harga BBM per liter.
+- **Trigger:** Pelaku membuka Pengaturan Kendaraan dari Profil atau dari halaman Hasil Rute.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan harga BBM tersimpan atau nilai bawaan (Pertalite, Rp10.000).
+  2. Sistem menampilkan pilihan jenis BBM: Pertalite, Pertamax, Biosolar, dan Dexlite.
+  3. Pelaku memilih jenis BBM atau mengisi harga manual, lalu memilih "Simpan Perubahan".
+  4. Sistem memvalidasi bahwa harga tidak negatif.
+  5. Sistem menyimpan pengaturan dan menampilkan konfirmasi.
+- **Subflows:**
+  - S-1: bila dibuka dari halaman hasil, sistem kembali ke halaman hasil dan menghitung ulang estimasi tampilan (lihat UC31).
+- **Alternate/Exceptional Flows:**
+  - 4a. Nilai tidak valid: sistem menampilkan pesan perbaikan.
+  - 3a. Pelaku kembali tanpa menyimpan: pengaturan tidak berubah.
+
+### UC20 — Melihat Profil
+
+- **Use Case Name:** Melihat Profil
+- **ID:** UC20
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin melihat informasi akun dan membuka menu terkait.
+  - Sistem: perlu menyediakan navigasi ke pengaturan kendaraan, alamat tersimpan, dan keluar.
+- **Brief Description:** Use case ini menjelaskan peninjauan profil serta akses ke menu Ubah Profil, Pengaturan Kendaraan, Alamat Tersimpan, dan Keluar.
+- **Trigger:** Pelaku membuka menu Profil.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem memuat profil pengguna.
+  2. Sistem menampilkan nama, email, dan inisial nama sebagai avatar.
+  3. Sistem menampilkan menu Ubah Profil (UC21), Pengaturan Kendaraan (UC18–UC19), Alamat Tersimpan (UC13), dan Keluar (UC6).
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Mode tamu: sistem menampilkan profil tamu dan ajakan masuk. Menu yang memerlukan akun tidak ditampilkan.
+
+### UC21 — Mengubah Profil
+
+- **Use Case Name:** Mengubah Profil
+- **ID:** UC21
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memperbarui nama atau kata sandi.
+  - Sistem: perlu memverifikasi kata sandi saat ini sebelum mengganti kata sandi.
+- **Brief Description:** Use case ini menjelaskan perubahan nama lengkap dan, bila diinginkan, kata sandi. Email tidak dapat diubah.
+- **Trigger:** Pelaku memilih Ubah Profil pada halaman Profil.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan formulir berisi nama saat ini dan email yang tidak dapat diubah.
+  2. Pelaku mengubah nama.
+  3. Pelaku memilih "Simpan Perubahan".
+  4. Sistem memvalidasi lalu menyimpan nama baru.
+  5. Sistem menampilkan Profil terbaru.
+- **Subflows:**
+  - S-1 Mengganti kata sandi: pada langkah 2 pelaku juga mengisi kata sandi saat ini, kata sandi baru (minimal 8 karakter), dan konfirmasinya. Pada langkah 4 sistem memverifikasi kata sandi saat ini melalui layanan autentikasi sebelum menyimpan kata sandi baru.
+- **Alternate/Exceptional Flows:**
+  - 4a. Nama kosong, kata sandi baru tidak memenuhi syarat, atau konfirmasi tidak cocok: sistem menampilkan pesan perbaikan.
+  - S-1a. Kata sandi saat ini salah: sistem menolak perubahan kata sandi.
+  - 3a. Pelaku membatalkan: profil tidak berubah.
+
+### UC22 — Menentukan Titik Awal Perjalanan
+
+- **Use Case Name:** Menentukan Titik Awal Perjalanan
+- **ID:** UC22
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin menentukan titik keberangkatan dengan cepat.
+  - Sistem: membutuhkan koordinat titik awal sebagai simpul awal optimasi.
+- **Brief Description:** Use case ini menjelaskan langkah 1 alur rencana kunjungan, yaitu penetapan titik awal melalui GPS perangkat, alamat tersimpan, atau peta.
+- **Trigger:** Pelaku memilih "Buat Rencana Kunjungan" pada Beranda.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: diperluas oleh UC23 bila memilih alamat tersimpan dan oleh UC17 bila memilih peta
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menyiapkan draf rencana baru atau melanjutkan draf aktif.
+  2. Sistem menampilkan pilihan "Gunakan lokasi perangkat", alamat tersimpan, dan "Cari alamat di peta".
+  3. Pelaku memilih menggunakan lokasi perangkat.
+  4. Sistem meminta izin lokasi dan membaca koordinat perangkat.
+  5. Sistem menetapkan titik awal pada draf dan menampilkan alamatnya.
+  6. Pelaku memilih "Lanjut" ke pemilihan pelanggan (UC24).
+- **Subflows:**
+  - S-1: pada langkah 3 pelaku memilih alamat tersimpan (UC23), lalu kembali ke langkah 5.
+  - S-2: pada langkah 3 pelaku memilih peta (UC17), lalu kembali ke langkah 5.
+- **Alternate/Exceptional Flows:**
+  - 4a. Izin lokasi ditolak atau sinyal GPS tidak tersedia: sistem menampilkan pesan dan meminta pelaku memilih cara lain.
+
+### UC23 — Memilih Alamat Tersimpan sebagai Titik Awal
+
+- **Use Case Name:** Memilih Alamat Tersimpan sebagai Titik Awal
+- **ID:** UC23
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memakai lokasi yang sering dipakai sebagai titik awal tanpa membuka peta.
+  - Sistem: memperoleh koordinat yang sudah tervalidasi dari alamat tersimpan.
+- **Brief Description:** Use case ini menjelaskan pemilihan titik awal dari alamat tersimpan, baik melalui pilihan cepat maupun daftar lengkap.
+- **Trigger:** Pelaku memilih alamat tersimpan pada UC22.
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: —
+  - Extend: memperluas UC22
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan daftar alamat tersimpan beserta kolom pencarian.
+  2. Pelaku memilih salah satu alamat.
+  3. Sistem menetapkan alamat tersebut sebagai titik awal pada draf.
+- **Subflows:**
+  - S-1 Pilih cepat: pelaku memilih alamat langsung dari daftar singkat pada halaman titik awal (langsung ke langkah 3).
+  - S-2 Mencari alamat: pada langkah 1 pelaku mengetik kata kunci. Sistem menyaring daftar berdasarkan label atau alamat (kembali ke langkah 2).
+- **Alternate/Exceptional Flows:**
+  - 1a. Belum ada alamat tersimpan: pelaku dapat menambah alamat (UC14) atau memilih cara lain.
+  - 2a. Pelaku membatalkan: titik awal tidak berubah.
+
+### UC24 — Memilih Pelanggan untuk Rencana
+
+- **Use Case Name:** Memilih Pelanggan untuk Rencana
+- **ID:** UC24
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memilih pelanggan yang akan dikunjungi dengan cepat.
+  - Sistem: membutuhkan daftar titik tujuan untuk optimasi (1–50 pelanggan).
+- **Brief Description:** Use case ini menjelaskan langkah 2 alur rencana kunjungan, yaitu pemilihan pelanggan tujuan.
+- **Trigger:** Pelaku melanjutkan dari UC22.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan daftar pelanggan dengan kotak centang.
+  2. Pelaku mencentang pelanggan yang akan dikunjungi.
+  3. Sistem menampilkan jumlah pelanggan terpilih.
+  4. Pelaku memilih "Lanjut".
+  5. Sistem memvalidasi jumlah pelanggan terpilih, lalu menyimpan pilihan pada draf.
+  6. Sistem melanjutkan ke penentuan titik akhir (UC25).
+- **Subflows:**
+  - S-1: pelaku mencari pelanggan (UC12).
+  - S-2: pelaku menambah pelanggan baru (UC8). Pelanggan baru langsung terpilih.
+- **Alternate/Exceptional Flows:**
+  - 1a. Belum ada pelanggan: sistem menampilkan ajakan menambah pelanggan.
+  - 5a. Belum ada pelanggan terpilih: sistem meminta pelaku memilih minimal satu pelanggan.
+  - 2a. Jumlah terpilih mencapai 50: pelanggan lain tidak dapat dicentang.
+
+### UC25 — Menentukan Titik Akhir
+
+- **Use Case Name:** Menentukan Titik Akhir
+- **ID:** UC25
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin menentukan tujuan akhir setelah semua kunjungan selesai.
+  - Sistem: membutuhkan koordinat titik akhir sebagai simpul akhir optimasi.
+- **Brief Description:** Use case ini menjelaskan langkah 3 alur rencana kunjungan. Titik akhir dapat sama dengan titik awal atau lokasi lain.
+- **Trigger:** Pelaku melanjutkan dari UC24.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: diperluas oleh UC17 bila memilih peta
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan pilihan "Sama dengan titik awal" dan "Lokasi lain".
+  2. Pelaku memilih "Sama dengan titik awal".
+  3. Sistem menetapkan titik awal sebagai titik akhir pada draf.
+  4. Pelaku memilih "Lanjut" ke peninjauan rencana (UC27).
+- **Subflows:**
+  - S-1 Lokasi lain: pada langkah 2 pelaku memilih lokasi perangkat, alamat tersimpan (dapat dicari berdasarkan label atau alamat), atau peta (UC17). Sistem menetapkan lokasi terpilih sebagai titik akhir (kembali ke langkah 4).
+- **Alternate/Exceptional Flows:**
+  - S-1a. Izin lokasi ditolak: sistem meminta pelaku memilih cara lain.
+
+### UC26 — Mengubah Rencana Kunjungan
+
+- **Use Case Name:** Mengubah Rencana Kunjungan
+- **ID:** UC26
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memperbaiki rencana sebelum dioptimasi tanpa mengulang dari awal.
+  - Sistem: perlu memperbarui draf yang sama, bukan membuat draf baru.
+- **Brief Description:** Use case ini menjelaskan perubahan titik awal, daftar pelanggan, atau titik akhir saat pelaku meninjau rencana.
+- **Trigger:** Pelaku memilih ubah pada salah satu bagian ringkasan UC27.
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: —
+  - Extend: memperluas UC27
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Pelaku memilih bagian yang ingin diubah: titik awal, daftar pelanggan, atau titik akhir.
+  2. Sistem menampilkan langkah yang sesuai (UC22, UC24, atau UC25).
+  3. Pelaku menentukan nilai baru.
+  4. Sistem memvalidasi dan memperbarui bagian tersebut pada draf yang sama.
+  5. Sistem kembali menampilkan ringkasan terbaru (UC27).
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 4a. Pilihan tidak valid: sistem menjelaskan bagian yang perlu diperbaiki.
+  - 3a. Pelaku membatalkan: sistem kembali ke ringkasan tanpa perubahan.
+
+### UC27 — Meninjau dan Mengonfirmasi Rencana
+
+- **Use Case Name:** Meninjau dan Mengonfirmasi Rencana
+- **ID:** UC27
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memastikan rencana sudah benar sebelum dioptimasi.
+  - Sistem: perlu memastikan data rencana lengkap sebelum memanggil layanan jarak dan algoritma ACO.
+- **Brief Description:** Use case ini menjelaskan langkah 4 alur rencana kunjungan, yaitu peninjauan ringkasan dan permintaan optimasi.
+- **Trigger:** Pelaku melanjutkan dari UC25.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: UC28 Mengoptimalkan Rute
+  - Extend: diperluas oleh UC26
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan ringkasan titik awal, daftar pelanggan, dan titik akhir.
+  2. Pelaku memeriksa ringkasan dan memilih "Optimasi Rute".
+  3. Sistem memvalidasi kelengkapan rencana.
+  4. Sistem menjalankan UC28.
+- **Subflows:**
+  - S-1: pada langkah 2 pelaku memilih ubah salah satu bagian (UC26), lalu kembali ke langkah 1.
+- **Alternate/Exceptional Flows:**
+  - 3a. Rencana belum lengkap: sistem menahan optimasi dan menunjukkan bagian yang belum diisi.
+
+### UC28 — Mengoptimalkan Rute
+
+- **Use Case Name:** Mengoptimalkan Rute
+- **ID:** UC28
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memperoleh urutan kunjungan dengan jarak tempuh sependek mungkin.
+  - Sistem: perlu menjalankan ACO berdasarkan jarak jalan nyata, bukan jarak garis lurus.
+- **Brief Description:** Use case ini menjelaskan pencarian urutan kunjungan dengan algoritma Ant Colony Optimization. Titik awal tetap di awal, titik akhir tetap di akhir, dan setiap pelanggan dikunjungi tepat satu kali. Hasilnya adalah urutan terbaik yang ditemukan, bukan jaminan optimum global.
+- **Trigger:** Pelaku memilih "Optimasi Rute" pada UC27.
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: UC29 Memperoleh Data Jarak dan Durasi Jalan, di-include oleh UC27
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menerima titik awal, pelanggan terpilih, titik akhir, dan pengaturan kendaraan.
+  2. Sistem menjalankan UC29 untuk memperoleh matriks jarak dan durasi jalan.
+  3. Sistem menjalankan ACO untuk mencari urutan kunjungan terbaik.
+  4. Sistem menyusun lokasi kunjungan berurutan beserta jarak dan durasi tiap segmen.
+  5. Sistem meminta garis rute untuk urutan tersebut ke Layanan Peta.
+  6. Sistem menghitung estimasi total jarak, durasi, kebutuhan BBM, dan biaya.
+  7. Sistem menyimpan hasil sebagai rencana kunjungan (riwayat di server untuk akun, riwayat di perangkat untuk tamu).
+  8. Sistem menampilkan hasil (UC30).
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Matriks gagal diperoleh atau ada titik yang tidak terhubung jalan: sistem menghentikan optimasi dan meminta pelaku memeriksa lokasi atau mencoba lagi.
+  - 5a. Garis rute gagal diperoleh: sistem tidak menampilkan hasil dan meminta pelaku mencoba lagi.
+  - 7a. Penyimpanan gagal: sistem menampilkan pesan kesalahan.
+
+### UC29 — Memperoleh Data Jarak dan Durasi Jalan
+
+- **Use Case Name:** Memperoleh Data Jarak dan Durasi Jalan
+- **ID:** UC29
+- **Importance Level:** High
+- **Primary Actor:** Layanan Peta (aktor pendukung)
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: mengharapkan rute dihitung dari jarak jalan yang sebenarnya.
+  - Sistem: membutuhkan matriks jarak dan durasi antar semua titik sebagai masukan ACO.
+- **Brief Description:** Use case ini menjelaskan permintaan matriks jarak dan durasi jalan antar semua titik rencana ke layanan OSRM.
+- **Trigger:** UC28 membutuhkan data jarak sebelum menjalankan ACO.
+- **Type:** External
+- **Relationships:**
+  - Association: Layanan Peta
+  - Include: di-include oleh UC28
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem mengirim koordinat titik awal, pelanggan, dan titik akhir ke Layanan Peta.
+  2. Layanan Peta mengembalikan matriks jarak dan durasi jalan.
+  3. Sistem memeriksa bahwa semua pasangan titik terhubung jalan.
+  4. Sistem meneruskan matriks ke UC28.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Layanan Peta tidak merespons: sistem menyampaikan kegagalan ke UC28.
+  - 3a. Ada titik yang tidak terhubung jalan: sistem menyampaikan kegagalan ke UC28.
+
+### UC30 — Melihat Hasil Rute Optimal
+
+- **Use Case Name:** Melihat Hasil Rute Optimal
+- **ID:** UC30
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memahami urutan kunjungan dan jalur di peta agar siap berangkat.
+  - Sistem: perlu menyajikan hasil ACO dalam bentuk peta dan daftar yang mudah dibaca.
+- **Brief Description:** Use case ini menjelaskan langkah 5 alur rencana kunjungan, yaitu tampilan peta rute, daftar urutan kunjungan, dan ringkasan estimasi.
+- **Trigger:** UC28 selesai dengan berhasil.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: UC31 Menampilkan Estimasi
+  - Extend: diperluas oleh UC32
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan peta dengan garis rute dan penanda bernomor.
+  2. Sistem menampilkan daftar urutan kunjungan beserta jarak tiap segmen.
+  3. Sistem menjalankan UC31 untuk menampilkan ringkasan estimasi.
+  4. Sistem menyediakan tombol navigasi (UC32) dan pengaturan kendaraan.
+- **Subflows:**
+  - S-1: pelaku membuka navigasi eksternal (UC32).
+  - S-2: pelaku mengubah pengaturan kendaraan (UC18/UC19), lalu kembali ke hasil dengan estimasi tampilan terbaru.
+- **Alternate/Exceptional Flows:**
+  - 1a. Peta gagal dimuat: daftar urutan dan estimasi tetap ditampilkan.
+
+### UC31 — Menampilkan Estimasi (BBM, Biaya, Waktu)
+
+- **Use Case Name:** Menampilkan Estimasi (BBM, Biaya, Waktu)
+- **ID:** UC31
+- **Importance Level:** High
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin memperkirakan jarak, waktu tempuh, kebutuhan BBM, dan biaya perjalanan.
+  - Sistem: perlu menghitung estimasi secara konsisten dari hasil rute dan pengaturan kendaraan.
+- **Brief Description:** Use case ini menjelaskan perhitungan dan penampilan estimasi perjalanan. Kebutuhan BBM = total jarak ÷ konsumsi, sedangkan biaya = kebutuhan BBM × harga per liter.
+- **Trigger:** UC30 menampilkan hasil, atau pelaku membuka detail riwayat (UC34).
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: di-include oleh UC30 dan UC34
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem mengambil total jarak dan durasi dari hasil rute.
+  2. Sistem mengambil konsumsi dan harga BBM dari pengaturan kendaraan.
+  3. Sistem menghitung kebutuhan BBM dan biaya.
+  4. Sistem menampilkan total jarak, durasi, kebutuhan BBM, dan biaya.
+- **Subflows:**
+  - S-1: pada detail riwayat, estimasi memakai salinan pengaturan saat optimasi, dan sistem juga menampilkan perkiraan waktu tiba per lokasi dari waktu pembuatan ditambah akumulasi durasi segmen.
+  - S-2: bila pengaturan kendaraan diubah dari halaman hasil, sistem menghitung ulang estimasi tampilan tanpa menjalankan ulang ACO. Riwayat tersimpan tidak berubah.
+- **Alternate/Exceptional Flows:**
+  - 2a. Pengaturan belum pernah diisi: sistem memakai nilai bawaan (45 km/liter dan Rp10.000/liter).
+
+### UC32 — Membuka Rute di Navigasi Eksternal
+
+- **Use Case Name:** Membuka Rute di Navigasi Eksternal
+- **ID:** UC32
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin mendapatkan panduan arah di jalan menggunakan Google Maps.
+  - Sistem: perlu menyerahkan urutan lokasi kunjungan ke Google Maps tanpa ada tujuan yang terlewat.
+- **Brief Description:** Use case ini menjelaskan penyerahan hasil rute ke Google Maps, baik untuk navigasi ke satu tujuan (UC32a) maupun penyalinan tautan rute bertahap (UC32b).
+- **Trigger:** Pelaku memilih tombol navigasi pada halaman hasil (UC30) atau detail riwayat (UC34).
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: —
+  - Extend: memperluas UC30 dan UC34, serta diperluas oleh UC32a dan UC32b
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem menampilkan panel navigasi berisi urutan lokasi kunjungan.
+  2. Pelaku memilih navigasi satu tujuan (UC32a) atau salin tautan rute (UC32b).
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Pelaku menutup panel: tidak ada navigasi atau tautan yang dibuka.
+- **Catatan:** Google Maps dapat memilih jalan yang berbeda dari garis rute hasil optimasi.
+
+### UC32a — Menavigasi Satu Tujuan
+
+- **Use Case Name:** Menavigasi Satu Tujuan
+- **ID:** UC32a
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin dipandu dari posisinya saat ini ke lokasi kunjungan berikutnya.
+- **Brief Description:** Use case ini menjelaskan pembukaan navigasi Google Maps dari lokasi saat ini ke satu lokasi kunjungan.
+- **Trigger:** Pelaku memilih satu lokasi kunjungan pada panel navigasi.
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: —
+  - Extend: memperluas UC32
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Pelaku memilih lokasi kunjungan tujuan.
+  2. Sistem membuat tautan navigasi Google Maps ke koordinat tujuan.
+  3. Sistem membuka Google Maps.
+  4. Setelah tiba, pelaku dapat memilih lokasi berikutnya (kembali ke langkah 1).
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 1a. Pelaku membatalkan: tetap di halaman hasil atau detail riwayat.
+
+### UC32b — Menyalin Tautan Rute Bertahap
+
+- **Use Case Name:** Menyalin Tautan Rute Bertahap
+- **ID:** UC32b
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin menyimpan atau membagikan seluruh rute ke aplikasi lain.
+- **Brief Description:** Use case ini menjelaskan penyalinan tautan Google Maps yang memuat semua lokasi kunjungan secara berurutan. Rute dibagi menjadi beberapa bagian dengan maksimal 10 titik per bagian.
+- **Trigger:** Pelaku memilih "Salin tautan rute" pada panel navigasi.
+- **Type:** External
+- **Relationships:**
+  - Association: —
+  - Include: —
+  - Extend: memperluas UC32
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem membagi urutan lokasi kunjungan menjadi bagian-bagian berisi maksimal 10 titik.
+  2. Sistem membuat tautan Google Maps untuk setiap bagian.
+  3. Sistem menyalin tautan ke papan klip.
+  4. Sistem menampilkan konfirmasi tautan telah disalin.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 3a. Penyalinan ke papan klip gagal: sistem tidak menampilkan konfirmasi. Tombol salin tetap tersedia.
+
+### UC33 — Melihat Riwayat
+
+- **Use Case Name:** Melihat Riwayat
+- **ID:** UC33
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin meninjau rencana kunjungan yang pernah dibuat.
+  - Sistem: perlu menyajikan rencana tersimpan secara kronologis.
+- **Brief Description:** Use case ini menjelaskan peninjauan daftar rencana kunjungan hasil optimasi yang dikelompokkan per tanggal.
+- **Trigger:** Pelaku membuka menu Riwayat.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem memuat rencana kunjungan tersimpan.
+  2. Sistem menampilkan daftar per tanggal berisi jumlah pelanggan, total jarak, dan durasi.
+- **Subflows:**
+  - S-1: pelaku mencari riwayat berdasarkan kata kunci.
+  - S-2: pelaku membuka detail riwayat (UC34).
+  - S-3: pelaku menghapus satu atau beberapa riwayat (UC35).
+- **Alternate/Exceptional Flows:**
+  - 2a. Belum ada riwayat: sistem menampilkan ajakan membuat rencana.
+  - 1a. Data akun gagal dimuat: sistem menampilkan pesan dan tombol coba lagi.
+
+### UC34 — Melihat Detail Riwayat
+
+- **Use Case Name:** Melihat Detail Riwayat
+- **ID:** UC34
+- **Importance Level:** Medium
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin melihat kembali rincian rencana yang pernah dibuat.
+  - Sistem: perlu menampilkan rencana sesuai keadaan saat dibuat, walaupun data pelanggan atau pengaturan sudah berubah.
+- **Brief Description:** Use case ini menjelaskan peninjauan satu rencana tersimpan: titik awal, urutan pelanggan, titik akhir, peta, dan estimasi.
+- **Trigger:** Pelaku memilih salah satu riwayat pada UC33.
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: UC31 Menampilkan Estimasi
+  - Extend: diperluas oleh UC32
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem memuat rencana kunjungan terpilih beserta lokasi kunjungannya.
+  2. Sistem menampilkan peta dan urutan lokasi, lalu menjalankan UC31 untuk menampilkan estimasi tersimpan.
+  3. Sistem menampilkan perkiraan waktu tiba per lokasi, dihitung dari waktu pembuatan ditambah akumulasi durasi segmen. Nilai ini bukan jadwal tersimpan.
+- **Subflows:**
+  - S-1: pelaku membuka navigasi eksternal (UC32).
+  - S-2: pelaku menghapus riwayat ini (UC35).
+- **Alternate/Exceptional Flows:**
+  - 1a. Riwayat tidak ditemukan: sistem menampilkan pesan dan kembali ke daftar.
+  - 2a. Data pelanggan asal sudah dihapus: lokasi tetap ditampilkan dari salinan, dengan penanda bahwa data pelanggan tidak tersedia.
+
+### UC35 — Menghapus Riwayat
+
+- **Use Case Name:** Menghapus Riwayat
+- **ID:** UC35
+- **Importance Level:** Low
+- **Primary Actor:** Pelaku UMKM
+- **Use Case Type:** Detail, Essential
+- **Stakeholders and Interests:**
+  - Pelaku UMKM: ingin merapikan daftar riwayat.
+  - Sistem: perlu mencegah penghapusan tidak sengaja dan tidak mengubah data pelanggan.
+- **Brief Description:** Use case ini menjelaskan penghapusan permanen satu atau beberapa rencana tersimpan beserta lokasi kunjungannya.
+- **Trigger:** Pelaku memilih hapus pada daftar riwayat (UC33) atau detail riwayat (UC34).
+- **Type:** External
+- **Relationships:**
+  - Association: Pelaku UMKM
+  - Include: —
+  - Extend: —
+  - Generalization: —
+- **Normal Flow of Events:**
+  1. Sistem meminta konfirmasi penghapusan.
+  2. Pelaku mengonfirmasi.
+  3. Sistem menghapus rencana beserta lokasi kunjungannya.
+  4. Sistem menampilkan daftar riwayat terbaru.
+- **Subflows:** —
+- **Alternate/Exceptional Flows:**
+  - 2a. Pelaku membatalkan: riwayat tidak berubah.
+  - 3a. Penghapusan gagal: sistem menampilkan pesan dan riwayat tetap ada.
+
+---
+
+### Batasan Layanan
+
+- Aplikasi tidak menyediakan impor CSV, pelacakan posisi secara langsung, daftar centang kunjungan, atau penjadwalan keberangkatan. Fokus aplikasi adalah perencanaan dan optimasi rute.
+- Perkiraan waktu tiba hanya ditampilkan pada detail riwayat sebagai nilai turunan, bukan jadwal yang disimpan atau dijanjikan.

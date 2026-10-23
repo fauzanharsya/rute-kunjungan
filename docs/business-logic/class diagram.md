@@ -1,147 +1,139 @@
-@startuml ClassDiagram_RuteKunjungan
+# Class Diagram
 
-skinparam classAttributeIconType 1
+Class diagram ini adalah model domain konseptual. Diagram menggambarkan kelas, atribut, operasi, dan hubungan antarkelas, bukan susunan kode sumber satu per satu, karena logika optimasi diimplementasikan secara fungsional-prosedural. Notasi mengikuti Dennis, Wixom, dan Tegarden: `-` menandai atribut privat, `+` menandai operasi publik, dan setiap asosiasi diberi nama serta multiplisitas.
+
+```plantuml
+@startuml
+skinparam monochrome true
 skinparam shadowing false
-skinparam classFontSize 12
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam nodesep 110
+skinparam ranksep 60
+hide circle
+title Class Diagram Konseptual - Aplikasi Rute Kunjungan
 
-' === PACKAGES ===
-package "Data Models (Prisma Schema)" {
-    class User {
-        + id: String <<UUID>>
-        + fullName: String
-        + email: String
-        + passwordHash: String
-        + fuelConsumption: Float
-        + fuelType: String
-        + fuelPrice: Float
-        + createdAt: DateTime
-    }
-
-    class Address {
-        + id: String <<UUID>>
-        + userId: String
-        + locationName: String
-        + category: String
-        + fullAddress: String
-        + latitude: Float
-        + longitude: Float
-    }
-
-    class Customer {
-        + id: String <<UUID>>
-        + userId: String
-        + name: String
-        + fullAddress: String
-        + phone: String?
-        + notes: String?
-        + latitude: Float
-        + longitude: Float
-        + createdAt: DateTime
-    }
-
-    class VisitPlan {
-        + id: String <<UUID>>
-        + userId: String
-        + planCode: String
-        + planDate: Date
-        + startDepartureTime: Time
-        + totalDistance: Float
-        + totalDuration: Int
-        + estimatedFuel: Float
-        + estimatedCost: Float
-        + startLocationName: String
-        + startFullAddress: String
-        + startLat: Float
-        + startLng: Float
-        + endLocationName: String
-        + endFullAddress: String
-        + endLat: Float
-        + endLng: Float
-        + createdAt: DateTime
-    }
-
-    class PlanItem {
-        + id: String <<UUID>>
-        + planId: String
-        + orderIndex: Int
-        + customerId: String?
-        + snapshotName: String
-        + snapshotAddress: String
-        + latitude: Float
-        + longitude: Float
-        + estimatedArrival: Time
-        + distanceFromPrev: Float
-        + durationFromPrev: Int
-    }
+class Pengguna {
+  - nama
+  - email
+  + siapkanProfil()
+  + ambilProfil()
+  + ubahProfil(nama)
 }
 
-User "1" -- "0..*" Address : has >
-User "1" -- "0..*" Customer : manages >
-User "1" -- "0..*" VisitPlan : creates >
-VisitPlan "1" -- "1..*" PlanItem : consists of >
-Customer "0..1" <-- PlanItem : references (Nullable) >
-
-package "Service Layer (Server Actions)" {
-    class AuthAction {
-        + register(data: RegisterDTO): AuthResponse
-        + login(email: String, pass: String): AuthResponse
-        + logout(): void
-    }
-    
-    class CustomerAction {
-        + getCustomers(userId: String): Customer[]
-        + createCustomer(data: CustomerDTO): Customer
-        + updateCustomer(id: String, data: CustomerDTO): Customer
-        + deleteCustomer(id: String): void
-    }
-
-    class RouteAction {
-        + optimizeRoute(payload: RoutePayload): OptimizeResult
-        + saveVisitPlan(data: PlanDTO): VisitPlan
-        + getVisitHistory(userId: String): VisitPlan[]
-    }
+class Pelanggan {
+  - nama
+  - alamat
+  - telepon
+  - catatan
+  - koordinat
+  + ambilDaftar()
+  + ambil(id)
+  + tambah(data)
+  + ubah(data)
+  + hapus(id)
+  + cari(kataKunci)
 }
 
-package "Algorithm & Integration" {
-    class ACOEngine <<Functional>> {
-        + optimize(nodes: Node[], matrix: DistanceMatrix, params: ACOParams): ACOResult
-        - calculateProbabilities(): ProbabilityMatrix
-        - updatePheromones(): PheromoneMatrix
-        - findBestRoute(): Route
-    }
-    
-    class OSRMService {
-        + getDistanceMatrix(coords: Coordinate[]): DistanceMatrix
-        + reverseGeocode(lat: Float, lng: Float): String
-    }
-
-    class HaversineCalculator <<Fallback>> {
-        + calculateDistance(lat1: Float, lng1: Float, lat2: Float, lng2: Float): Float
-        + calculateMatrix(coords: Coordinate[]): DistanceMatrix
-    }
+class AlamatTersimpan {
+  - label
+  - kategori
+  - alamat
+  - koordinat
+  + ambilDaftar()
+  + ambil(id)
+  + tambah(data)
+  + ubah(data)
+  + hapus(id)
 }
 
-' Relationships between Services and Models/Data
-RouteAction ..> ACOEngine : uses
-RouteAction ..> OSRMService : uses
-ACOEngine ..> HaversineCalculator : fallback uses
-CustomerAction ..> Customer : persists
-RouteAction ..> VisitPlan : persists
+class PengaturanKendaraan {
+  - konsumsiKmPerLiter
+  - hargaPerLiter
+  - jenisBBM
+  + ambil()
+  + simpan(data)
+  + hitungEstimasi(jarak)
+}
 
-note left of ACOEngine
-  **Paradigma Fungsional**
-  ACO diimplementasikan sebagai
-  pure functions (stateless).
-  Input: Koordinat & Matriks Jarak
-  Output: Rute Optimal
-end note
+class DrafRencana {
+  - titikAwal
+  - titikAkhir
+  - modeTitikAkhir
+  - langkahSaatIni
+  + buat()
+  + tentukanTitikAwal(titik)
+  + pilihPelanggan(daftar)
+  + tentukanTitikAkhir(titik)
+  + periksaKelengkapan()
+  + memuatPelanggan(id)
+}
 
-note right of PlanItem
-  **Konsep Snapshotting**
-  customerId bersifat Nullable.
-  Jika null, gunakan snapshotName &
-  snapshotAddress untuk menampilkan
-  data riwayat yang tidak rusak.
-end note
+class RencanaKunjungan {
+  - waktuDibuat
+  - totalJarak
+  - totalDurasi
+  - estimasiBBM
+  - estimasiBiaya
+  - konsumsiSaatOptimasi
+  - hargaSaatOptimasi
+  - geometriRute
+  - status
+  + simpan(hasil)
+  + ambilDaftar()
+  + ambil(id)
+  + hapus(daftarId)
+  + hitungPerkiraanTiba()
+  + buatTautanNavigasi(tujuan)
+}
 
+class LokasiKunjungan {
+  - urutan
+  - tipe
+  - nama
+  - alamat
+  - koordinat
+  - jarakSegmen
+  - durasiSegmen
+}
+
+class CatatanImporTamu {
+  - idTamu
+  - waktuImpor
+  - sidikJariData
+  - ringkasanHasil
+  + periksa(idTamu)
+  + catat(hasil)
+}
+
+Pengguna "1" -up- "0..*" AlamatTersimpan : menyimpan >
+Pengguna "1" -up- "0..1" PengaturanKendaraan : mengatur >
+Pengguna "1" -up- "0..*" CatatanImporTamu : mencatat >
+Pengguna "1" -down- "0..*" Pelanggan : memiliki >
+Pengguna "1" -down- "0..*" RencanaKunjungan : memiliki >
+
+Pelanggan "0..50" -down- "0..*" DrafRencana : < memilih
+RencanaKunjungan "1" *-down- "3..*" LokasiKunjungan : terdiri atas >
 @enduml
+```
+
+## Penjelasan Kelas
+
+| Kelas | Peran |
+| --- | --- |
+| `Pengguna` | Pemilik data. Pada mode akun, identitas berasal dari layanan autentikasi. Pada mode tamu, data dimiliki oleh perangkat. |
+| `Pelanggan` | Data master tujuan kunjungan beserta koordinatnya. |
+| `AlamatTersimpan` | Lokasi yang sering dipakai, seperti rumah, toko, atau gudang, untuk titik awal atau titik akhir. |
+| `PengaturanKendaraan` | Konsumsi dan harga BBM untuk menghitung estimasi. Paling banyak satu per pengguna. Bila belum diisi, sistem memakai nilai bawaan. |
+| `DrafRencana` | Rencana yang sedang disusun pada langkah 1–4: titik awal, pelanggan terpilih (1–50), titik akhir, dan langkah terakhir yang dicapai. Draf disimpan sementara di perangkat dan tidak masuk basis data. |
+| `RencanaKunjungan` | Hasil optimasi yang disimpan dan ditampilkan sebagai riwayat. Kelas ini menyimpan salinan konsumsi dan harga BBM saat optimasi sehingga perubahan pengaturan tidak mengubah riwayat. |
+| `LokasiKunjungan` | Urutan lokasi dalam satu rencana: titik awal, pelanggan, dan titik akhir, sehingga minimal tiga lokasi. Nama, alamat, dan koordinat disalin agar riwayat tetap utuh walaupun pelanggan diubah atau dihapus. |
+| `CatatanImporTamu` | Catatan penyalinan data tamu ke akun agar data yang sama tidak disalin dua kali. |
+
+## Penjelasan Hubungan
+
+- Diagram dirancang tanpa ketergantungan melingkar (*cyclic dependency*). Setiap kelas terhubung ke `Pengguna` melalui tepat satu jalur asosiasi, sehingga tidak ada asosiasi yang membentuk lingkaran tertutup.
+- `RencanaKunjungan` dan `LokasiKunjungan` dihubungkan dengan **komposisi** karena lokasi kunjungan tidak memiliki arti tanpa rencananya dan ikut terhapus bersama rencana.
+- `DrafRencana` memilih paling banyak 50 pelanggan. Draf tidak dihubungkan langsung ke `Pengguna` karena draf hanya disimpan sementara di perangkat, sehingga kepemilikannya mengikuti pelanggan yang dipilih.
+- Perubahan `DrafRencana` menjadi `RencanaKunjungan` adalah proses optimasi, bukan hubungan data, sehingga digambarkan pada *sequence diagram* melalui `:Layanan Optimasi`. Setiap optimasi yang berhasil menghasilkan satu `RencanaKunjungan` baru.
+- `LokasiKunjungan` tidak dihubungkan ke `Pelanggan` karena nama, alamat, dan koordinat pelanggan **disalin** ke lokasi saat rencana disimpan. Dengan begitu, riwayat tetap utuh walaupun data pelanggan diubah atau dihapus.
