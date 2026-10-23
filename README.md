@@ -15,7 +15,7 @@ Aplikasi web optimasi rute kunjungan lapangan untuk UMKM jasa rumahan menggunaka
 
 ## Prerequisites
 
-- **Node.js** >= 20.9.0
+- **Node.js** 24.22.1 (sesuai `.nvmrc`; minimal patch aman per [Node.js October 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases)) — install dengan `nvm install && nvm use`
 - **pnpm** 9.15.9 — install dengan `npm install -g pnpm@9.15.9`
 - **Docker Desktop** — untuk menjalankan OSRM secara lokal. Pada Windows/WSL, aktifkan **WSL Integration** untuk distribusi Linux yang digunakan melalui **Settings → Resources → WSL Integration**, lalu jalankan perintah Docker dari terminal WSL.
 - **Supabase account** (free tier) — untuk database dan authentication
@@ -311,7 +311,7 @@ Data OSRM hanya mencakup Jabodetabek. Route lookup untuk lokasi di luar area ter
 Pastikan versi pnpm tepat:
 
 ```bash
-node --version   # harus 24.19.0
+node --version   # harus 24.22.1
 pnpm --version   # harus 9.15.9
 ```
 
