@@ -2,16 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ClipboardList,
-  Users,
-  History,
-  Plus,
-} from "lucide-react";
+import { Users, History } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { HistoryCard } from "@/components/history/HistoryCard";
@@ -19,11 +12,16 @@ import { useHistoryDetailPreviews } from "@/components/history/use-history-detai
 import { useRouteHistory } from "@/hooks/use-route-history";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { getHomeGreetingName } from "@/lib/auth/identity";
+import { PlanTodayCard } from "@/components/route/PlanTodayCard";
+import { useRouteDraft } from "@/hooks/use-route-draft";
+import { getResumableRouteDraft } from "@/lib/routes/draft-resume";
 
 export default function BerandaPage() {
   const router = useRouter();
   const auth = useAuthSession();
   const { mode, userId, history, loading, error, refresh, getDetail } = useRouteHistory();
+  const routeDraft = useRouteDraft();
+  const resumable = routeDraft.loading ? null : getResumableRouteDraft(routeDraft.draft);
   const greetingName = getHomeGreetingName({
     status:
       auth.status === "authenticated"
@@ -36,6 +34,10 @@ export default function BerandaPage() {
 
   const handleStartRoute = () => {
     router.push("/rute");
+  };
+
+  const handleStartNewRoute = () => {
+    router.push("/rute?baru=1");
   };
 
   const recentHistory = history.slice(0, 3);
@@ -62,29 +64,12 @@ export default function BerandaPage() {
           </div>
         </div>
 
-        <Card className="border-border bg-secondary/50 p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <ClipboardList className="h-6 w-6" aria-hidden />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-sm font-semibold text-foreground">
-                Rencana Hari Ini
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Belum ada rencana kunjungan aktif
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            className="mt-4 h-11 w-full rounded-xl text-sm font-semibold"
-            onClick={handleStartRoute}
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            Buat Rencana Kunjungan
-          </Button>
-        </Card>
+        <PlanTodayCard
+          resumable={resumable}
+          onCreate={handleStartRoute}
+          onResume={handleStartRoute}
+          onCreateNew={handleStartNewRoute}
+        />
 
         <div>
           <h2 className="mb-3 text-sm font-semibold text-foreground">

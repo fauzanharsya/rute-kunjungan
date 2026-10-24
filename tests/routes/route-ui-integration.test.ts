@@ -176,6 +176,7 @@ describe("mounted page integration", () => {
       "@/components/ui/empty-state": { EmptyState: capturedComponent("EmptyState") },
       "@/components/ui/button": { Button: capturedComponent("Button") },
       "@/components/ui/card": { Card: capturedComponent("Card") },
+      "@/components/route/PlanTodayCard": { PlanTodayCard: capturedComponent("PlanTodayCard") },
       "@/lib/guest/history": { addGuestHistoryEntry: (entry: OptimizedRouteResult) => { ++historyCalls; addGuestHistoryEntry(entry); } },
     };
   }
@@ -438,7 +439,7 @@ describe("mounted page integration", () => {
 
   it("Beranda CTA enters the explicit controller; valid creation reaches step 1 only after persistence", async () => {
     await render(getPage("app/(main)/beranda/page.tsx"));
-    await click("Button", "onClick");
+    await click("PlanTodayCard", "onCreate");
     assert.deepEqual(pushes, ["/rute"]);
     assert.equal(current().activeRouteDraft?.id, "mounted-draft");
     await render(getPage("app/(main)/rute/page.tsx"));
@@ -448,13 +449,44 @@ describe("mounted page integration", () => {
     assert.notEqual(current().activeRouteDraft?.id, "mounted-draft");
   });
 
+  it("Beranda offers resume and confirmed replacement for an unfinished draft", async () => {
+    values.set(GUEST_STORAGE_KEY, JSON.stringify(envelope(draft({ currentStep: "end", maxReachedStep: 3 }))));
+    await render(getPage("app/(main)/beranda/page.tsx"));
+    assert.deepEqual(captures.get("PlanTodayCard")?.resumable, { step: "end", stepNumber: 3, customerCount: 2 });
+    await click("PlanTodayCard", "onResume");
+    await click("PlanTodayCard", "onCreateNew");
+    assert.deepEqual(pushes, ["/rute", "/rute?baru=1"]);
+  });
+
+  it("Beranda shows no resumable plan for a finished draft", async () => {
+    await render(getPage("app/(main)/beranda/page.tsx"));
+    assert.equal(captures.get("PlanTodayCard")?.resumable, null);
+  });
+
+  it("route entry resumes an unfinished draft at its current step without replacing it", async () => {
+    values.set(GUEST_STORAGE_KEY, JSON.stringify(envelope(draft({ currentStep: "customers", maxReachedStep: 2 }))));
+    await render(getPage("app/(main)/rute/page.tsx"));
+    assert.deepEqual(replaces, ["/rute/pelanggan"]);
+    assert.equal(current().activeRouteDraft?.id, "mounted-draft");
+    assert.equal(current().activeRouteDraft?.currentStep, "customers");
+  });
+
+  it("route entry with baru=1 replaces an unfinished draft with a fresh step 1 draft", async () => {
+    values.set(GUEST_STORAGE_KEY, JSON.stringify(envelope(draft({ currentStep: "customers", maxReachedStep: 2 }))));
+    Object.defineProperty(globalThis.window, "location", { configurable: true, value: { search: "?baru=1" } });
+    await render(getPage("app/(main)/rute/page.tsx"));
+    assert.deepEqual(replaces, ["/rute/titik-awal"]);
+    assert.notEqual(current().activeRouteDraft?.id, "mounted-draft");
+    assert.equal(current().activeRouteDraft?.currentStep, "start");
+  });
+
   it("creation write failure and canonical replacement never navigate to phantom step 1", async () => {
     for (const failure of ["quota", "replacement"]) {
       if (page) { await React.act(async () => { root.render(null); }); }
       pushes = []; replaces = []; captures.clear();
       values.set(GUEST_STORAGE_KEY, JSON.stringify(envelope()));
       await render(getPage("app/(main)/beranda/page.tsx"));
-      await click("Button", "onClick");
+      await click("PlanTodayCard", "onCreate");
       if (failure === "quota") failHistoryWrites = true;
       else beforeCreation = () => { values.set(GUEST_STORAGE_KEY, JSON.stringify(envelope(draft({ id: "other-plan" })))); };
       if (failure === "quota") {
