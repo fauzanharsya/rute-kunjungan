@@ -148,6 +148,13 @@ describe("authenticated Supabase profile password update", () => {
     });
     assert.equal(invalidCurrent.code, "CURRENT_PASSWORD_INVALID");
 
+    const supabaseInvalidCurrent = parseProfilePasswordUpdateError({
+      code: "current_password_invalid",
+      message: "Current password required when setting new password.",
+    });
+    assert.equal(supabaseInvalidCurrent.code, "CURRENT_PASSWORD_INVALID");
+    assert.equal(supabaseInvalidCurrent.message, "Kata sandi saat ini tidak benar.");
+
     const weak = parseProfilePasswordUpdateError({
       code: "weak_password",
       message: "Weak password",
