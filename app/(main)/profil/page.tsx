@@ -12,6 +12,7 @@ import {
   UserPlus,
   ChevronRight,
   Loader2,
+  Import,
 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -38,6 +39,11 @@ import { resolveProfileAuthView } from "@/components/profile/profile-auth-view";
 import { useProfileData } from "@/hooks/use-profile-data";
 import { clearGuestMode, clearGuestEnvelope } from "@/lib/guest/store";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
+import {
+  GUEST_IMPORT_SETTLED_EVENT,
+  requestGuestImport,
+} from "@/components/auth/guest-import-events";
+import { canImportGuestData } from "@/lib/guest/import-state";
 
 export default function ProfilPage() {
   const router = useRouter();
@@ -49,6 +55,16 @@ export default function ProfilPage() {
 
   const authView = resolveProfileAuthView(auth.status);
   const isGuest = authView === "guest";
+  const accountUserId = authView === "account" ? (auth.user?.id ?? null) : null;
+  const [guestImportAvailable, setGuestImportAvailable] = React.useState(false);
+
+  React.useEffect(() => {
+    const refreshAvailability = () =>
+      setGuestImportAvailable(accountUserId !== null && canImportGuestData(accountUserId));
+    refreshAvailability();
+    window.addEventListener(GUEST_IMPORT_SETTLED_EVENT, refreshAvailability);
+    return () => window.removeEventListener(GUEST_IMPORT_SETTLED_EVENT, refreshAvailability);
+  }, [accountUserId]);
 
   const displayName = isGuest ? "Pengguna Tamu" : (profile?.fullName ?? "");
   const displayEmail = isGuest
@@ -252,6 +268,24 @@ export default function ProfilPage() {
               </span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>
+            {guestImportAvailable ? (
+              <>
+                <div className="mx-4 border-t border-border" />
+                <button
+                  type="button"
+                  onClick={requestGuestImport}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Import className="h-4 w-4" aria-hidden />
+                  </div>
+                  <span className="flex-1 text-base text-foreground">
+                    Impor Data Tamu
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+                </button>
+              </>
+            ) : null}
           </Card>
         </div>
 

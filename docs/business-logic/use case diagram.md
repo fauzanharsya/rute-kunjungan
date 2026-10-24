@@ -93,13 +93,14 @@ Pelaku -- UC2
 Pelaku -- UC3
 Pelaku -- UC4
 Pelaku -- UC6
+Pelaku -- UC5
 
 UC2 <.. UC5 : <<extend>>
 UC3 <.. UC5 : <<extend>>
 @enduml
 ```
 
-`UC5` hanya berjalan bila ada data tamu di perangkat dan pelaku menyetujui penyalinan.
+`UC5` ditawarkan otomatis setelah mendaftar atau masuk bila ada data tamu di perangkat. Pelaku juga dapat memulainya langsung dari menu Impor Data Tamu di halaman Akun. Penyalinan hanya berjalan bila pelaku menyetujuinya.
 
 ### Grup B1 — Pelanggan
 
@@ -331,7 +332,7 @@ UC32 <.. UC32a : <<extend>>
 - **Layanan Peta** adalah aktor pendukung eksternal. Aktor ini mendukung `UC17 Menentukan Lokasi di Peta` (pencarian alamat dan perkiraan alamat dari titik) serta `UC29 Memperoleh Data Jarak dan Durasi Jalan`. `UC17` yang sama digunakan pada Grup B1, B2, dan C1a.
 - **`<<include>>`** dipakai bila use case dasar selalu menjalankan use case lain: `UC8` dan `UC14` selalu menentukan lokasi di peta, `UC27` selalu berlanjut ke `UC28`, `UC28` selalu memperoleh data jarak (`UC29`), serta `UC30` dan `UC34` selalu menampilkan estimasi (`UC31`).
 - **`<<extend>>`** dipakai bila use case hanya berjalan pada kondisi tertentu:
-  - `UC5` bila ada data tamu dan pelaku setuju.
+  - `UC5` bila ada data tamu dan pelaku setuju. `UC5` juga berasosiasi langsung dengan Pelaku UMKM karena dapat dipilih dari halaman Akun.
   - `UC17` pada `UC9`, `UC15`, `UC22`, dan `UC25` bila pelaku memilih peta.
   - `UC23` bila pelaku memilih alamat tersimpan sebagai titik awal.
   - `UC26` bila pelaku memilih ubah saat meninjau rencana.

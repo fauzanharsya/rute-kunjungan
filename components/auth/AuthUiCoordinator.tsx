@@ -20,6 +20,11 @@ import {
   importGuestEnvelope,
 } from "@/lib/auth/import-guest-client";
 import {
+  GUEST_IMPORT_REQUEST_EVENT,
+  notifyGuestImportSettled,
+} from "@/components/auth/guest-import-events";
+import {
+  canImportGuestData,
   recordImportComplete,
   recordImportPrompt,
   shouldPromptImport,
@@ -86,6 +91,16 @@ export function AuthUiCoordinator() {
     };
   }, [pathname, status, user]);
 
+  React.useEffect(() => {
+    const handleRequest = () => {
+      if (status !== "authenticated" || !user || !canImportGuestData(user.id)) return;
+      setImportError(null);
+      setImportUserId(user.id);
+    };
+    window.addEventListener(GUEST_IMPORT_REQUEST_EVENT, handleRequest);
+    return () => window.removeEventListener(GUEST_IMPORT_REQUEST_EVENT, handleRequest);
+  }, [status, user]);
+
   const handleImport = async () => {
     if (
       !importUserId ||
@@ -108,6 +123,7 @@ export function AuthUiCoordinator() {
         recordImportComplete,
       );
       setImportUserId(null);
+      notifyGuestImportSettled();
     } catch (importFailure) {
       if (importFailure instanceof GuestImportClientError) {
         setImportError(
@@ -137,6 +153,7 @@ export function AuthUiCoordinator() {
     try {
       recordImportPrompt(importUserId);
       setImportUserId(null);
+      notifyGuestImportSettled();
     } catch {
       setImportError("Pilihan belum dapat disimpan. Silakan coba lagi.");
     }

@@ -16,6 +16,7 @@ export interface GuestImportState {
   lastPromptedUserId: string | null;
   lastImportedUserId: string | null;
   lastImportedAt: string | null;
+  lastDeclinedSignature?: string | null;
 }
 
 export interface GuestEnvelope {
