@@ -171,8 +171,13 @@ title UC5 - Menyalin Data Tamu ke Akun
 |Sistem|
 start
 if (Dipicu dari?) then ([setelah UC2/UC3])
-  :Memeriksa data tamu yang belum
-  ditolak atau berubah sejak ditolak;
+  :Memeriksa data tamu yang belum disalin ke akun ini
+  dan belum ditolak atau berubah sejak ditolak;
+  note right
+    Bila data tamu sudah disalin ke akun ini,
+    penyalinan tidak ditawarkan lagi dan halaman
+    Akun menampilkan tanggal penyalinan.
+  end note
 else ([menu Impor Data Tamu])
   |Pelaku UMKM|
   :Memilih Impor Data Tamu
@@ -194,9 +199,6 @@ if (Menyetujui?) then ([ya])
     :Menampilkan konfirmasi berhasil;
   case ([sudah, data sama])
     :Tidak mengulang penyalinan;
-  case ([sudah, data berubah])
-    :Menolak penyalinan dan
-    menjelaskan alasannya;
   endswitch
 else ([tidak])
   |Sistem|
@@ -231,7 +233,7 @@ if (Mengonfirmasi?) then ([ya])
     :Menampilkan halaman awal;
   else ([akun])
     :Mengakhiri sesi akun;
-    if (Berhasil?) then ([ya])
+    if (Sesi di perangkat berakhir?) then ([ya])
       :Menampilkan halaman awal;
     else ([tidak])
       :Menampilkan pesan dan

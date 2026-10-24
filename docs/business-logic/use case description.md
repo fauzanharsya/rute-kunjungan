@@ -160,7 +160,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Alternate/Exceptional Flows:**
   - 2a. Pelaku menolak: data tamu tetap terpisah dan tidak ada data yang disalin. Sistem mencatat penolakan sehingga penawaran otomatis tidak diulang selama data tamu belum berubah. Pelaku tetap dapat menyalin melalui menu Impor Data Tamu di halaman Akun.
   - 3a. Data yang sama sudah pernah disalin: sistem tidak mengulang penyalinan.
-  - 3b. Data tamu berubah setelah penyalinan sebelumnya: sistem menolak penyalinan dan menjelaskan alasannya.
+  - 3b. Data tamu sudah pernah disalin ke akun ini lalu berubah: sistem tidak menawarkan penyalinan ulang. Halaman Akun menampilkan informasi bahwa data tamu sudah disalin beserta tanggalnya, dan perubahan setelah itu tidak ikut disalin.
   - 3c. Penyalinan gagal: tidak ada data yang tersalin sebagian. Sistem menampilkan pesan dan data tamu tetap di perangkat.
 - **Catatan:** Draf rencana yang sedang aktif tidak ikut disalin. Data tamu tetap ada di perangkat setelah penyalinan.
 
@@ -190,7 +190,8 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
   - 2a. Pelaku membatalkan: sistem tetap menampilkan Profil.
-  - 3a. Sesi akun gagal diakhiri karena gangguan jaringan: sistem menampilkan pesan dan menawarkan coba lagi. Sesi tetap aktif.
+  - 3a. Layanan autentikasi tidak dapat dihubungi karena gangguan jaringan: sistem tetap mengakhiri sesi di perangkat dan menampilkan halaman awal.
+  - 3b. Sesi di perangkat gagal diakhiri: sistem menampilkan pesan dan menawarkan coba lagi. Sesi tetap aktif.
 
 ### UC7 — Melihat Daftar Pelanggan
 
@@ -604,7 +605,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Normal Flow of Events:**
   1. Sistem memuat profil pengguna.
   2. Sistem menampilkan nama, email, dan inisial nama sebagai avatar.
-  3. Sistem menampilkan menu Ubah Profil (UC21), Pengaturan Kendaraan (UC18–UC19), Alamat Tersimpan (UC13), dan Keluar (UC6). Menu Impor Data Tamu (UC5) ditampilkan bila masih ada data tamu di perangkat yang belum disalin ke akun.
+  3. Sistem menampilkan menu Ubah Profil (UC21), Pengaturan Kendaraan (UC18–UC19), Alamat Tersimpan (UC13), dan Keluar (UC6). Menu Impor Data Tamu (UC5) ditampilkan bila masih ada data tamu di perangkat yang belum disalin ke akun. Bila data tamu sudah disalin ke akun ini, sistem menampilkan informasi tanggal penyalinan sebagai pengganti menu tersebut.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
   - 2a. Mode tamu: sistem menampilkan profil tamu dan ajakan masuk. Menu yang memerlukan akun tidak ditampilkan.

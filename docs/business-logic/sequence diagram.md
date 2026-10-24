@@ -218,6 +218,10 @@ participant "__:Penyimpanan Perangkat__" as D
 participant "__:Layanan Impor Tamu__" as S
 participant "__:CatatanImporTamu__" as C
 
+note over A, UI
+  Bila data tamu sudah disalin ke akun ini, Halaman Akun
+  menampilkan tanggal penyalinan dan penyalinan tidak ditawarkan.
+end note
 opt dari menu Impor Data Tamu
   P -> A : pilihImporDataTamu()
   activate A
@@ -257,9 +261,6 @@ else menyetujui
   else sudah disalin, data sama
     S --> UI : hasil sebelumnya
     UI --> P : informasi data sudah disalin
-  else sudah disalin, data berubah
-    S --> UI : ditolak
-    UI --> P : penjelasan penolakan
   end
   deactivate S
 end
@@ -300,11 +301,11 @@ alt mode tamu
 else mode akun
   UI -> Auth : akhiriSesi()
   activate Auth
-  alt berhasil
-    Auth --> UI : sesi berakhir
+  alt berhasil atau server tidak terjangkau
+    Auth --> UI : sesi di perangkat berakhir
     UI --> P : halaman awal
   else gagal
-    Auth --> UI : gagal
+    Auth --> UI : gagal, sesi tetap aktif
     UI --> P : pesan dan tombol coba lagi
   end
   deactivate Auth
