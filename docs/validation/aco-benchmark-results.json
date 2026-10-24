@@ -1,0 +1,143 @@
+{
+  "environment": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13500H",
+    "logicalCpus": 6,
+    "memoryGb": 7.8,
+    "os": "Linux 6.18.54.1-microsoft-standard-WSL2",
+    "node": "v24.22.1",
+    "osrm": "http://localhost:5000",
+    "measuredRuns": 30,
+    "warmupRuns": 3,
+    "generatedAt": "2026-10-24T09:49:35.921Z"
+  },
+  "timing": [
+    {
+      "customers": 5,
+      "ants": 6,
+      "iterations": 100,
+      "meanMs": 1.278,
+      "minMs": 0.725,
+      "maxMs": 2.852,
+      "sdMs": 0.543
+    },
+    {
+      "customers": 10,
+      "ants": 10,
+      "iterations": 100,
+      "meanMs": 3.791,
+      "minMs": 3.47,
+      "maxMs": 5.04,
+      "sdMs": 0.35
+    },
+    {
+      "customers": 20,
+      "ants": 10,
+      "iterations": 100,
+      "meanMs": 18.26,
+      "minMs": 15.33,
+      "maxMs": 36.012,
+      "sdMs": 4.405
+    },
+    {
+      "customers": 30,
+      "ants": 10,
+      "iterations": 100,
+      "meanMs": 39.435,
+      "minMs": 33.432,
+      "maxMs": 51.898,
+      "sdMs": 5.45
+    },
+    {
+      "customers": 40,
+      "ants": 10,
+      "iterations": 100,
+      "meanMs": 72.278,
+      "minMs": 61.42,
+      "maxMs": 100.687,
+      "sdMs": 12.092
+    },
+    {
+      "customers": 50,
+      "ants": 10,
+      "iterations": 100,
+      "meanMs": 101.955,
+      "minMs": 89.973,
+      "maxMs": 125.712,
+      "sdMs": 10.266
+    }
+  ],
+  "quality": [
+    {
+      "customers": 5,
+      "inputOrderKm": 83.72,
+      "acoKm": 79.69,
+      "reductionPercent": 4.81,
+      "optimalKm": 79.69,
+      "gapPercent": 0
+    },
+    {
+      "customers": 6,
+      "inputOrderKm": 94.49,
+      "acoKm": 74.65,
+      "reductionPercent": 20.99,
+      "optimalKm": 74.65,
+      "gapPercent": 0
+    },
+    {
+      "customers": 7,
+      "inputOrderKm": 177.11,
+      "acoKm": 101.39,
+      "reductionPercent": 42.75,
+      "optimalKm": 95.64,
+      "gapPercent": 6.02
+    },
+    {
+      "customers": 8,
+      "inputOrderKm": 161.58,
+      "acoKm": 87.93,
+      "reductionPercent": 45.58,
+      "optimalKm": 87.93,
+      "gapPercent": 0
+    },
+    {
+      "customers": 10,
+      "inputOrderKm": 156.44,
+      "acoKm": 96.01,
+      "reductionPercent": 38.63,
+      "optimalKm": null,
+      "gapPercent": null
+    },
+    {
+      "customers": 20,
+      "inputOrderKm": 366.99,
+      "acoKm": 145.23,
+      "reductionPercent": 60.43,
+      "optimalKm": null,
+      "gapPercent": null
+    },
+    {
+      "customers": 30,
+      "inputOrderKm": 571.93,
+      "acoKm": 199.46,
+      "reductionPercent": 65.13,
+      "optimalKm": null,
+      "gapPercent": null
+    },
+    {
+      "customers": 40,
+      "inputOrderKm": 720.66,
+      "acoKm": 232.45,
+      "reductionPercent": 67.75,
+      "optimalKm": null,
+      "gapPercent": null
+    },
+    {
+      "customers": 50,
+      "inputOrderKm": 957.76,
+      "acoKm": 230.34,
+      "reductionPercent": 75.95,
+      "optimalKm": null,
+      "gapPercent": null
+    }
+  ]
+}
