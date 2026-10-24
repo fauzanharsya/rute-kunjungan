@@ -39,6 +39,17 @@ export function canImportGuestData(userId: string): boolean {
   }
 }
 
+export function getGuestImportedAt(userId: string): string | null {
+  try {
+    const { envelope } = readGuestEnvelope();
+    if (!hasMeaningfulGuestData(envelope)) return null;
+    const { lastImportedUserId, lastImportedAt } = envelope.importState;
+    return lastImportedUserId === userId ? lastImportedAt : null;
+  } catch {
+    return null;
+  }
+}
+
 export function recordImportPrompt(userId: string): void {
   const result = readGuestEnvelope();
   writeGuestEnvelope({

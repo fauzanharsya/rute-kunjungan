@@ -516,6 +516,26 @@ describe("actual root/provider and profile handlers mounted with mock ports", ()
     assert.deepEqual(replacements, []);
   });
 
+  it("account logout that fails remotely after ending the local session still exits to Welcome", async () => {
+    currentUser = fixtureUser("owner-a");
+    currentSession = fixtureSession(currentUser);
+    values.set(GUEST_STORAGE_KEY, "saved-separate-guest-data");
+    await mount(ProfileProbe);
+    mock.method(client.auth, "signOut", async () => {
+      currentSession = null;
+      currentUser = null;
+      return { error: new Error("Failed to fetch") };
+    });
+    await logoutFromProfile();
+    assert.equal(auth.status, "anonymous");
+    assert.equal(auth.error, null);
+    assert.equal(readGuestMode(), null);
+    assert.equal(values.get(GUEST_STORAGE_KEY), "saved-separate-guest-data");
+    assert.deepEqual(pushes, ["/"]);
+    await mount();
+    assert.equal(host.container.textContent, "welcome");
+  });
+
   for (const failure of ["provider", "mode-clear"] as const) {
     it(`account logout ${failure} failure is controlled and does not navigate`, async () => {
       currentUser = fixtureUser("owner-a");
