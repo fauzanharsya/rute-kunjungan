@@ -119,6 +119,7 @@ export function parseProfilePasswordUpdateError(
 
   if (
     code === "invalid_credentials" ||
+    code === "current_password_invalid" ||
     (message.includes("password") &&
       (message.includes("invalid") ||
         message.includes("incorrect") ||
