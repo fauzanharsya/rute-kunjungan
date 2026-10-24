@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, describe, it, mock } from "node:test";
 import * as React from "react";
+import { flushSync } from "react-dom";
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { AuthSessionProvider, useAuthSession, type AuthSessionContextValue } from "@/components/auth/AuthSessionProvider";
 import { AuthUiCoordinator } from "@/components/auth/AuthUiCoordinator";
@@ -313,6 +314,32 @@ describe("actual mounted hooks with ReactDOM and mocked I/O", () => {
     await flush();
     assert.equal(resultUi, returned);
     assert.equal(guestWrites, writesBeforeReturn);
+  });
+
+  it("first guest customer save creates the guest workspace without failing as a stale operation", async () => {
+    currentUser = null;
+    currentSession = null;
+    writeGuestMode("guest");
+    fetchHandler = async () => { assert.fail("Guest customers must not fetch account data"); };
+    await mount(CustomerProbe, "anonymous");
+    assert.equal(getIdentityCacheOwner("guest"), null);
+    const tree = () => React.createElement(AppRouterContext.Provider, { value: router }, React.createElement(PathnameContext.Provider, { value: "/pelanggan" }, React.createElement(AuthSessionProvider, null, React.createElement(CustomerProbe))));
+    mock.method(storage, "setItem", (key: string, value: string) => {
+      values.set(key, value);
+      if (key === GUEST_STORAGE_KEY) flushSync(() => host.root.render(tree()));
+    });
+    Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: false });
+    try {
+      const created = await customers.createCustomer({ name: "Pelanggan Pertama", address: "Alamat", phone: null, notes: null, latitude: -6.2, longitude: 106.8 });
+      assert.equal(created.name, "Pelanggan Pertama");
+      await new Promise<void>((done) => setImmediate(done));
+    } finally {
+      Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
+    }
+    await flush();
+    assert.ok(getIdentityCacheOwner("guest"));
+    assert.deepEqual(customers.customers.map((entry) => entry.name), ["Pelanggan Pertama"]);
+    assert.equal(customers.error, null);
   });
 
   it("cross-tab clear while the result page is unmounted removes its guest return snapshot before a new session can consume it", async () => {
