@@ -664,9 +664,24 @@ title UC22-UC27 - Menyusun dan Mengonfirmasi Rencana Kunjungan
 |Sistem|
 |Pelaku UMKM|
 start
-:Memilih Buat Rencana Kunjungan;
+:Membuka rencana kunjungan;
 |Sistem|
-:Menyiapkan draf rencana;
+if (Ada draf aktif?) then ([ya])
+  :Menampilkan langkah terakhir
+  dan jumlah pelanggan terpilih;
+  |Pelaku UMKM|
+  if (Pilihan?) then ([lanjutkan])
+    |Sistem|
+    :Membuka langkah terakhir draf;
+    note right: Alur berlanjut dari langkah tersebut.
+    detach
+  else ([buat baru])
+    :Mengonfirmasi penggantian draf;
+  endif
+else ([tidak])
+endif
+|Sistem|
+:Menyiapkan draf rencana baru;
 :Menampilkan pilihan titik awal;
 |Pelaku UMKM|
 switch (Cara menentukan titik awal?)

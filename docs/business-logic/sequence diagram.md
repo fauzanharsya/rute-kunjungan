@@ -800,13 +800,21 @@ participant "__:Halaman Rencana__" as UI
 participant "__:DrafRencana__" as Dr
 participant "__:AlamatTersimpan__" as A
 
-P -> UI : buatRencanaKunjungan()
+P -> UI : bukaRencanaKunjungan()
 activate UI
-UI -> Dr : buat()
+UI -> Dr : ambilAktif()
 activate Dr
-Dr --> UI : draf aktif
+Dr --> UI : draf aktif atau kosong
 deactivate Dr
-UI --> P : pilihan titik awal
+alt ada draf aktif dan pelaku melanjutkan
+  UI --> P : langkah terakhir draf
+else tidak ada draf atau pelaku memilih buat baru
+  UI -> Dr : buat()
+  activate Dr
+  Dr --> UI : draf baru
+  deactivate Dr
+  UI --> P : pilihan titik awal
+end
 alt lokasi perangkat
   P -> UI : gunakanLokasiPerangkat()
   UI -> UI : bacaLokasiPerangkat()
@@ -834,6 +842,8 @@ UI --> P : halaman pemilihan pelanggan (UC24)
 deactivate UI
 @enduml
 ```
+
+Bila ada draf aktif yang belum selesai dan pelaku melanjutkannya, alur berlanjut dari langkah terakhir draf tersebut, sehingga pesan berikutnya hanya berlaku untuk draf baru atau saat pelaku kembali ke langkah titik awal.
 
 ### UC24 — Memilih Pelanggan untuk Rencana
 
