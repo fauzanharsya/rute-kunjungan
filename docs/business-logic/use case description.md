@@ -651,7 +651,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - Pelaku UMKM: ingin menentukan titik keberangkatan dengan cepat.
   - Sistem: membutuhkan koordinat titik awal sebagai simpul awal optimasi.
 - **Brief Description:** Use case ini menjelaskan langkah 1 alur rencana kunjungan, yaitu penetapan titik awal melalui GPS perangkat, alamat tersimpan, atau peta.
-- **Trigger:** Pelaku memilih "Buat Rencana Kunjungan" pada Beranda.
+- **Trigger:** Pelaku memilih "Buat Rencana Kunjungan" atau "Lanjutkan Rencana" pada Beranda, atau membuka menu Rencana.
 - **Type:** External
 - **Relationships:**
   - Association: Pelaku UMKM
@@ -669,6 +669,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - S-1: pada langkah 3 pelaku memilih alamat tersimpan (UC23), lalu kembali ke langkah 5.
   - S-2: pada langkah 3 pelaku memilih peta (UC17), lalu kembali ke langkah 5.
 - **Alternate/Exceptional Flows:**
+  - 1a. Ada draf aktif yang belum selesai: Beranda menampilkan langkah terakhir dan jumlah pelanggan terpilih. Bila pelaku memilih "Lanjutkan Rencana" atau membuka menu Rencana, sistem membuka langkah terakhir draf tersebut. Bila pelaku memilih "Buat Rencana Baru", sistem meminta konfirmasi lalu mengganti draf lama dengan draf baru.
   - 4a. Izin lokasi ditolak atau sinyal GPS tidak tersedia: sistem menampilkan pesan dan meminta pelaku memilih cara lain.
 
 ### UC23 — Memilih Alamat Tersimpan sebagai Titik Awal
