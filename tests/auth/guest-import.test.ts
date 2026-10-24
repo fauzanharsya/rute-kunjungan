@@ -11,6 +11,7 @@ import {
   recordImportComplete,
   resetImportState,
   getImportState,
+  canImportGuestData,
 } from "@/lib/guest/import-state";
 
 // ---------------------------------------------------------------------------
@@ -318,5 +319,62 @@ describe("Guest Import — separation", () => {
     assert.equal(state.lastPromptedUserId, "user-1");
     assert.equal(state.lastImportedUserId, null);
     assert.equal(state.lastImportedAt, null);
+  });
+});
+
+describe("Guest Import — declined prompt", () => {
+  it("does not prompt the same user again while declined guest data is unchanged", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportPrompt("user-1");
+
+    assert.equal(shouldPromptImport("user-1"), false);
+    assert.equal(canImportGuestData("user-1"), true);
+  });
+
+  it("prompts again after guest data changes since the decline", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportPrompt("user-1");
+    const { envelope } = readGuestEnvelope();
+    writeGuestEnvelope({
+      ...envelope,
+      customers: [...envelope.customers, { ...envelope.customers[0]!, id: "c_new", name: "Baru" }],
+    });
+
+    assert.equal(shouldPromptImport("user-1"), true);
+  });
+
+  it("still prompts a different user after another user declined", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportPrompt("user-1");
+
+    assert.equal(shouldPromptImport("user-2"), true);
+  });
+
+  it("keeps prompting legacy declines that have no stored signature", () => {
+    writeGuestEnvelope(
+      createMeaningfulEnvelope({
+        importState: { lastPromptedUserId: "user-1", lastImportedUserId: null, lastImportedAt: null },
+      }),
+    );
+
+    assert.equal(shouldPromptImport("user-1"), true);
+  });
+});
+
+describe("Guest Import — canImportGuestData", () => {
+  it("is false without meaningful guest data", () => {
+    writeGuestEnvelope(createEmptyEnvelope());
+    assert.equal(canImportGuestData("user-1"), false);
+  });
+
+  it("is false after the data was imported for this user", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportComplete("user-1");
+    assert.equal(canImportGuestData("user-1"), false);
+  });
+
+  it("is false when guest storage is unavailable", () => {
+    storageAccessible = false;
+    assert.equal(canImportGuestData("user-1"), false);
   });
 });
