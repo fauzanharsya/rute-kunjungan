@@ -142,7 +142,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - Pelaku UMKM: ingin data yang dibuat sebagai tamu tersedia di akunnya.
   - Sistem: perlu menyalin data tanpa duplikasi dan tanpa menimpa pengaturan akun yang sudah ada.
 - **Brief Description:** Use case ini menjelaskan penyalinan pelanggan, alamat tersimpan, riwayat, dan pengaturan kendaraan dari perangkat ke akun setelah pelaku mendaftar atau masuk.
-- **Trigger:** Sistem mendeteksi data tamu di perangkat setelah UC2 atau UC3 berhasil.
+- **Trigger:** Sistem mendeteksi data tamu di perangkat setelah UC2 atau UC3 berhasil, atau pelaku memilih menu Impor Data Tamu di halaman Akun.
 - **Type:** External
 - **Relationships:**
   - Association: Pelaku UMKM
@@ -158,7 +158,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   6. Sistem menampilkan konfirmasi keberhasilan.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
-  - 2a. Pelaku menolak: data tamu tetap terpisah dan tidak ada data yang disalin.
+  - 2a. Pelaku menolak: data tamu tetap terpisah dan tidak ada data yang disalin. Sistem mencatat penolakan sehingga penawaran otomatis tidak diulang selama data tamu belum berubah. Pelaku tetap dapat menyalin melalui menu Impor Data Tamu di halaman Akun.
   - 3a. Data yang sama sudah pernah disalin: sistem tidak mengulang penyalinan.
   - 3b. Data tamu berubah setelah penyalinan sebelumnya: sistem menolak penyalinan dan menjelaskan alasannya.
   - 3c. Penyalinan gagal: tidak ada data yang tersalin sebagian. Sistem menampilkan pesan dan data tamu tetap di perangkat.
@@ -593,7 +593,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Stakeholders and Interests:**
   - Pelaku UMKM: ingin melihat informasi akun dan membuka menu terkait.
   - Sistem: perlu menyediakan navigasi ke pengaturan kendaraan, alamat tersimpan, dan keluar.
-- **Brief Description:** Use case ini menjelaskan peninjauan profil serta akses ke menu Ubah Profil, Pengaturan Kendaraan, Alamat Tersimpan, dan Keluar.
+- **Brief Description:** Use case ini menjelaskan peninjauan profil serta akses ke menu Ubah Profil, Pengaturan Kendaraan, Alamat Tersimpan, Impor Data Tamu, dan Keluar.
 - **Trigger:** Pelaku membuka menu Profil.
 - **Type:** External
 - **Relationships:**
@@ -604,7 +604,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Normal Flow of Events:**
   1. Sistem memuat profil pengguna.
   2. Sistem menampilkan nama, email, dan inisial nama sebagai avatar.
-  3. Sistem menampilkan menu Ubah Profil (UC21), Pengaturan Kendaraan (UC18–UC19), Alamat Tersimpan (UC13), dan Keluar (UC6).
+  3. Sistem menampilkan menu Ubah Profil (UC21), Pengaturan Kendaraan (UC18–UC19), Alamat Tersimpan (UC13), dan Keluar (UC6). Menu Impor Data Tamu (UC5) ditampilkan bila masih ada data tamu di perangkat yang belum disalin ke akun.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
   - 2a. Mode tamu: sistem menampilkan profil tamu dan ajakan masuk. Menu yang memerlukan akun tidak ditampilkan.

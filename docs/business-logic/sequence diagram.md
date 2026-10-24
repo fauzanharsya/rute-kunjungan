@@ -212,11 +212,18 @@ hide footbox
 autonumber
 title UC5 - Menyalin Data Tamu ke Akun
 actor "Pelaku UMKM" as P
+participant "__:Halaman Akun__" as A
 participant "__:Dialog Penyalinan__" as UI
 participant "__:Penyimpanan Perangkat__" as D
 participant "__:Layanan Impor Tamu__" as S
 participant "__:CatatanImporTamu__" as C
 
+opt dari menu Impor Data Tamu
+  P -> A : pilihImporDataTamu()
+  activate A
+  A -> UI : buka()
+  deactivate A
+end
 activate UI
 UI -> D : bacaDataTamu()
 activate D
@@ -225,6 +232,10 @@ deactivate D
 UI --> P : tawaran penyalinan
 alt menolak
   P -> UI : tolak()
+  UI -> D : catatPenolakan(tandaData)
+  activate D
+  D --> UI : tercatat
+  deactivate D
   UI --> P : data tamu tetap terpisah
 else menyetujui
   P -> UI : setujui()
@@ -256,7 +267,7 @@ deactivate UI
 @enduml
 ```
 
-Draf rencana yang sedang aktif tidak ikut disalin. Data tamu tetap ada di perangkat.
+Draf rencana yang sedang aktif tidak ikut disalin. Data tamu tetap ada di perangkat. Penolakan dicatat bersama tanda data tamu, sehingga penawaran otomatis setelah masuk baru muncul lagi bila data tamu berubah.
 
 ### UC6 — Keluar dari Akun
 

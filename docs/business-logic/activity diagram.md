@@ -170,6 +170,15 @@ title UC5 - Menyalin Data Tamu ke Akun
 |Pelaku UMKM|
 |Sistem|
 start
+if (Dipicu dari?) then ([setelah UC2/UC3])
+  :Memeriksa data tamu yang belum
+  ditolak atau berubah sejak ditolak;
+else ([menu Impor Data Tamu])
+  |Pelaku UMKM|
+  :Memilih Impor Data Tamu
+  di halaman Akun;
+endif
+|Sistem|
 :Menawarkan penyalinan data tamu;
 |Pelaku UMKM|
 if (Menyetujui?) then ([ya])
@@ -191,7 +200,8 @@ if (Menyetujui?) then ([ya])
   endswitch
 else ([tidak])
   |Sistem|
-  :Membiarkan data tamu terpisah;
+  :Mencatat penolakan dan
+  membiarkan data tamu terpisah;
 endif
 |Pelaku UMKM|
 stop
