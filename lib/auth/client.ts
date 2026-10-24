@@ -257,7 +257,10 @@ export async function signOut(): Promise<void> {
 export async function signOutLocal(): Promise<void> {
   const supabase = createSupabaseBrowserClient();
   const { error } = await supabase.auth.signOut({ scope: "local" });
-  if (error) throw error;
+  if (error) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) throw error;
+  }
   cleanupGuestAuthArtifacts();
 }
 

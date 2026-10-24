@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Loader2,
   Import,
+  CircleCheck,
 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -43,7 +44,17 @@ import {
   GUEST_IMPORT_SETTLED_EVENT,
   requestGuestImport,
 } from "@/components/auth/guest-import-events";
-import { canImportGuestData } from "@/lib/guest/import-state";
+import { canImportGuestData, getGuestImportedAt } from "@/lib/guest/import-state";
+
+function formatImportDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
 
 export default function ProfilPage() {
   const router = useRouter();
@@ -57,10 +68,13 @@ export default function ProfilPage() {
   const isGuest = authView === "guest";
   const accountUserId = authView === "account" ? (auth.user?.id ?? null) : null;
   const [guestImportAvailable, setGuestImportAvailable] = React.useState(false);
+  const [guestImportedAt, setGuestImportedAt] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    const refreshAvailability = () =>
+    const refreshAvailability = () => {
       setGuestImportAvailable(accountUserId !== null && canImportGuestData(accountUserId));
+      setGuestImportedAt(accountUserId !== null ? getGuestImportedAt(accountUserId) : null);
+    };
     refreshAvailability();
     window.addEventListener(GUEST_IMPORT_SETTLED_EVENT, refreshAvailability);
     return () => window.removeEventListener(GUEST_IMPORT_SETTLED_EVENT, refreshAvailability);
@@ -284,6 +298,21 @@ export default function ProfilPage() {
                   </span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
                 </button>
+              </>
+            ) : guestImportedAt ? (
+              <>
+                <div className="mx-4 border-t border-border" />
+                <div className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <CircleCheck className="h-4 w-4" aria-hidden />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-base text-foreground">Data Tamu Sudah Diimpor</p>
+                    <p className="text-xs text-muted-foreground">
+                      Disalin ke akun ini pada {formatImportDate(guestImportedAt)}. Perubahan data tamu setelah itu tidak ikut disalin.
+                    </p>
+                  </div>
+                </div>
               </>
             ) : null}
           </Card>

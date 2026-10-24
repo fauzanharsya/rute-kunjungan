@@ -12,6 +12,7 @@ import {
   resetImportState,
   getImportState,
   canImportGuestData,
+  getGuestImportedAt,
 } from "@/lib/guest/import-state";
 
 // ---------------------------------------------------------------------------
@@ -376,5 +377,43 @@ describe("Guest Import — canImportGuestData", () => {
   it("is false when guest storage is unavailable", () => {
     storageAccessible = false;
     assert.equal(canImportGuestData("user-1"), false);
+  });
+});
+
+describe("Guest Import — getGuestImportedAt", () => {
+  it("is null before any import", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    assert.equal(getGuestImportedAt("user-1"), null);
+  });
+
+  it("returns the import time for the user that received the data", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportComplete("user-1");
+    const importedAt = getGuestImportedAt("user-1");
+    assert.equal(importedAt, getImportState().lastImportedAt);
+    assert.notEqual(importedAt, null);
+  });
+
+  it("keeps the import time after guest data changes", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportComplete("user-1");
+    const { envelope } = readGuestEnvelope();
+    writeGuestEnvelope({
+      ...envelope,
+      customers: [...envelope.customers, { ...envelope.customers[0]!, id: "c_new", name: "Baru" }],
+    });
+    assert.notEqual(getGuestImportedAt("user-1"), null);
+    assert.equal(canImportGuestData("user-1"), false);
+  });
+
+  it("is null for a different user", () => {
+    writeGuestEnvelope(createMeaningfulEnvelope());
+    recordImportComplete("user-1");
+    assert.equal(getGuestImportedAt("user-2"), null);
+  });
+
+  it("is null when guest storage is unavailable", () => {
+    storageAccessible = false;
+    assert.equal(getGuestImportedAt("user-1"), null);
   });
 });
