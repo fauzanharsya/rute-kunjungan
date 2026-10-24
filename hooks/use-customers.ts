@@ -103,7 +103,7 @@ export function useCustomers(): UseCustomersResult {
       generationRef.current += 1;
       contextRef.current = null;
     };
-  }, [key, identity, owner]);
+  }, [key, identity]);
 
   const getSelection = React.useCallback((): {
     context: CustomerOperationContext;
