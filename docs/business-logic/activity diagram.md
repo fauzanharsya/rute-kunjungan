@@ -918,7 +918,7 @@ stop
 @enduml
 ```
 
-Perkiraan waktu tiba dihitung dari waktu pembuatan rencana ditambah akumulasi durasi segmen. Nilai ini bukan jadwal tersimpan. Bila data pelanggan asal sudah dihapus, lokasi tetap ditampilkan dari salinan dengan penanda bahwa data pelanggan tidak tersedia.
+Perkiraan waktu tiba dihitung dari waktu pembuatan rencana ditambah akumulasi durasi segmen. Nilai ini bukan jadwal tersimpan. Bila data pelanggan asal sudah dihapus, lokasi tetap ditampilkan dari salinan data.
 
 ### UC35 — Menghapus Riwayat
 

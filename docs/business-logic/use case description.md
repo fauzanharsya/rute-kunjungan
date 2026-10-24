@@ -1071,7 +1071,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - S-2: pelaku menghapus riwayat ini (UC35).
 - **Alternate/Exceptional Flows:**
   - 1a. Riwayat tidak ditemukan: sistem menampilkan pesan dan kembali ke daftar.
-  - 2a. Data pelanggan asal sudah dihapus: lokasi tetap ditampilkan dari salinan, dengan penanda bahwa data pelanggan tidak tersedia.
+  - 2a. Data pelanggan asal sudah dihapus: lokasi tetap ditampilkan dari salinan data.
 
 ### UC35 — Menghapus Riwayat
 
