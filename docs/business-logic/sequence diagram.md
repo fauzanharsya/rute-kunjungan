@@ -78,9 +78,9 @@ alt data tidak valid
 else data valid
   UI -> Auth : daftarAkun(email, kataSandi)
   activate Auth
-  alt email sudah terdaftar atau gagal
-    Auth --> UI : pendaftaran gagal
-    UI --> P : pesan untuk memeriksa kembali
+  alt email sudah terdaftar
+    Auth --> UI : respons tanpa akun baru
+    UI --> P : pesan untuk memeriksa email
   else berhasil
     Auth --> UI : akun dibuat
     deactivate Auth

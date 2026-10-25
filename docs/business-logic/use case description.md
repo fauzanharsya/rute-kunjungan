@@ -64,7 +64,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
   - 3a. Data tidak lengkap atau tidak valid: sistem menandai bagian yang perlu diperbaiki.
-  - 4a. Email sudah terdaftar atau pendaftaran gagal: sistem menampilkan pesan agar pelaku memeriksa kembali atau masuk.
+  - 4a. Email sudah terdaftar: demi keamanan, sistem menampilkan pesan yang sama seperti pendaftaran berhasil, yaitu meminta pelaku memeriksa email, tanpa mengungkap bahwa email sudah terdaftar. Akun baru tidak dibuat. Bila pendaftaran gagal karena gangguan, sistem menampilkan pesan agar pelaku mencoba lagi.
 
 ### UC3 — Masuk ke Akun
 
