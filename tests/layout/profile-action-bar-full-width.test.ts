@@ -96,7 +96,8 @@ describe("profile edit action bar full-bleed correction", () => {
     );
   });
 
-  it("keeps modal overlays above the z-30 bar surface", () => {
-    assert.match(dialogSource, /fixed inset-0 z-50/);
+  it("keeps modal overlays above the z-30 bar surface and the z-[1000] map controls", () => {
+    assert.match(dialogSource, /fixed inset-0 z-\[1200\]/);
+    assert.match(dialogSource, /top-\[50%\] z-\[1210\]/);
   });
 });
