@@ -497,6 +497,35 @@ describe("mounted draft hook persistence", () => {
     assert.equal(canonical(), null);
   });
 
+  it("restoreInputs puts edit snapshot inputs back without moving the confirm step", async () => {
+    await mount(envelope(draft({ currentStep: "confirm", maxReachedStep: 4, selectedCustomerIds: ["c1", "c2"] })));
+    const snapshot = { startPoint: point, selectedCustomerIds: ["c1", "c2"], endPoint: null, endPointMode: "same_as_start" as const };
+    await React.act(async () => {
+      api.setStartPoint(other);
+      api.setSelectedCustomerIds(["c2"]);
+      api.setEndPointMode("different_location");
+      api.setEndPoint(other);
+    });
+    assert.deepEqual(canonical()?.startPoint, other);
+    await React.act(async () => { assert.equal(api.restoreInputs(snapshot), true); });
+    assert.deepEqual(canonical()?.startPoint, point);
+    assert.deepEqual(canonical()?.selectedCustomerIds, ["c1", "c2"]);
+    assert.equal(canonical()?.endPoint, null);
+    assert.equal(canonical()?.endPointMode, "same_as_start");
+    assert.equal(canonical()?.currentStep, "confirm");
+    assert.equal(canonical()?.maxReachedStep, 4);
+  });
+
+  it("restoreInputs is rejected for a terminal draft", async () => {
+    await mount(envelope(draft({ currentStep: "result", maxReachedStep: 5 })));
+    const before = writes;
+    await React.act(async () => {
+      assert.equal(api.restoreInputs({ startPoint: other, selectedCustomerIds: [], endPoint: null, endPointMode: "same_as_start" }), false);
+    });
+    assert.equal(writes, before);
+    assert.deepEqual(canonical()?.startPoint, point);
+  });
+
   it("foreign storage clear updates mounted state and invalidates old callbacks", async () => {
     await mount(envelope(draft()));
     const old = api;

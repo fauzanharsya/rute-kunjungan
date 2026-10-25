@@ -36,6 +36,8 @@ export interface CustomerSelectionStepProps {
   error: string | null;
   onRetry: () => Promise<void>;
   onCreateCustomer: (values: CustomerFormValues) => Promise<Customer>;
+  title?: string;
+  continueLabel?: string;
 }
 
 const MAX_SELECTED_CUSTOMERS = 50;
@@ -88,6 +90,8 @@ export function CustomerSelectionStep({
   error,
   onRetry,
   onCreateCustomer,
+  title = "Pilih Pelanggan",
+  continueLabel = "Lanjutkan",
 }: CustomerSelectionStepProps) {
   const selectedIds = preselectedIds;
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -164,7 +168,7 @@ export function CustomerSelectionStep({
   return (
     <>
       <RouteFlowShell
-        title="Pilih Pelanggan"
+        title={title}
         onBack={onBack}
         currentStep={2}
         stepper={stepper}
@@ -190,7 +194,7 @@ export function CustomerSelectionStep({
                 }
                 onClick={() => onContinue(availableSelectedIds)}
               >
-                Lanjutkan
+                {continueLabel}
               </Button>
             </div>
           </RouteFlowActionBar>

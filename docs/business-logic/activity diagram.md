@@ -719,10 +719,20 @@ endif
 :Menampilkan ringkasan rencana;
 |Pelaku UMKM|
 while (Ingin mengubah bagian rencana?) is ([ya])
-  :Memilih bagian yang diubah
-  dan menentukan nilai baru (UC26);
+  :Memilih Ubah atau Tambah Pelanggan;
   |Sistem|
-  :Memperbarui draf yang sama;
+  :Mencatat kondisi rencana dan membuka
+  langkah terkait dalam mode ubah (UC26);
+  |Pelaku UMKM|
+  :Menentukan nilai baru;
+  if (Pilihan?) then ([Simpan Perubahan])
+    |Sistem|
+    :Menyimpan perubahan pada draf yang sama;
+  else ([Kembali])
+    |Sistem|
+    :Meminta konfirmasi bila ada perubahan,
+    lalu memulihkan rencana seperti sebelum diubah;
+  endif
   :Menampilkan ringkasan terbaru;
   |Pelaku UMKM|
 endwhile ([tidak])

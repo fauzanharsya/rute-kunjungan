@@ -362,6 +362,26 @@ describe("Guest Import — declined prompt", () => {
   });
 });
 
+describe("Guest Import — active route draft", () => {
+  it("does not treat an active route draft alone as guest data to import", () => {
+    writeGuestEnvelope({
+      ...createEmptyEnvelope(),
+      activeRouteDraft: {
+        id: "draft-1",
+        currentStep: "confirm",
+        maxReachedStep: 4,
+        startPoint: { label: "Rumah", address: "Jl. Merdeka", latitude: -6.2, longitude: 106.8, source: "map" },
+        selectedCustomerIds: ["c1"],
+        endPoint: null,
+        endPointMode: "same_as_start",
+        updatedAt: "2026-10-25T00:00:00.000Z",
+      },
+    });
+    assert.equal(shouldPromptImport("user-1"), false);
+    assert.equal(canImportGuestData("user-1"), false);
+  });
+});
+
 describe("Guest Import — canImportGuestData", () => {
   it("is false without meaningful guest data", () => {
     writeGuestEnvelope(createEmptyEnvelope());

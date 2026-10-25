@@ -945,7 +945,25 @@ activate UI
 UI --> P : ringkasan titik awal, pelanggan, dan titik akhir
 loop selama pelaku mengubah rencana (UC26)
   P -> UI : ubahBagian(bagian)
-  ref over P, UI : UC22, UC24, atau UC25 pada draf yang sama
+  UI -> UI : catatKondisiAwal()
+  ref over P, UI : UC22, UC24, atau UC25 dalam mode ubah pada draf yang sama
+  alt simpan perubahan
+    P -> UI : simpanPerubahan()
+    UI -> Dr : periksaKelengkapan()
+    activate Dr
+    Dr --> UI : valid
+    deactivate Dr
+  else kembali
+    P -> UI : kembali()
+    opt ada perubahan
+      UI --> P : konfirmasi buang perubahan
+      P -> UI : buangPerubahan()
+      UI -> Dr : tentukanTitikAwal, pilihPelanggan, atau tentukanTitikAkhir (nilai awal)
+      activate Dr
+      Dr --> UI : draf dipulihkan
+      deactivate Dr
+    end
+  end
   UI --> P : ringkasan terbaru
 end
 P -> UI : optimasiRute()

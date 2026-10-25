@@ -6,14 +6,18 @@ import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import type { CustomerFormValues } from "@/components/forms/CustomerForm";
+import { DiscardRouteChangesDialog } from "@/components/route/DiscardRouteChangesDialog";
+import { useRouteEditBack } from "@/components/route/use-route-edit-back";
 
 export default function PelangganRoutePage() {
-  const { routeDraft, customerData, access, stepper, navigate } = useRouteStepNavigation("customers");
+  const { routeDraft, customerData, access, stepper, navigate, editing, hasEditChanges, saveEdit, cancelEdit } = useRouteStepNavigation("customers");
   const { draft, loading, setSelectedCustomerIds, error } = routeDraft;
+  const { onBack, discardDialog } = useRouteEditBack({ editing, hasEditChanges, cancelEdit, onFlowBack: () => navigate("start") });
 
   const handleContinue = (selectedIds: string[]) => {
     setSelectedCustomerIds(selectedIds);
-    navigate("end", true);
+    if (editing) saveEdit();
+    else navigate("end", true);
   };
 
   const handleCreateCustomer = async (values: CustomerFormValues) => {
@@ -44,8 +48,11 @@ export default function PelangganRoutePage() {
   }
 
   return (
+    <>
     <CustomerSelectionStep
-      onBack={() => navigate("start")}
+      onBack={onBack}
+      title={editing ? "Ubah Daftar Kunjungan" : undefined}
+      continueLabel={editing ? "Simpan Perubahan" : undefined}
       onContinue={handleContinue}
       preselectedIds={draft.selectedCustomerIds}
       onSelectionChange={setSelectedCustomerIds}
@@ -57,5 +64,7 @@ export default function PelangganRoutePage() {
       onRetry={customerData.refresh}
       onCreateCustomer={handleCreateCustomer}
     />
+    <DiscardRouteChangesDialog {...discardDialog} />
+    </>
   );
 }

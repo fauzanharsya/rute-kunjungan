@@ -104,6 +104,8 @@ export interface StartPointStepProps {
   onContinue: () => void;
   continuePending?: boolean;
   stepper?: RouteStepperProps;
+  title?: string;
+  continueLabel?: string;
 }
 
 type View = "main" | "savedAddresses";
@@ -122,6 +124,8 @@ export function StartPointStep({
   onContinue,
   continuePending = false,
   stepper,
+  title = "Tentukan Titik Awal",
+  continueLabel = "Lanjut",
 }: StartPointStepProps) {
   const [view, setView] = React.useState<View>("main");
   const [showMapPicker, setShowMapPicker] = React.useState(false);
@@ -657,7 +661,7 @@ export function StartPointStep({
     <>
       {view === "main" ? (
         <RouteFlowShell
-          title="Tentukan Titik Awal"
+          title={title}
           onBack={onBack}
           currentStep={1}
           stepper={stepper}
@@ -734,7 +738,7 @@ export function StartPointStep({
                     {continuePending ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                     ) : null}
-                    {continuePending ? "Melanjutkan..." : "Lanjut"}
+                    {continuePending ? "Melanjutkan..." : continueLabel}
                   </Button>
                 }
               >

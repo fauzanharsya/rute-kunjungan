@@ -95,7 +95,6 @@ export function hasMeaningfulGuestData(envelope: GuestEnvelope): boolean {
   if (envelope.customers.length > 0) return true;
   if (envelope.savedAddresses.length > 0) return true;
   if (envelope.history.length > 0) return true;
-  if (envelope.activeRouteDraft !== null) return true;
 
   const settings = envelope.vehicleFuelSettings;
   if (

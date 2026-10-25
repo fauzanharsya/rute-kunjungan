@@ -14,14 +14,25 @@ import { resolveEffectiveEndPoint } from "@/lib/routes/location-selection";
 import { getRouteDraftInputKey, getRouteStepAccess } from "@/lib/routes/step-navigation";
 import { buildOptimizeRequest, parseOptimizeResponse, saveRouteResultSnapshot, ROUTE_RESULT_SNAPSHOT_KEY } from "@/lib/routes/optimize-consumer";
 import { getCacheMutationOwner, getIdentityCacheOwner, invalidateHistoryCache } from "@/lib/data/identity-cache";
+import { clearRouteEditSession, readRouteEditSession } from "@/lib/routes/edit-session";
 
 export default function KonfirmasiPage() {
   const [optimizing, setOptimizing] = React.useState(false);
   const [optimizeError, setOptimizeError] = React.useState<string | null>(null);
   const pendingRef = React.useRef(false);
   const navigation = useRouteStepNavigation("confirm", optimizing, pendingRef);
-  const { routeDraft, customerData, settingsData, identity, context, access, stepper, navigate, router } = navigation;
-  const { draft, loading, setSelectedCustomerIds, markResultReady } = routeDraft;
+  const { routeDraft, customerData, settingsData, identity, context, access, stepper, navigate, router, beginEdit } = navigation;
+  const { draft, loading, setSelectedCustomerIds, markResultReady, restoreInputs } = routeDraft;
+  const abandonedEditCheckedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (abandonedEditCheckedRef.current || loading || !draft) return;
+    abandonedEditCheckedRef.current = true;
+    const abandoned = readRouteEditSession(window.sessionStorage);
+    if (!abandoned) return;
+    clearRouteEditSession(window.sessionStorage);
+    if (abandoned.draftId === draft.id) restoreInputs(abandoned.snapshot);
+  }, [loading, draft, restoreInputs]);
   const guardRef = React.useRef(createRouteOptimizationGuard());
   const mountedRef = React.useRef(false);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -141,9 +152,9 @@ export default function KonfirmasiPage() {
   return (
     <RouteConfirmation
       onBack={() => navigate("end")}
-      onEditStart={() => navigate("start")}
-      onEditCustomers={() => navigate("customers")}
-      onEditEnd={() => navigate("end")}
+      onEditStart={() => beginEdit("start")}
+      onEditCustomers={() => beginEdit("customers")}
+      onEditEnd={() => beginEdit("end")}
       onOptimize={handleOptimize}
       optimizing={optimizing}
       optimizeError={optimizeError}
