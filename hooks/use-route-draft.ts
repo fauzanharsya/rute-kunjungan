@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { RoutePlanDraft, RoutePlanDraftStep, LocationPoint, EndPointMode } from "@/types/domain";
+import type { RouteDraftInputs } from "@/lib/routes/edit-session";
 import { readGuestEnvelope, writeGuestEnvelope, type GuestEnvelopeResult } from "@/lib/guest/store";
 import { GUEST_STORAGE_KEY, type GuestEnvelope } from "@/lib/guest/types";
 import { isValidLocationPoint, selectStartPoint } from "@/lib/routes/location-selection";
@@ -39,6 +40,7 @@ export interface UseRouteDraftReturn {
   setSelectedCustomerIds: (ids: string[]) => void;
   setEndPoint: (point: LocationPoint) => void;
   setEndPointMode: (mode: EndPointMode) => void;
+  restoreInputs: (inputs: RouteDraftInputs) => boolean;
   goToStep: (step: RoutePlanDraftStep) => void;
   startNewDraft: () => void;
   persist: () => void;
@@ -185,6 +187,17 @@ export function useRouteDraft(): UseRouteDraftReturn {
     updateDraft((current) => isRouteDraftTerminal(current) || (mode !== "same_as_start" && mode !== "different_location") ? undefined : { ...current, endPointMode: mode, endPoint: mode === "same_as_start" ? null : current.endPoint, updatedAt: new Date().toISOString() });
   }, [updateDraft]);
 
+  const restoreInputs = useCallback((inputs: RouteDraftInputs): boolean => {
+    return updateDraft((current) => isRouteDraftTerminal(current) ? undefined : {
+      ...current,
+      startPoint: inputs.startPoint,
+      selectedCustomerIds: [...inputs.selectedCustomerIds],
+      endPoint: inputs.endPoint,
+      endPointMode: inputs.endPointMode,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [updateDraft]);
+
   const visitStep = useCallback((target: EditableRouteStep, context: RouteStepContext): boolean => {
     return updateDraft((current) => visitRouteDraftStep(current, target, context, new Date().toISOString()) ?? undefined);
   }, [updateDraft]);
@@ -256,5 +269,5 @@ export function useRouteDraft(): UseRouteDraftReturn {
     }
   }, [epoch, loading, publish]);
 
-  return { draft: state.draft, loading, error, versionMismatch: state.versionMismatch, setStartPoint, setSelectedCustomerIds, setEndPoint, setEndPointMode, goToStep, startNewDraft, persist, clearDraft, visitStep, advanceToStep, markResultReady };
+  return { draft: state.draft, loading, error, versionMismatch: state.versionMismatch, setStartPoint, setSelectedCustomerIds, setEndPoint, setEndPointMode, restoreInputs, goToStep, startNewDraft, persist, clearDraft, visitStep, advanceToStep, markResultReady };
 }

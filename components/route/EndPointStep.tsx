@@ -88,6 +88,8 @@ export interface EndPointStepProps {
   continueDisabled?: boolean;
   continueFeedback?: React.ReactNode;
   stepper?: RouteStepperProps;
+  title?: string;
+  continueLabel?: string;
 }
 
 type View = "main" | "savedAddresses";
@@ -104,6 +106,8 @@ export function EndPointStep({
   continueDisabled = false,
   continueFeedback,
   stepper,
+  title = "Tentukan Titik Akhir",
+  continueLabel = "Lanjut",
 }: EndPointStepProps) {
   const effectiveEndPoint = resolveEffectiveEndPoint(
     startPoint,
@@ -422,7 +426,7 @@ export function EndPointStep({
     <>
       {view === "main" ? (
         <RouteFlowShell
-          title="Tentukan Titik Akhir"
+          title={title}
           onBack={onBack}
           currentStep={3}
           stepper={stepper}
@@ -501,7 +505,7 @@ export function EndPointStep({
                     {continuePending ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                     ) : null}
-                    {continuePending ? "Melanjutkan..." : "Lanjut"}
+                    {continuePending ? "Melanjutkan..." : continueLabel}
                   </Button>
                   </div>
                 }

@@ -10,6 +10,16 @@ import { resolveOptimizeConsumerIdentity } from "@/lib/routes/optimize-consumer"
 import { validateVehicleFuelSettings } from "@/lib/validation/domain";
 import { getEnabledRouteSteps, getRouteStepAccess, type EditableRouteStep, type RouteStepContext } from "@/lib/routes/step-navigation";
 import type { RouteStepperProps } from "@/components/route/StepProgress";
+import {
+  clearRouteEditSession,
+  createRouteEditSession,
+  getActiveRouteEditSession,
+  hasRouteDraftInputChanges,
+  readRouteEditSession,
+  writeRouteEditSession,
+  type RouteEditSession,
+  type RouteEditStep,
+} from "@/lib/routes/edit-session";
 
 export const ROUTE_STEP_PATHS = {
   start: "/rute/titik-awal",
@@ -40,6 +50,11 @@ export function useRouteStepNavigation(target: EditableRouteStep | null, busy = 
   const entryRef = useRef<string | null>(null);
   const navigationRef = useRef(false);
   const [navigationPending, setNavigationPending] = useState(false);
+  const [storedEditSession] = useState<RouteEditSession | null>(() => typeof window === "undefined" ? null : readRouteEditSession(window.sessionStorage));
+  const editStep: RouteEditStep | null = target === "start" || target === "customers" || target === "end" ? target : null;
+  const editSession = editStep ? getActiveRouteEditSession(storedEditSession, draft, editStep) : null;
+  const editing = editSession !== null;
+  const hasEditChanges = editSession !== null && draft !== null && hasRouteDraftInputChanges(draft, editSession);
 
   useEffect(() => {
     if (!target || loading || busy || busyRef?.current || navigationPending || !context.identityReady || routeDraft.error) return;
@@ -52,11 +67,12 @@ export function useRouteStepNavigation(target: EditableRouteStep | null, busy = 
       router.replace(draft.currentStep === "result" || draft.maxReachedStep === 5 ? "/beranda" : ROUTE_STEP_PATHS[access.fallbackStep]);
       return;
     }
+    if (editing) return;
     const entry = `${draft.id}:${target}`;
     if (entryRef.current !== entry || draft.currentStep !== target) {
       if (visitStep(target, context)) entryRef.current = entry;
     }
-  }, [loading, busy, busyRef, navigationPending, context, routeDraft.error, draft, access.status, access.fallbackStep, router, target, visitStep]);
+  }, [loading, busy, busyRef, navigationPending, context, routeDraft.error, draft, access.status, access.fallbackStep, router, target, visitStep, editing]);
 
   const navigate = useCallback((next: EditableRouteStep, forward = false) => {
     if (busy || busyRef?.current || navigationRef.current || loading) return false;
@@ -74,11 +90,34 @@ export function useRouteStepNavigation(target: EditableRouteStep | null, busy = 
     const next = EDITABLE_STEPS[step - 1];
     if (next) navigate(next);
   }, [navigate]);
+  const beginEdit = useCallback((step: RouteEditStep) => {
+    if (busy || busyRef?.current || navigationRef.current || loading || !draft) return false;
+    if (!writeRouteEditSession(window.sessionStorage, createRouteEditSession(draft, step))) return navigate(step);
+    navigationRef.current = true;
+    setNavigationPending(true);
+    router.push(ROUTE_STEP_PATHS[step]);
+    return true;
+  }, [busy, busyRef, loading, draft, navigate, router]);
+
+  const saveEdit = useCallback(() => {
+    if (!navigate("confirm")) return false;
+    clearRouteEditSession(window.sessionStorage);
+    return true;
+  }, [navigate]);
+
+  const cancelEdit = useCallback(() => {
+    if (!editSession || navigationRef.current) return false;
+    routeDraft.restoreInputs(editSession.snapshot);
+    if (!navigate("confirm")) return false;
+    clearRouteEditSession(window.sessionStorage);
+    return true;
+  }, [editSession, navigate, routeDraft]);
+
   const stepper: RouteStepperProps = {
-    enabledSteps: loading ? [] : getEnabledRouteSteps(draft, context),
+    enabledSteps: loading || editing ? [] : getEnabledRouteSteps(draft, context),
     onStepSelect,
     disabled: busy || loading || navigationPending,
   };
 
-  return { routeDraft, customerData, settingsData, auth, identity, context, access, stepper, navigate, router };
+  return { routeDraft, customerData, settingsData, auth, identity, context, access, stepper, navigate, router, editing, hasEditChanges, beginEdit, saveEdit, cancelEdit };
 }

@@ -5,10 +5,13 @@ import { EndPointStep } from "@/components/route/EndPointStep";
 import { RouteFlowShell } from "@/components/route/RouteFlowShell";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { DiscardRouteChangesDialog } from "@/components/route/DiscardRouteChangesDialog";
+import { useRouteEditBack } from "@/components/route/use-route-edit-back";
 
 export default function TitikAkhirPage() {
-  const { routeDraft, customerData, settingsData, context, access, stepper, navigate } = useRouteStepNavigation("end");
+  const { routeDraft, customerData, settingsData, context, access, stepper, navigate, editing, hasEditChanges, saveEdit, cancelEdit } = useRouteStepNavigation("end");
   const { draft, loading, setEndPoint, setEndPointMode } = routeDraft;
+  const { onBack, discardDialog } = useRouteEditBack({ editing, hasEditChanges, cancelEdit, onFlowBack: () => navigate("customers") });
   const error = routeDraft.error ?? customerData.error;
 
   if (loading || !draft?.startPoint || access.status !== "allowed" || error) {
@@ -20,9 +23,12 @@ export default function TitikAkhirPage() {
   }
 
   return (
+    <>
     <EndPointStep
-      onBack={() => navigate("customers")}
-      onContinue={() => navigate("confirm", true)}
+      onBack={onBack}
+      onContinue={() => { if (editing) saveEdit(); else navigate("confirm", true); }}
+      title={editing ? "Ubah Titik Akhir" : undefined}
+      continueLabel={editing ? "Simpan Perubahan" : undefined}
       continuePending={stepper.disabled}
       continueDisabled={!context.settingsReady || !context.settingsValid}
       continueFeedback={settingsData.error ? (
@@ -41,5 +47,7 @@ export default function TitikAkhirPage() {
       onSetMode={setEndPointMode}
       stepper={stepper}
     />
+    <DiscardRouteChangesDialog {...discardDialog} />
+    </>
   );
 }
