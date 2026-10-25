@@ -774,7 +774,7 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - Pelaku UMKM: ingin memperbaiki rencana sebelum dioptimasi tanpa mengulang dari awal.
   - Sistem: perlu memperbarui draf yang sama, bukan membuat draf baru.
 - **Brief Description:** Use case ini menjelaskan perubahan titik awal, daftar pelanggan, atau titik akhir saat pelaku meninjau rencana.
-- **Trigger:** Pelaku memilih ubah pada salah satu bagian ringkasan UC27.
+- **Trigger:** Pelaku memilih Ubah atau Tambah Pelanggan pada salah satu bagian ringkasan UC27.
 - **Type:** External
 - **Relationships:**
   - Association: —
@@ -783,14 +783,15 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - Generalization: —
 - **Normal Flow of Events:**
   1. Pelaku memilih bagian yang ingin diubah: titik awal, daftar pelanggan, atau titik akhir.
-  2. Sistem menampilkan langkah yang sesuai (UC22, UC24, atau UC25).
-  3. Pelaku menentukan nilai baru.
-  4. Sistem memvalidasi dan memperbarui bagian tersebut pada draf yang sama.
-  5. Sistem kembali menampilkan ringkasan terbaru (UC27).
+  2. Sistem mencatat kondisi rencana saat itu, lalu menampilkan langkah yang sesuai (UC22, UC24, atau UC25) dalam mode ubah. Judul halaman menjadi "Ubah …", tombol utama menjadi "Simpan Perubahan", dan indikator langkah tidak dapat dipilih.
+  3. Pelaku menentukan nilai baru, lalu memilih Simpan Perubahan.
+  4. Sistem memvalidasi dan menyimpan perubahan pada draf yang sama. Draf tetap berada pada langkah konfirmasi.
+  5. Sistem kembali menampilkan ringkasan terbaru (UC27) tanpa melewati langkah lain.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
+  - 3a. Pelaku memilih Kembali: bila belum ada perubahan, sistem langsung kembali ke ringkasan. Bila sudah ada perubahan, sistem meminta konfirmasi untuk membuang perubahan. Setelah dikonfirmasi, sistem memulihkan rencana seperti sebelum diubah dan kembali ke ringkasan. Pelaku juga dapat memilih untuk tetap mengubah.
+  - 3b. Pelaku meninggalkan halaman tanpa menyimpan, misalnya melalui tombol kembali perangkat: saat ringkasan dibuka lagi, sistem memulihkan rencana seperti sebelum diubah.
   - 4a. Pilihan tidak valid: sistem menjelaskan bagian yang perlu diperbaiki.
-  - 3a. Pelaku membatalkan: sistem kembali ke ringkasan tanpa perubahan.
 
 ### UC27 — Meninjau dan Mengonfirmasi Rencana
 
