@@ -6,6 +6,7 @@ import {
   getSegmentStopIndices,
   resolveHandoffProgression,
   selectHandoffStop,
+  type HandoffProgression,
 } from "@/lib/google-maps/handoff-progress";
 import type { LocationPoint } from "@/types/domain";
 
@@ -97,7 +98,7 @@ describe("progression handoff berdasarkan posisi", () => {
     const segments = buildGoogleMapsSegments(route);
     assert.deepEqual(getSegmentStopIndices(segments, route.length, 0), [0, 1]);
     const selected = selectHandoffStop(resolveHandoffProgression(null, "plan", 1, 1), 0, [1], segments, 2);
-    assert.deepEqual(selected, { identity: "plan", selectedStopIndex: 0, activeSegmentIndex: 0 });
+    assert.deepEqual(selected, { identity: "plan", selectedStopIndex: 0, activeSegmentIndex: 0, travelMode: null });
     assert.equal([1].indexOf(getSegmentStopIndices(segments, 2, 0)[0]!), -1);
     assert.equal([1].indexOf(getSegmentStopIndices(segments, 2, 0)[1]!), 0);
   });
@@ -105,15 +106,29 @@ describe("progression handoff berdasarkan posisi", () => {
   it("menjepit seleksi setelah daftar menyusut dan mengosongkan state saat identitas berubah", () => {
     const identityA = getHandoffIdentity("account:a", "plan-1");
     const identityB = getHandoffIdentity("account:b", "plan-1");
-    const previous = { identity: identityA, selectedStopIndex: 9, activeSegmentIndex: 4 };
+    const previous = { identity: identityA, selectedStopIndex: 9, activeSegmentIndex: 4, travelMode: "two-wheeler" as const };
     assert.deepEqual(resolveHandoffProgression(previous, identityA, 3, 2), {
-      identity: identityA, selectedStopIndex: 2, activeSegmentIndex: 1,
+      identity: identityA, selectedStopIndex: 2, activeSegmentIndex: 1, travelMode: "two-wheeler",
     });
     assert.deepEqual(resolveHandoffProgression(previous, identityB, 3, 2), {
-      identity: identityB, selectedStopIndex: 0, activeSegmentIndex: 0,
+      identity: identityB, selectedStopIndex: 0, activeSegmentIndex: 0, travelMode: null,
     });
     assert.deepEqual(resolveHandoffProgression(previous, getHandoffIdentity("account:a", "plan-2"), 0, 0), {
-      identity: getHandoffIdentity("account:a", "plan-2"), selectedStopIndex: 0, activeSegmentIndex: 0,
+      identity: getHandoffIdentity("account:a", "plan-2"), selectedStopIndex: 0, activeSegmentIndex: 0, travelMode: null,
     });
+  });
+
+  it("mengingat moda perjalanan saat pindah titik dalam rencana yang sama", () => {
+    const segments = buildGoogleMapsSegments(points(5));
+    const initial = { ...resolveHandoffProgression(null, "plan", 4, 1), travelMode: "driving" as const };
+    const next = selectHandoffStop(initial, 2, [1, 2, 3, 4], segments, 5);
+    assert.equal(next.selectedStopIndex, 2);
+    assert.equal(next.travelMode, "driving");
+    assert.equal(resolveHandoffProgression(next, "plan", 4, 1).travelMode, "driving");
+  });
+
+  it("mengabaikan moda perjalanan yang tidak dikenal", () => {
+    const corrupted = { identity: "plan", selectedStopIndex: 0, activeSegmentIndex: 0, travelMode: "walking" } as unknown as HandoffProgression;
+    assert.equal(resolveHandoffProgression(corrupted, "plan", 3, 1).travelMode, null);
   });
 });

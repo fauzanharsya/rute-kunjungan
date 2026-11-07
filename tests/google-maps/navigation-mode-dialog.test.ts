@@ -23,11 +23,13 @@ describe("navigation travel mode dialog", () => {
     assert.match(handoff, /buildGoogleMapsNavigationUrl\(\s*\{[\s\S]*?\},\s*launchMode,\s*\)/);
   });
 
-  it("mode is reset on every launch attempt so same-point relaunch needs rechoice", () => {
+  it("mode chosen once is kept for the next stops of the same plan", () => {
+    assert.match(handoff, /const travelMode = currentProgression\.travelMode;/);
     assert.match(
       handoff,
-      /\} finally \{\s*setTravelMode\(null\);\s*\}\s*\n\s*\};\s*\n\s*const handlePreviewSegment/,
+      /const setTravelMode = \(mode: NavigationTravelMode\) => \{\s*onProgressionChange\(\{ \.\.\.currentProgression, travelMode: mode \}\);/,
     );
+    assert.equal(handoff.includes("setTravelMode(null)"), false);
     assert.equal(
       /window\.open\([\s\S]{0,220}buildGoogleMapsNavigationUrl/.test(handoff),
       true,
@@ -39,11 +41,9 @@ describe("navigation travel mode dialog", () => {
     assert.match(handoff, /disabled=\{!selectedStop \|\| travelMode === null\}/);
   });
 
-  it("choice resets on open, close, stop change, segment change and launch", () => {
-    const resets = (handoff.match(/setTravelMode\(null\)/g) ?? []).length;
-    assert.ok(resets >= 4);
-    assert.match(handoff, /setTravelMode\(null\);\s*\n\s*onProgressionChange\(selectHandoffStop/);
-    assert.match(handoff, /setTravelMode\(null\);\s*\n\s*onProgressionChange\(\{/);
+  it("stop and segment changes keep the chosen mode in the plan progression", () => {
+    assert.match(handoff, /const selectStopAt = \(nextIndex: number\) => \{\s*onProgressionChange\(selectHandoffStop/);
+    assert.match(handoff, /const chooseSegment = \(idx: number\) => \{\s*onProgressionChange\(\{\s*\.\.\.currentProgression,/);
   });
 
   it("mode picker is an accessible 44px radiogroup with keyboard transitions", () => {
@@ -62,9 +62,14 @@ describe("navigation travel mode dialog", () => {
     assert.equal(handoff.includes("sebagian besar ponsel"), false);
   });
 
-  it("no persistence anywhere in the handoff UI", () => {
+  it("progression is persisted per plan in sessionStorage by both pages, not in the dialog", () => {
     assert.equal(handoff.includes("localStorage"), false);
     assert.equal(handoff.includes("sessionStorage"), false);
+    const hook = read("hooks/use-handoff-progression.ts");
+    assert.match(hook, /window\.sessionStorage/);
+    assert.equal(hook.includes("localStorage"), false);
+    assert.match(routeResult, /useHandoffProgression\(/);
+    assert.match(read("app/(main)/riwayat/[routePlanId]/page.tsx"), /useHandoffProgression\(identity\)/);
   });
 
   it("segment preview and copy flows are not gated by travel mode", () => {

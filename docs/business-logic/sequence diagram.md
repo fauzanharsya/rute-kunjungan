@@ -1107,14 +1107,26 @@ title UC32 - Membuka Rute di Navigasi Eksternal
 actor "Pelaku UMKM" as P
 participant "__:Panel Navigasi__" as UI
 participant "__:RencanaKunjungan__" as R
+participant "__:Penyimpanan Perangkat__" as S
 participant "__:Google Maps__" as GM
 
 P -> UI : bukaNavigasi()
 activate UI
+UI -> S : ambilModa(rencana)
+activate S
+S --> UI : moda tersimpan
+deactivate S
 UI --> P : urutan lokasi kunjungan
 alt satu tujuan (UC32a)
+  opt moda belum dipilih atau diganti
+    P -> UI : pilihModa(moda)
+    UI -> S : simpanModa(rencana, moda)
+    activate S
+    S --> UI : moda tersimpan
+    deactivate S
+  end
   P -> UI : navigasiKe(lokasi)
-  UI -> R : buatTautanNavigasi(lokasi)
+  UI -> R : buatTautanNavigasi(lokasi, moda)
   activate R
   R --> UI : tautan navigasi
   deactivate R

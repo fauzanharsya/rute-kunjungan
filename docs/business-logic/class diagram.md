@@ -85,7 +85,7 @@ class RencanaKunjungan {
   + ambil(id)
   + hapus(daftarId)
   + hitungPerkiraanTiba()
-  + buatTautanNavigasi(tujuan)
+  + buatTautanNavigasi(tujuan, moda)
 }
 
 class LokasiKunjungan {

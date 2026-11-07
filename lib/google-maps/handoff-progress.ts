@@ -1,9 +1,15 @@
+import type { NavigationTravelMode } from "@/lib/google-maps/handoff";
 import type { GoogleMapsHandoffSegment } from "@/types/domain";
 
 export interface HandoffProgression {
   identity: string;
   selectedStopIndex: number;
   activeSegmentIndex: number;
+  travelMode: NavigationTravelMode | null;
+}
+
+export function isNavigationTravelMode(value: unknown): value is NavigationTravelMode {
+  return value === "driving" || value === "two-wheeler";
 }
 
 export function getHandoffIdentity(owner: string, routePlanId: string): string {
@@ -27,6 +33,7 @@ export function resolveHandoffProgression(
       Math.max(current?.activeSegmentIndex ?? 0, 0),
       Math.max(segmentCount - 1, 0),
     ),
+    travelMode: isNavigationTravelMode(current?.travelMode) ? current.travelMode : null,
   };
 }
 
