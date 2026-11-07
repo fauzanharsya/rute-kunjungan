@@ -856,8 +856,17 @@ berisi urutan lokasi;
 if (Pilihan?) then ([satu tujuan - UC32a])
   :Memilih lokasi kunjungan tujuan;
   |Sistem|
+  if (Moda sudah dipilih pada rencana ini?) then ([ya])
+    :Menampilkan moda yang tersimpan;
+  else ([tidak])
+    |Pelaku UMKM|
+    :Memilih moda Motor atau Mobil;
+    |Sistem|
+    :Menyimpan moda untuk rencana ini;
+  endif
   :Membuka Google Maps dari lokasi
-  saat ini menuju lokasi tersebut;
+  saat ini menuju lokasi tersebut
+  dengan moda yang dipilih;
 else ([salin tautan - UC32b])
   |Pelaku UMKM|
   :Memilih Salin tautan rute;

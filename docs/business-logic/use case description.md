@@ -985,12 +985,16 @@ Deskripsi use case mengikuti format Dennis, Wixom, dan Tegarden yang terdiri ata
   - Generalization: —
 - **Normal Flow of Events:**
   1. Pelaku memilih lokasi kunjungan tujuan.
-  2. Sistem membuat tautan navigasi Google Maps ke koordinat tujuan.
-  3. Sistem membuka Google Maps.
-  4. Setelah tiba, pelaku dapat memilih lokasi berikutnya (kembali ke langkah 1).
+  2. Sistem menampilkan moda perjalanan (Motor atau Mobil) yang sudah dipilih pada rencana ini. Jika belum ada, pelaku memilih salah satu moda.
+  3. Sistem menyimpan moda tersebut untuk rencana ini.
+  4. Sistem membuat tautan navigasi Google Maps ke koordinat tujuan dengan moda tersebut.
+  5. Sistem membuka Google Maps.
+  6. Setelah tiba, pelaku dapat memilih lokasi berikutnya (kembali ke langkah 1) tanpa memilih moda lagi.
 - **Subflows:** —
 - **Alternate/Exceptional Flows:**
   - 1a. Pelaku membatalkan: tetap di halaman hasil atau detail riwayat.
+  - 2a. Pelaku mengganti moda: sistem menyimpan moda baru untuk rencana ini, lalu melanjutkan ke langkah 4.
+- **Catatan:** Pilihan moda dan tombol navigasi hanya tersedia pada perangkat sentuh. Moda disimpan di penyimpanan sesi peramban, sehingga tetap ada saat halaman dimuat ulang, tidak terbawa ke rencana lain, dan hilang saat tab ditutup.
 
 ### UC32b — Menyalin Tautan Rute Bertahap
 
