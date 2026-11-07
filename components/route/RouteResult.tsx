@@ -23,7 +23,8 @@ import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { MapZoomControls } from "@/components/map/MapZoomControls";
 import { GoogleMapsHandoff } from "@/components/route/GoogleMapsHandoff";
 import { buildGoogleMapsSegments } from "@/lib/google-maps/handoff";
-import { getHandoffIdentity, type HandoffProgression } from "@/lib/google-maps/handoff-progress";
+import { getHandoffIdentity } from "@/lib/google-maps/handoff-progress";
+import { useHandoffProgression } from "@/hooks/use-handoff-progression";
 import {
   formatDistanceKm,
 } from "@/lib/routes/estimates";
@@ -78,12 +79,9 @@ export function RouteResult({
 
   const [handoffOpen, setHandoffOpen] = React.useState(false);
   const handoffOpenerRef = React.useRef<HTMLButtonElement | null>(null);
-  const [handoffProgression, setHandoffProgression] = React.useState<HandoffProgression | null>(null);
-  const [previousIdentity, setPreviousIdentity] = React.useState(identity);
-  if (previousIdentity !== identity) {
-    setPreviousIdentity(identity);
-    setHandoffProgression(null);
-  }
+  const [handoffProgression, setHandoffProgression] = useHandoffProgression(
+    ownerIdentity === "pending" ? null : identity,
+  );
 
   const googleMapsSegments = React.useMemo(() => {
     if (orderedStops.length < 2) return [];
@@ -257,7 +255,7 @@ export function RouteResult({
         stops={orderedStops}
         routePlanId={result.routePlanId}
         ownerIdentity={ownerIdentity}
-        progression={ownerIdentity === "pending" ? null : handoffProgression}
+        progression={handoffProgression}
         onProgressionChange={setHandoffProgression}
       />
     </div>

@@ -90,8 +90,6 @@ export function GoogleMapsHandoff({
 }: GoogleMapsHandoffProps) {
   const [copied, setCopied] = React.useState(false);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
-  const [travelMode, setTravelMode] =
-    React.useState<NavigationTravelMode | null>(null);
   const isTouchDevice = React.useSyncExternalStore(
     subscribeCoarsePointer,
     getCoarsePointerSnapshot,
@@ -109,6 +107,11 @@ export function GoogleMapsHandoff({
   );
   const selectedStopIndex = currentProgression.selectedStopIndex;
   const activeSegmentIdx = currentProgression.activeSegmentIndex;
+  const travelMode = currentProgression.travelMode;
+
+  const setTravelMode = (mode: NavigationTravelMode) => {
+    onProgressionChange({ ...currentProgression, travelMode: mode });
+  };
 
   const candidateStops = React.useMemo(
     () => stops.filter((s) => s.stopType !== "start"),
@@ -121,7 +124,6 @@ export function GoogleMapsHandoff({
   const selectedStop = candidateStops[clampedStopIndex] ?? null;
 
   const selectStopAt = (nextIndex: number) => {
-    setTravelMode(null);
     onProgressionChange(selectHandoffStop(
       currentProgression,
       nextIndex,
@@ -132,7 +134,6 @@ export function GoogleMapsHandoff({
   };
 
   const chooseSegment = (idx: number) => {
-    setTravelMode(null);
     onProgressionChange({
       ...currentProgression,
       selectedStopIndex: clampedStopIndex,
@@ -141,12 +142,7 @@ export function GoogleMapsHandoff({
   };
 
   const handleOpen = (nextOpen: boolean) => {
-    if (nextOpen) {
-      setCopied(false);
-      setTravelMode(null);
-    } else {
-      setTravelMode(null);
-    }
+    if (nextOpen) setCopied(false);
     onOpenChange(nextOpen);
   };
 
@@ -165,21 +161,17 @@ export function GoogleMapsHandoff({
   const handleNavigateToSelectedStop = () => {
     if (!selectedStop || travelMode === null) return;
     const launchMode = travelMode;
-    try {
-      window.open(
-        buildGoogleMapsNavigationUrl(
-          {
-            latitude: selectedStop.latitude,
-            longitude: selectedStop.longitude,
-          },
-          launchMode,
-        ),
-        "_blank",
-        "noopener,noreferrer",
-      );
-    } finally {
-      setTravelMode(null);
-    }
+    window.open(
+      buildGoogleMapsNavigationUrl(
+        {
+          latitude: selectedStop.latitude,
+          longitude: selectedStop.longitude,
+        },
+        launchMode,
+      ),
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handlePreviewSegment = () => {

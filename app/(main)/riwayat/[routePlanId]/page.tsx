@@ -11,6 +11,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/components/ui/button";
 import { DeleteHistoryDialog } from "@/components/history/DeleteHistoryDialog";
 import { useRouteHistory } from "@/hooks/use-route-history";
+import { useHandoffProgression } from "@/hooks/use-handoff-progression";
 import { RouteHistoryClientError } from "@/lib/route-history/errors";
 import {
   getHandoffIdentity,
@@ -37,18 +38,13 @@ export default function RiwayatDetailPage({
   const [routePlanId, setRoutePlanId] = React.useState<string>("");
   const [notFoundRoutePlanId, setNotFoundRoutePlanId] = React.useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [handoffProgression, setHandoffProgression] = React.useState<HandoffProgression | null>(null);
   const ownerIdentity = mode === "account" && userId
     ? `account:${userId}`
     : mode === "guest" ? "guest" : null;
   const identity = ownerIdentity && routePlanId
     ? getHandoffIdentity(ownerIdentity, routePlanId)
     : null;
-  const [previousIdentity, setPreviousIdentity] = React.useState(identity);
-  if (previousIdentity !== identity) {
-    setPreviousIdentity(identity);
-    setHandoffProgression(null);
-  }
+  const [handoffProgression, setHandoffProgression] = useHandoffProgression(identity);
 
   React.useEffect(() => {
     params.then((p) => setRoutePlanId(p.routePlanId));
