@@ -47,7 +47,6 @@ node "Server Next.js (Vercel)" as Server {
 
 rectangle "Layanan Eksternal" as Ext {
   component "Tile OpenStreetMap" as OSM
-  component "Google Maps" as GM
   component "Supabase Auth" as SAuth
   component "Nominatim" as NOM
   component "OSRM\n(Tencent Cloud)" as OSRM
@@ -71,7 +70,6 @@ API ..> OSRMc
 API ..> NOMc
 
 Comp ..> OSM
-GLink ..> GM
 Auth ..> SAuth
 NOMc ..> NOM
 OSRMc ..> OSRM
@@ -149,7 +147,8 @@ PkgShared ..> PkgBase
 - **Peramban Pengguna** menjalankan halaman dan komponen React. `Hooks dan Klien Data` mengambil data dari server melalui antarmuka `HTTP JSON` (`/api/*`) pada mode akun, dan dari `Penyimpanan Tamu` (`lib/guest`, penyimpanan perangkat) pada mode tamu.
 - **Modul Bersama** dipakai di peramban maupun di server. `lib/auth` mengelola sesi melalui Supabase Auth, `lib/routes` menyimpan aturan langkah rencana dan perhitungan estimasi, dan `lib/validation` memeriksa data masukan.
 - **Server Next.js** menyediakan API Routes. Untuk optimasi, `app/api/routes` mengambil matriks jarak dari OSRM melalui `lib/osrm`, menjalankan `lib/aco`, lalu menyimpan hasil melalui `lib/db`. `lib/aco` terdiri atas fungsi murni yang tidak mengakses jaringan maupun basis data.
-- **Layanan Eksternal**: tile OpenStreetMap untuk peta, Google Maps untuk navigasi eksternal, Supabase Auth untuk akun, Nominatim untuk pencarian alamat, OSRM di Tencent Cloud untuk jarak dan geometri jalan, serta PostgreSQL (Supabase) untuk data akun.
+- **Layanan Eksternal**: tile OpenStreetMap untuk peta, Supabase Auth untuk akun, Nominatim untuk pencarian alamat, OSRM di Tencent Cloud untuk jarak dan geometri jalan, serta PostgreSQL (Supabase) untuk data akun.
+- Google Maps tidak digambar sebagai komponen. `Tautan Navigasi` (`lib/google-maps`) hanya menyusun tautan Google Maps, lalu peramban membukanya di tab atau aplikasi baru. Sistem tidak memanggil API Google Maps dan tidak menerima data darinya, sehingga Google Maps berada di luar sistem.
 - Pencarian alamat dari komponen peta melewati `/api/geocode`, sehingga peramban tidak memanggil Nominatim secara langsung. `app/api/osrm` tersedia sebagai proksi OSRM, tetapi tidak dipanggil oleh antarmuka.
 
 ### Struktur Komponen Antarmuka
