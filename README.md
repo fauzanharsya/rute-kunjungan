@@ -2,15 +2,26 @@
 
 Aplikasi web optimasi rute kunjungan lapangan untuk UMKM jasa rumahan menggunakan algoritma **Ant Colony Optimization (ACO)**.
 
+## Fitur
+
+- **Mode tamu dan mode akun**: aplikasi bisa dipakai tanpa login (data tersimpan di perangkat). Login memakai email dan kata sandi atau akun Google, dan data tamu dapat diimpor ke akun.
+- **Rute optimal dalam 5 langkah**: titik awal, pilih pelanggan, titik akhir, konfirmasi rencana, lalu hasil rute optimal dengan estimasi jarak, waktu, konsumsi BBM, dan biaya.
+- **Pelanggan, alamat tersimpan, dan pengaturan kendaraan**: data master yang dipakai berulang saat membuat rencana.
+- **Riwayat rute**: rencana yang sudah dioptimasi dapat dilihat kembali.
+- **Navigasi Google Maps**: hasil rute dapat dibuka di Google Maps, per tujuan atau bertahap.
+- **PWA**: aplikasi dapat dipasang di perangkat.
+
 ## Tech Stack
 
-- **Framework**: Next.js 16 (App Router)
+- **Framework**: Next.js 16 (App Router), React 19, TypeScript
 - **UI**: Tailwind CSS + shadcn/ui
 - **Maps**: React-Leaflet + OpenStreetMap
 - **Routing Engine**: OSRM (self-hosted via Docker)
 - **Geocoding**: Nominatim
 - **Database**: PostgreSQL (Supabase) + Prisma ORM
-- **Auth**: Supabase Auth
+- **Auth**: Supabase Auth (email dan Google OAuth) dengan mode tamu
+- **Email transaksional**: Brevo SMTP (production)
+- **Testing**: Node.js test runner + tsx
 - **Deployment**: Vercel (app) + Tencent Cloud Lighthouse (OSRM via Cloudflare Tunnel)
 
 ## Prerequisites
@@ -18,13 +29,9 @@ Aplikasi web optimasi rute kunjungan lapangan untuk UMKM jasa rumahan menggunaka
 - **Node.js** 24.22.1 (sesuai `.nvmrc`; minimal patch aman per [Node.js October 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases)) — install dengan `nvm install && nvm use`
 - **pnpm** 9.15.9 — install dengan `npm install -g pnpm@9.15.9`
 - **Docker Desktop** — untuk menjalankan OSRM secara lokal. Pada Windows/WSL, aktifkan **WSL Integration** untuk distribusi Linux yang digunakan melalui **Settings → Resources → WSL Integration**, lalu jalankan perintah Docker dari terminal WSL.
-- **Supabase account** (free tier) — untuk database dan authentication
-- **Supabase project** — buat satu di [supabase.com](https://supabase.com)
-- **Akses sebagai invited collaborator** ke repository GitHub ini (private repo)
+- **Supabase project** (free tier) — untuk database dan authentication. Buat di [supabase.com](https://supabase.com) atau gunakan shared dev project milik pemilik repo.
 
 ## Clone Repo
-
-Karena repo ini bersifat **private**, kamu harus diundang sebagai **invited collaborator**. Gunakan clone via SSH:
 
 ```bash
 git clone git@github.com:fauzanharsya/rute-kunjungan.git
@@ -39,36 +46,32 @@ cd rute-kunjungan
 pnpm install --frozen-lockfile
 ```
 
+Perintah ini juga memasang Git hook Husky (lihat [Git Hook dan CI](#git-hook-dan-ci)).
+
 ### 2. Konfigurasi environment variables
 
-Ada dua file environment yang diperlukan. Gunakan `.env.example` sebagai referensi, tetapi buat setiap file hanya dengan key yang ditunjukkan di bawah agar key kosong tidak saling override. **Jangan pernah commit `.env` atau `.env.local`** — keduanya sudah masuk `.gitignore`.
+Seluruh konfigurasi ada di **satu file `.env`** di root project. File ini dibaca oleh Prisma CLI maupun Next.js, sehingga tidak ada `.env.local` terpisah.
 
-#### a. Root `.env` (dibaca Prisma CLI)
-
-Isi `.env` di root project hanya dengan `DATABASE_URL` dan `DIRECT_URL`. Prisma CLI project ini membaca `.env`, bukan `.env.local`.
-
-```env
-DATABASE_URL=<SUPABASE_POOLER_CONNECTION_STRING>
-DIRECT_URL=<SUPABASE_DIRECT_CONNECTION_STRING>
+```bash
+cp .env.example .env
 ```
 
-#### b. `.env.local` (dibaca Next.js runtime)
-
-Isi `.env.local` hanya dengan Supabase public/auth keys serta URL OSRM dan Nominatim:
+Lalu isi nilainya:
 
 ```env
+DATABASE_URL=<SUPABASE_TRANSACTION_POOLER_CONNECTION_STRING>
+DIRECT_URL=<SUPABASE_SESSION_POOLER_CONNECTION_STRING>
 NEXT_PUBLIC_SUPABASE_URL=<SUPABASE_PROJECT_URL>
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<SUPABASE_ANON_KEY>
-SUPABASE_SERVICE_ROLE_KEY=<SUPABASE_SERVICE_ROLE_KEY>
 OSRM_BASE_URL=http://localhost:5000
 NOMINATIM_BASE_URL=https://nominatim.openstreetmap.org
 ```
 
-Detail cara mendapatkan kredensial dari Supabase dashboard ada di bagian [_Kredensial Supabase_](#kredensial-supabase) di bawah.
+Penjelasan tiap variabel ada di bagian [Environment Variables](#environment-variables), dan cara mengambil kredensial dari Supabase ada di [Kredensial Supabase](#kredensial-supabase).
 
-Minta nilai shared development environment kepada pemilik project melalui password manager atau kanal privat. Jangan mengirim secret melalui repository, issue, atau release asset.
+Minta nilai shared development environment kepada pemilik project melalui password manager atau kanal privat. Jangan mengirim secret melalui repository, issue, atau release asset. **Jangan pernah commit `.env`** — file ini sudah masuk `.gitignore`.
 
-> **Catatan**: `SUPABASE_SERVICE_ROLE_KEY` melewati Row Level Security — hanya gunakan di server-side (API routes). Jangan pernah ekspos ke browser.
+Restart `pnpm dev` setiap kali `.env` diubah.
 
 ### 3. Setup database (Prisma + Supabase)
 
@@ -157,18 +160,26 @@ Data yang diunduh hanya mencakup **Jabodetabek** (Jakarta, Bogor, Depok, Tangera
 
 ---
 
-## Environment Variables — Penjelasan Split
+## Environment Variables
 
-Mengapa dipisah antara `.env` dan `.env.local`?
+Semua variabel ditulis di satu file `.env`. Contoh lengkap dengan komentar ada di `.env.example`.
 
-| File | Dibaca oleh | Isi |
-|------|-------------|-----|
-| `.env` | Prisma CLI dan Next.js runtime | `DATABASE_URL`, `DIRECT_URL` |
-| `.env.local` | Next.js runtime (`next dev`, `next build`) | `NEXT_PUBLIC_*`, `SUPABASE_SERVICE_ROLE_KEY`, `OSRM_BASE_URL`, `NOMINATIM_BASE_URL`, `NOMINATIM_CONTACT_EMAIL` (opsional) |
+| Variable                        | Wajib | Dibaca oleh                  | Keterangan                                                                                  |
+| ------------------------------- | ----- | ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                  | Ya    | Prisma Client, Prisma CLI    | Connection string **transaction pooler** Supabase (port `6543`) untuk runtime aplikasi      |
+| `DIRECT_URL`                    | Ya    | Prisma CLI                   | Connection string **session pooler** Supabase (port `5432`) untuk migrasi dan Prisma Studio |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Ya    | Next.js (browser dan server) | Project URL Supabase                                                                        |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya    | Next.js (browser dan server) | Anon/public key Supabase                                                                    |
+| `OSRM_BASE_URL`                 | Ya    | Server                       | `http://localhost:5000` untuk lokal; endpoint Cloudflare Tunnel HTTPS untuk production      |
+| `NOMINATIM_BASE_URL`            | Ya    | Server                       | `https://nominatim.openstreetmap.org` untuk development                                     |
+| `NOMINATIM_CONTACT_EMAIL`       | Tidak | Server                       | Email kontak pada header `User-Agent` Nominatim. Default: `contact@rutekunjungan.com`       |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Tidak | Server                       | Saat ini belum dipakai oleh kode aplikasi. Jika kelak dipakai, hanya di server-side         |
 
-Prisma CLI project ini membaca `.env`, bukan `.env.local`. Next.js membaca keduanya dan memprioritaskan `.env.local`; karena itu jangan menaruh key kosong atau duplikat yang berbeda di kedua file.
+Variabel wajib yang kosong akan memunculkan `MissingEnvironmentVariableError` saat aplikasi mengaksesnya.
 
-> Jika ada variabel baru yang ditambahkan, update juga `.env.example` dan dokumentasikan di sini. Jangan pernah commit secret yang sesungguhnya.
+> **Catatan**: `SUPABASE_SERVICE_ROLE_KEY` melewati Row Level Security. Jangan pernah ekspos ke browser dan jangan beri awalan `NEXT_PUBLIC_`.
+
+> Jika ada variabel baru yang ditambahkan, update juga `.env.example` dan tabel di atas. Jangan pernah commit secret yang sesungguhnya.
 
 ---
 
@@ -182,27 +193,29 @@ Prisma CLI project ini membaca `.env`, bukan `.env.local`. Next.js membaca kedua
 
 ### Kredensial Supabase
 
-Dari Supabase dashboard, buka **Project Settings → API**:
+| Variable                        | Lokasi                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | **Project Settings → API → Project URL**                               |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Project Settings → API → anon public**                               |
+| `DATABASE_URL`                  | Tombol **Connect** di dashboard → **Transaction pooler** (port `6543`) |
+| `DIRECT_URL`                    | Tombol **Connect** di dashboard → **Session pooler** (port `5432`)     |
 
-| Variable | Lokasi |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | **Project Settings → API → Project URL** |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Project Settings → API → anon public** |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Project Settings → API → service_role secret** (rahasia!) |
-| `DATABASE_URL` | **Project Settings → Database → Connection string → URI** (pilih **PgBouncer**, port `6543`) |
-| `DIRECT_URL` | **Project Settings → Database → Connection string → URI** (pilih **Direct**, port `5432`) |
+Gunakan host **pooler** (`aws-0-REGION.pooler.supabase.com`) untuk kedua connection string. Host direct `db.PROJECT_REF.supabase.co` hanya punya alamat IPv6 sehingga tidak bisa dijangkau dari jaringan tanpa IPv6 (misalnya WSL, banyak ISP rumahan, dan Vercel). Format lengkapnya ada di komentar `.env.example`.
 
 ### Supabase Auth
 
 1. Di dashboard Supabase, buka **Authentication → Providers**.
 2. Pastikan **Email** auth sudah enabled (default).
-3. Di **Authentication → URL Configuration → Redirect URLs**, tambahkan URL eksak berikut untuk development lokal:
+3. Untuk login Google, aktifkan provider **Google** dan isi Client ID serta Client Secret dari Google Cloud Console. Langkah ini opsional; tanpa itu hanya tombol "Masuk dengan Google" yang tidak berfungsi.
+4. Di **Authentication → URL Configuration → Redirect URLs**, tambahkan URL eksak berikut untuk development lokal:
    - `http://localhost:3000/auth/callback`
    - `http://localhost:3000/auth/callback/recovery`
-4. Untuk production, tambahkan URL eksak yang sama menggunakan origin aplikasi production, misalnya:
+5. Untuk production, tambahkan URL eksak yang sama menggunakan origin aplikasi production, misalnya:
    - `https://your-app.example.com/auth/callback`
    - `https://your-app.example.com/auth/callback/recovery`
-5. Ganti hanya origin placeholder production dengan domain aplikasi yang sebenarnya. Jangan gunakan wildcard domain atau path yang luas untuk callback autentikasi.
+6. Ganti hanya origin placeholder production dengan domain aplikasi yang sebenarnya. Jangan gunakan wildcard domain atau path yang luas untuk callback autentikasi.
+
+Pengaturan email production (Brevo SMTP) dan Cloudflare dibahas di [`docs/deployment.md`](docs/deployment.md).
 
 ---
 
@@ -212,20 +225,32 @@ Project ini menggunakan **public Nominatim instance** (`https://nominatim.openst
 
 - **Usage limits**: Public Nominatim membatasi penggunaan maksimal sekitar 1 request per detik per aplikasi. Untuk development ringan tidak masalah, tetapi jangan melakukan request massal atau autocomplete setiap ketikan.
 - **Production**: Untuk production, pertimbangkan self-hosted Nominatim atau gunakan provider geocoding komersial.
-- **User-Agent**: Pastikan aplikasi mengirim `User-Agent` yang sesuai agar request tidak diblokir.
+- **User-Agent**: Aplikasi mengirim `User-Agent: RuteKunjungan/0.1 (contact: <NOMINATIM_CONTACT_EMAIL>)`. Isi `NOMINATIM_CONTACT_EMAIL` dengan email yang bisa dihubungi agar request tidak diblokir.
 
 ---
 
 ## Scripts
 
-| Script | Deskripsi |
-|--------|-----------|
-| `pnpm dev` | Start development server |
-| `pnpm build` | Production build |
-| `pnpm lint` | Run ESLint |
-| `pnpm typecheck` | Run TypeScript type checking |
-| `pnpm test` | Run tests (Node.js test runner) |
-| `pnpm prisma` | Prisma CLI |
+| Script              | Deskripsi                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev`          | Start development server                                                                 |
+| `pnpm build`        | Production build                                                                         |
+| `pnpm lint`         | Run ESLint                                                                               |
+| `pnpm lint:fix`     | Run ESLint dengan perbaikan otomatis                                                     |
+| `pnpm typecheck`    | Run TypeScript type checking                                                             |
+| `pnpm test`         | Run tests (Node.js test runner via tsx)                                                  |
+| `pnpm prisma`       | Prisma CLI                                                                               |
+| `pnpm deployer:dev` | Push branch saat ini ke branch preview `dev-1` atau `dev-2` (interaktif, ada konfirmasi) |
+
+### Benchmark ACO (opsional)
+
+Pengukuran waktu komputasi dan kualitas solusi ACO dijalankan manual dan membutuhkan OSRM lokal yang sudah siap:
+
+```bash
+pnpm exec tsx scripts/benchmark-aco.ts
+```
+
+Hasilnya ditulis ke `docs/validation/` (`aco-benchmark-matrices.json` dan `aco-benchmark-results.json`). Skrip membaca `OSRM_BASE_URL` dari environment shell, dengan default `http://localhost:5000`.
 
 ### Verification commands
 
@@ -242,37 +267,82 @@ Pastikan semuanya lolos.
 
 ---
 
+## Git Hook dan CI
+
+- **Husky `pre-push`** menjalankan `pnpm lint`, `pnpm typecheck`, dan `pnpm test`. Push akan dibatalkan jika salah satunya gagal.
+- **GitHub Actions** (`.github/workflows/ci.yml`) berjalan pada push dan pull request ke `main`: validasi schema Prisma, lint, typecheck, test, lalu build. Workflow ini memakai `DATABASE_URL` dan `DIRECT_URL` dummy, jadi tidak ada koneksi database dan tidak ada secret yang dipakai. Perubahan yang hanya menyentuh `docs/` atau file `.md` melewati CI.
+
+---
+
+## Deployment
+
+Aplikasi di-deploy ke **Vercel** (region `sin1`), sedangkan OSRM berjalan di **Tencent Cloud Lighthouse** dan diakses lewat **Cloudflare Tunnel**. Branch `main`, `dev-1`, dan `dev-2` otomatis di-deploy oleh Vercel (lihat `vercel.json`); branch lain tidak.
+
+Langkah lengkap (domain, DNS, OSRM, tunnel, email Brevo, Vercel) ada di [`docs/deployment.md`](docs/deployment.md).
+
+---
+
 ## Project Structure
 
 ```
 app/
-├── (auth)/              # Login, register
+├── (auth)/              # login, register, forgot-password, reset-password
 ├── (main)/              # Main app shell
 │   ├── beranda/         # Dashboard
-│   ├── rute/            # Route optimization flow (5 steps)
-│   ├── pelanggan/       # Customer CRUD
-│   ├── riwayat/         # Route history
-│   ├── profil/          # Profile & saved addresses
-│   └── pengaturan/      # Vehicle & fuel settings
-└── api/                 # API routes (auth, customers, routes, geocode, osrm, etc.)
+│   ├── rute/            # Alur optimasi rute (titik-awal, pelanggan, titik-akhir, konfirmasi, hasil)
+│   ├── pelanggan/       # CRUD pelanggan
+│   ├── riwayat/         # Riwayat rute
+│   ├── profil/          # Profil dan alamat tersimpan
+│   └── pengaturan/      # Pengaturan kendaraan dan BBM
+├── auth/callback/       # Callback Supabase Auth (termasuk recovery)
+└── api/                 # addresses, auth, customers, geocode, osrm, profile, routes, settings
+components/              # UI (ui/, map/, forms/) dan komponen per fitur
+hooks/                   # React hooks
+lib/
+├── aco/                 # Algoritma ACO (fungsi murni)
+├── osrm/, nominatim/    # Klien OSRM dan Nominatim
+├── db/, auth/, guest/   # Akses database, helper Supabase Auth, penyimpanan mode tamu
+└── ...                  # google-maps, route-history, validation, dan lainnya
+prisma/                  # schema.prisma dan migrations
+scripts/                 # benchmark-aco.ts, deploy-dev.ts
+tests/                   # Test per modul
+docs/                    # Dokumentasi (business-logic, deployment, tech stack)
 ```
 
 ### Ignored / Generated Files
 
 File dan direktori berikut tidak perlu di-commit dan sudah masuk `.gitignore`:
 
-| Path | Keterangan |
-|------|------------|
-| `node_modules/` | Dependency — dibuat ulang via `pnpm install` |
-| `.next/` | Build output Next.js |
-| `osrm-data/` | Data OSRM (PBF + hasil preprocessing) — dibuat ulang oleh Docker |
-| `OSM map data/`, `*.osm.pbf` | File sumber OSM lokal — dataset runtime diunduh otomatis oleh Docker |
-| `*.osrm`, `*.osrm.*` | Output routing OSRM — dihasilkan dari preprocessing |
-| `.env`, `.env.local` | Environment variables — harus disuplai secara aman, jangan pernah di-commit |
+| Path                         | Keterangan                                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `node_modules/`              | Dependency — dibuat ulang via `pnpm install`                                                                           |
+| `.next/`                     | Build output Next.js                                                                                                   |
+| `osrm-data/`                 | Data OSRM (PBF + hasil preprocessing) — dibuat ulang oleh Docker                                                       |
+| `OSM map data/`, `*.osm.pbf` | File sumber OSM lokal — dataset runtime diunduh otomatis oleh Docker                                                   |
+| `*.osrm`, `*.osrm.*`         | Output routing OSRM — dihasilkan dari preprocessing                                                                    |
+| `.env`, `.env.*`             | Environment variables — harus disuplai secara aman, jangan pernah di-commit. Hanya `.env.example` yang boleh di-commit |
+
+---
+
+## Dokumentasi
+
+| File                                           | Isi                                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`docs/business-logic/`](docs/business-logic/) | Diagram UML (use case, activity, sequence, class, component, ERD) dan deskripsi use case |
+| [`docs/tech stack.md`](docs/tech%20stack.md)   | Ringkasan teknologi yang dipakai                                                         |
+| [`docs/deployment.md`](docs/deployment.md)     | Panduan deployment production                                                            |
 
 ---
 
 ## Troubleshooting
+
+### `MissingEnvironmentVariableError`
+
+Salah satu variabel wajib di `.env` kosong atau belum ada. Bandingkan `.env` dengan `.env.example`, lalu restart `pnpm dev`.
+
+### Prisma tidak bisa terhubung ke database (`Can't reach database server`)
+
+Biasanya karena connection string memakai host direct `db.PROJECT_REF.supabase.co` yang hanya IPv6. Ganti dengan connection string **pooler** dari tombol **Connect** di dashboard Supabase (lihat [Kredensial Supabase](#kredensial-supabase)).
 
 ### `curl: (56) Connection reset by peer` atau OSRM tidak merespons
 
@@ -293,11 +363,12 @@ ports:
   - "5001:5000"
 ```
 
-Lalu sesuaikan `OSRM_BASE_URL=http://localhost:5001` di `.env.local`.
+Lalu sesuaikan `OSRM_BASE_URL=http://localhost:5001` di `.env`.
 
 ### Docker WSL Integration error
 
 Pastikan:
+
 1. Docker Desktop → Settings → Resources → WSL Integration → nyalakan untuk distribusi Linux yang kamu pakai.
 2. Kamu menjalankan Docker commands dari dalam WSL, bukan dari PowerShell/Cmd.
 3. Restart Docker Desktop setelah mengubah setting WSL Integration.
