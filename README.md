@@ -116,12 +116,26 @@ Buka [http://localhost:3000](http://localhost:3000).
 
 `docker-compose.yml` di project ini sudah dikonfigurasi untuk:
 
-1. Menjalankan service initializer `osm-data` untuk mengunduh PBF Jabodetabek dari GitHub Release (`jabodetabek.osm.pbf` — ±143 MiB) jika belum ada di `./osrm-data/`.
+1. Menjalankan service initializer `osm-data` untuk mengunduh PBF Jabodetabek (`jabodetabek.osm.pbf` — ±143 MiB) dari [sumber data](#sumber-data-peta) jika belum ada di `./osrm-data/`.
 2. Memverifikasi **SHA-256 checksum** file PBF sebelum digunakan. Jika checksum tidak cocok, file akan diunduh ulang.
 3. Menjalankan `osrm-extract`, `osrm-partition`, dan `osrm-customize` hanya jika output MLD (`*.osrm.partition` dan `*.osrm.cell_metrics`) belum ada.
 4. Menjalankan OSRM routing server dengan algoritma **MLD (Multi-Level Dijkstra)**.
 
 Total ruang disk yang diperlukan untuk PBF dan data terproses sekitar **±700 MiB**. Siapkan minimal 4 GB RAM; proses pertama biasanya memerlukan beberapa menit, tergantung koneksi dan perangkat.
+
+### Sumber Data Peta
+
+File data peta **tidak disimpan di repository ini**. File tersebut di-host sebagai GitHub Release pada repository publik terpisah, [`skripsi-rute-kunjungan-osm-data`](https://github.com/fauzanharsya/skripsi-rute-kunjungan-osm-data/releases/tag/v1.0.0):
+
+```text
+https://github.com/fauzanharsya/skripsi-rute-kunjungan-osm-data/releases/download/v1.0.0/jabodetabek.osm.pbf
+```
+
+Isinya adalah data peta Jabodetabek dari [OpenStreetMap](https://www.openstreetmap.org/copyright) (© kontributor OpenStreetMap, lisensi ODbL). `docker compose up -d` mengunduhnya otomatis ke `./osrm-data/`, jadi tidak perlu mengunduh manual.
+
+Jika unduhan otomatis gagal (misalnya tanpa koneksi ke GitHub), unduh file di atas lewat browser, simpan sebagai `osrm-data/jabodetabek.osm.pbf` (buat foldernya bila belum ada), lalu jalankan `docker compose up -d` lagi. File harus cocok dengan nilai `EXPECTED_SHA256` di `docker-compose.yml`; jika tidak, Docker akan mengunduh ulang.
+
+Untuk memakai data lain, ubah `PBF_URL` dan `EXPECTED_SHA256` pada service `osm-data` di `docker-compose.yml`, lalu hapus folder `./osrm-data/` agar data diproses ulang.
 
 ### Perintah Docker
 
@@ -353,6 +367,10 @@ docker compose logs -f osm-data osrm
 ```
 
 Tunggu sampai muncul **"running and waiting for requests"**. Proses extract-partition-customize untuk Jabodetabek memakan waktu beberapa menit.
+
+### Unduhan data peta gagal atau checksum tidak cocok
+
+Service `osm-data` mengunduh PBF dari repository `skripsi-rute-kunjungan-osm-data` (lihat [Sumber Data Peta](#sumber-data-peta)). Cek log dengan `docker compose logs osm-data`. Pastikan koneksi ke `github.com` berjalan, atau unduh file secara manual dan simpan sebagai `osrm-data/jabodetabek.osm.pbf`. Unduhan ditulis ke file `.part` lebih dulu dan baru dipakai setelah checksum cocok, jadi cukup jalankan `docker compose up -d` lagi untuk mengulang. Jika gagal berulang kali, hapus `osrm-data/jabodetabek.osm.pbf` dan `osrm-data/jabodetabek.osm.pbf.part` terlebih dulu.
 
 ### Port 5000 sudah dipakai
 
